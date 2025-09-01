@@ -6,9 +6,9 @@ import {
   BarChart3, 
   Settings, 
   Users, 
-  Bell
+  Bell,
+  Headphones
 } from "lucide-react";
-import liviLogo from "@/assets/livi-gui-logo.png";
 import {
   Sidebar,
   SidebarContent,
@@ -48,13 +48,9 @@ export function AppSidebar() {
   return (
     <Sidebar className={collapsed ? "w-14" : "w-64"} collapsible="icon">
       <SidebarHeader className="p-4">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center justify-center w-10 h-10">
-            <img 
-              src={liviLogo} 
-              alt="Livi GUI Logo" 
-              className="w-10 h-10 object-contain"
-            />
+        <div className="flex items-center gap-2">
+          <div className="flex items-center justify-center w-8 h-8 bg-gradient-primary rounded-lg">
+            <Headphones className="h-5 w-5 text-primary-foreground" />
           </div>
           {!collapsed && (
             <div>
