@@ -30,23 +30,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { toast } = useToast();
 
   useEffect(() => {
-    // Handle OAuth callback (for Microsoft login)
+    // Handle OAuth callback (for Microsoft login with MFA support)
     const handleOAuthCallback = async () => {
       const hashParams = new URLSearchParams(window.location.hash.substring(1));
       if (hashParams.get('access_token')) {
-        try {
-          const { data, error } = await supabase.auth.getSession();
-          if (data.session) {
-            setSession(data.session);
-            setUser(data.session.user);
+        // Clear the hash immediately to prevent token validation errors
+        window.history.replaceState(null, '', window.location.pathname);
+        
+        // Wait a moment for Supabase to process the OAuth flow
+        setTimeout(async () => {
+          try {
+            const { data, error } = await supabase.auth.getSession();
+            if (data.session) {
+              setSession(data.session);
+              setUser(data.session.user);
+              setLoading(false);
+              toast({
+                title: "¡Bienvenido!",
+                description: "Has iniciado sesión correctamente con Microsoft.",
+              });
+            }
+          } catch (error) {
+            console.error('Error processing OAuth callback:', error);
             setLoading(false);
-            // Clear the hash from URL
-            window.history.replaceState(null, '', window.location.pathname);
-            return;
           }
-        } catch (error) {
-          console.error('Error processing OAuth callback:', error);
-        }
+        }, 1000);
+        return;
       }
     };
 
