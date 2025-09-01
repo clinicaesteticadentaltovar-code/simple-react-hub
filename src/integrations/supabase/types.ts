@@ -1,0 +1,346 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "12.2.12 (cd3cf9e)"
+  }
+  public: {
+    Tables: {
+      email_logs: {
+        Row: {
+          action: string
+          created_at: string
+          email_id: string | null
+          id: string
+          new_values: Json | null
+          old_values: Json | null
+          user_id: string
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          email_id?: string | null
+          id?: string
+          new_values?: Json | null
+          old_values?: Json | null
+          user_id: string
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          email_id?: string | null
+          id?: string
+          new_values?: Json | null
+          old_values?: Json | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_logs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ext_emails: {
+        Row: {
+          autorizado: boolean
+          confirmado: boolean | null
+          confirmado_fecha: string | null
+          correo_enviado: boolean | null
+          correo_externo: string | null
+          correo_usuario: string | null
+          dominio: string | null
+          fecha_autorizado: string | null
+          fecha_correo_enviado: string | null
+          fecha_registro: string | null
+          hora_registro: string | null
+          id: string
+          informado: boolean | null
+          motivo_comunicacion: string | null
+          nombre_contacto: string | null
+          numero: number | null
+          pendiente_ti: string | null
+          recuperado_ti: boolean | null
+          tipo_correo: string | null
+          usuario_autorizado: string | null
+          usuario_id: string | null
+        }
+        Insert: {
+          autorizado?: boolean
+          confirmado?: boolean | null
+          confirmado_fecha?: string | null
+          correo_enviado?: boolean | null
+          correo_externo?: string | null
+          correo_usuario?: string | null
+          dominio?: string | null
+          fecha_autorizado?: string | null
+          fecha_correo_enviado?: string | null
+          fecha_registro?: string | null
+          hora_registro?: string | null
+          id: string
+          informado?: boolean | null
+          motivo_comunicacion?: string | null
+          nombre_contacto?: string | null
+          numero?: number | null
+          pendiente_ti?: string | null
+          recuperado_ti?: boolean | null
+          tipo_correo?: string | null
+          usuario_autorizado?: string | null
+          usuario_id?: string | null
+        }
+        Update: {
+          autorizado?: boolean
+          confirmado?: boolean | null
+          confirmado_fecha?: string | null
+          correo_enviado?: boolean | null
+          correo_externo?: string | null
+          correo_usuario?: string | null
+          dominio?: string | null
+          fecha_autorizado?: string | null
+          fecha_correo_enviado?: string | null
+          fecha_registro?: string | null
+          hora_registro?: string | null
+          id?: string
+          informado?: boolean | null
+          motivo_comunicacion?: string | null
+          nombre_contacto?: string | null
+          numero?: number | null
+          pendiente_ti?: string | null
+          recuperado_ti?: boolean | null
+          tipo_correo?: string | null
+          usuario_autorizado?: string | null
+          usuario_id?: string | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          active: boolean
+          area: string
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          role: Database["public"]["Enums"]["user_role"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          active?: boolean
+          area: string
+          created_at?: string
+          email: string
+          full_name: string
+          id?: string
+          role?: Database["public"]["Enums"]["user_role"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          area?: string
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          role?: Database["public"]["Enums"]["user_role"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      can_update_password: {
+        Args: { target_user_id: string }
+        Returns: boolean
+      }
+      create_admin_user: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      generate_next_email_id: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          next_id: string
+          next_numero: number
+        }[]
+      }
+      get_user_area: {
+        Args: { _user_id: string }
+        Returns: string
+      }
+      get_user_role: {
+        Args: { _user_id: string }
+        Returns: Database["public"]["Enums"]["user_role"]
+      }
+      is_admin_session: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      is_gerencia_user_safe: {
+        Args: { check_user_id?: string }
+        Returns: boolean
+      }
+      is_ti_user_safe: {
+        Args: { check_user_id?: string }
+        Returns: boolean
+      }
+      sync_auth_users_to_profiles: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      users_same_area: {
+        Args: { user1_id: string; user2_id: string }
+        Returns: boolean
+      }
+    }
+    Enums: {
+      email_origin: "informado" | "recuperado_ti"
+      user_role: "usuario" | "gerencia" | "ti"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      email_origin: ["informado", "recuperado_ti"],
+      user_role: ["usuario", "gerencia", "ti"],
+    },
+  },
+} as const
