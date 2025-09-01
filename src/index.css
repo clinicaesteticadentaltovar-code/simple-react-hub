@@ -112,6 +112,7 @@
     --sidebar-border: 240 4% 16%;
     --sidebar-ring: 217 91% 70%;
   }
+}
 
 @layer base {
   * {
