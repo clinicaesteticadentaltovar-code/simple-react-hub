@@ -47,8 +47,19 @@ const Auth = () => {
 
   const handleMicrosoftSignIn = async () => {
     setMicrosoftLoading(true);
-    await signInWithMicrosoft();
-    setMicrosoftLoading(false);
+    try {
+      const { error } = await signInWithMicrosoft();
+      if (!error) {
+        // OAuth flow initiated, user will be redirected
+        // Keep loading state until redirect happens
+        return;
+      }
+    } catch (error) {
+      console.error('Error initiating Microsoft sign in:', error);
+    } finally {
+      // Only reset loading if there was an error (user wasn't redirected)
+      setTimeout(() => setMicrosoftLoading(false), 2000);
+    }
   };
 
   return (
