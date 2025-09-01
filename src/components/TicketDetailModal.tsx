@@ -1,0 +1,212 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Separator } from "@/components/ui/separator";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Ticket, TicketStatus, TicketPriority } from "@/types/ticket";
+import { Calendar, User, Mail, Tag, Clock, UserCheck } from "lucide-react";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
+
+interface TicketDetailModalProps {
+  ticket: Ticket | null;
+  open: boolean;
+  onClose: () => void;
+  onUpdateTicket: (ticket: Ticket) => void;
+}
+
+const statusColors: Record<TicketStatus, string> = {
+  open: "bg-primary text-primary-foreground",
+  in_progress: "bg-warning text-warning-foreground", 
+  resolved: "bg-success text-success-foreground",
+  closed: "bg-muted text-muted-foreground"
+};
+
+const statusLabels: Record<TicketStatus, string> = {
+  open: "Abierto",
+  in_progress: "En Progreso",
+  resolved: "Resuelto", 
+  closed: "Cerrado"
+};
+
+const priorityColors: Record<TicketPriority, string> = {
+  low: "text-priority-low border-priority-low",
+  medium: "text-priority-medium border-priority-medium",
+  high: "text-priority-high border-priority-high",
+  critical: "text-priority-critical border-priority-critical bg-priority-critical/10"
+};
+
+const priorityLabels: Record<TicketPriority, string> = {
+  low: "Baja",
+  medium: "Media", 
+  high: "Alta",
+  critical: "Crítica"
+};
+
+export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: TicketDetailModalProps) => {
+  const [status, setStatus] = useState<TicketStatus>(ticket?.status || 'open');
+  const [priority, setPriority] = useState<TicketPriority>(ticket?.priority || 'medium');
+  const { toast } = useToast();
+
+  if (!ticket) return null;
+
+  const handleUpdateTicket = () => {
+    const updatedTicket: Ticket = {
+      ...ticket,
+      status,
+      priority,
+      updatedAt: new Date()
+    };
+    
+    onUpdateTicket(updatedTicket);
+    
+    toast({
+      title: "Ticket actualizado",
+      description: "Los cambios han sido guardados exitosamente.",
+    });
+    
+    onClose();
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[700px] max-h-[80vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <span className="text-primary font-mono">{ticket.id}</span>
+            <Badge className={statusColors[ticket.status]}>
+              {statusLabels[ticket.status]}
+            </Badge>
+          </DialogTitle>
+        </DialogHeader>
+        
+        <div className="space-y-6">
+          {/* Asunto */}
+          <div>
+            <h3 className="text-xl font-semibold text-foreground mb-2">{ticket.subject}</h3>
+          </div>
+
+          {/* Información del solicitante */}
+          <div className="bg-muted/50 rounded-lg p-4 space-y-3">
+            <div className="flex items-center gap-2 text-sm">
+              <User className="h-4 w-4 text-muted-foreground" />
+              <span className="font-medium">{ticket.requester}</span>
+            </div>
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Mail className="h-4 w-4" />
+              <span>{ticket.requesterEmail}</span>
+            </div>
+          </div>
+
+          {/* Detalles del ticket */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-4">
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">Estado</label>
+                <Select value={status} onValueChange={(value: TicketStatus) => setStatus(value)}>
+                  <SelectTrigger className="mt-1">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="open">Abierto</SelectItem>
+                    <SelectItem value="in_progress">En Progreso</SelectItem>
+                    <SelectItem value="resolved">Resuelto</SelectItem>
+                    <SelectItem value="closed">Cerrado</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">Prioridad</label>
+                <Select value={priority} onValueChange={(value: TicketPriority) => setPriority(value)}>
+                  <SelectTrigger className="mt-1">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="low">Baja</SelectItem>
+                    <SelectItem value="medium">Media</SelectItem>
+                    <SelectItem value="high">Alta</SelectItem>
+                    <SelectItem value="critical">Crítica</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 text-sm">
+                <UserCheck className="h-4 w-4 text-muted-foreground" />
+                <span className="text-muted-foreground">Asignado a:</span>
+                <span className="font-medium">{ticket.assignee || 'Sin asignar'}</span>
+              </div>
+
+              <div className="flex items-center gap-2 text-sm">
+                <Calendar className="h-4 w-4 text-muted-foreground" />
+                <span className="text-muted-foreground">Creado:</span>
+                <span>{format(ticket.createdAt, "dd MMM yyyy 'a las' HH:mm", { locale: es })}</span>
+              </div>
+
+              <div className="flex items-center gap-2 text-sm">
+                <Clock className="h-4 w-4 text-muted-foreground" />
+                <span className="text-muted-foreground">Actualizado:</span>
+                <span>{format(ticket.updatedAt, "dd MMM yyyy 'a las' HH:mm", { locale: es })}</span>
+              </div>
+            </div>
+          </div>
+
+          <Separator />
+
+          {/* Descripción */}
+          <div>
+            <h4 className="font-medium mb-3">Descripción</h4>
+            <div className="bg-muted/50 rounded-lg p-4">
+              <p className="text-sm leading-relaxed whitespace-pre-wrap">{ticket.description}</p>
+            </div>
+          </div>
+
+          {/* Etiquetas */}
+          {ticket.tags.length > 0 && (
+            <div>
+              <h4 className="font-medium mb-3 flex items-center gap-2">
+                <Tag className="h-4 w-4" />
+                Etiquetas
+              </h4>
+              <div className="flex flex-wrap gap-2">
+                {ticket.tags.map((tag, index) => (
+                  <Badge key={index} variant="outline" className="text-xs">
+                    {tag}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Acciones */}
+          <div className="flex justify-end space-x-2 pt-4">
+            <Button variant="outline" onClick={onClose}>
+              Cerrar
+            </Button>
+            <Button 
+              onClick={handleUpdateTicket}
+              className="bg-gradient-primary hover:bg-primary-hover"
+            >
+              Guardar Cambios
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};

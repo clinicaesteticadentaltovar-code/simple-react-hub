@@ -1,0 +1,174 @@
+import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Ticket, TicketStatus, TicketPriority } from "@/types/ticket";
+import { Search, Eye, Filter } from "lucide-react";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+
+interface TicketTableProps {
+  tickets: Ticket[];
+  onViewTicket: (ticket: Ticket) => void;
+}
+
+const statusColors: Record<TicketStatus, string> = {
+  open: "bg-primary text-primary-foreground",
+  in_progress: "bg-warning text-warning-foreground", 
+  resolved: "bg-success text-success-foreground",
+  closed: "bg-muted text-muted-foreground"
+};
+
+const statusLabels: Record<TicketStatus, string> = {
+  open: "Abierto",
+  in_progress: "En Progreso",
+  resolved: "Resuelto", 
+  closed: "Cerrado"
+};
+
+const priorityColors: Record<TicketPriority, string> = {
+  low: "text-priority-low border-priority-low",
+  medium: "text-priority-medium border-priority-medium",
+  high: "text-priority-high border-priority-high",
+  critical: "text-priority-critical border-priority-critical bg-priority-critical/10"
+};
+
+const priorityLabels: Record<TicketPriority, string> = {
+  low: "Baja",
+  medium: "Media", 
+  high: "Alta",
+  critical: "Crítica"
+};
+
+export const TicketTable = ({ tickets, onViewTicket }: TicketTableProps) => {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<TicketStatus | "all">("all");
+
+  const filteredTickets = tickets.filter(ticket => {
+    const matchesSearch = 
+      ticket.subject.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      ticket.requester.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      ticket.id.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    const matchesStatus = statusFilter === "all" || ticket.status === statusFilter;
+    
+    return matchesSearch && matchesStatus;
+  });
+
+  return (
+    <Card className="p-6 shadow-medium">
+      <div className="flex flex-col lg:flex-row gap-4 mb-6">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Buscar tickets por ID, asunto o solicitante..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+        <div className="flex gap-2">
+          <Button
+            variant={statusFilter === "all" ? "default" : "outline"}
+            onClick={() => setStatusFilter("all")}
+            size="sm"
+          >
+            Todos
+          </Button>
+          <Button
+            variant={statusFilter === "open" ? "default" : "outline"}
+            onClick={() => setStatusFilter("open")}
+            size="sm"
+          >
+            Abiertos
+          </Button>
+          <Button
+            variant={statusFilter === "in_progress" ? "default" : "outline"}
+            onClick={() => setStatusFilter("in_progress")}
+            size="sm"
+          >
+            En Progreso
+          </Button>
+        </div>
+      </div>
+
+      <div className="overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>ID</TableHead>
+              <TableHead>Asunto</TableHead>
+              <TableHead>Solicitante</TableHead>
+              <TableHead>Estado</TableHead>
+              <TableHead>Prioridad</TableHead>
+              <TableHead>Asignado a</TableHead>
+              <TableHead>Creado</TableHead>
+              <TableHead>Acciones</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredTickets.map((ticket) => (
+              <TableRow key={ticket.id} className="hover:bg-muted/50 transition-colors">
+                <TableCell className="font-medium text-primary">{ticket.id}</TableCell>
+                <TableCell className="max-w-xs">
+                  <div className="truncate font-medium">{ticket.subject}</div>
+                </TableCell>
+                <TableCell>
+                  <div>
+                    <div className="font-medium">{ticket.requester}</div>
+                    <div className="text-sm text-muted-foreground">{ticket.requesterEmail}</div>
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <Badge className={statusColors[ticket.status]}>
+                    {statusLabels[ticket.status]}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  <Badge variant="outline" className={priorityColors[ticket.priority]}>
+                    {priorityLabels[ticket.priority]}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  {ticket.assignee ? (
+                    <span className="text-sm">{ticket.assignee}</span>
+                  ) : (
+                    <span className="text-sm text-muted-foreground">Sin asignar</span>
+                  )}
+                </TableCell>
+                <TableCell className="text-sm text-muted-foreground">
+                  {format(ticket.createdAt, "dd MMM yyyy", { locale: es })}
+                </TableCell>
+                <TableCell>
+                  <Button
+                    variant="ghost" 
+                    size="sm"
+                    onClick={() => onViewTicket(ticket)}
+                    className="hover:bg-primary/10"
+                  >
+                    <Eye className="h-4 w-4" />
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+
+      {filteredTickets.length === 0 && (
+        <div className="text-center py-8 text-muted-foreground">
+          No se encontraron tickets que coincidan con los filtros.
+        </div>
+      )}
+    </Card>
+  );
+};
