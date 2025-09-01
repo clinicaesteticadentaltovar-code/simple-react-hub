@@ -30,35 +30,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { toast } = useToast();
 
   useEffect(() => {
-    // Handle OAuth callback (for Microsoft login with MFA support)
-    const handleOAuthCallback = async () => {
-      const hashParams = new URLSearchParams(window.location.hash.substring(1));
-      if (hashParams.get('access_token')) {
-        // Clear the hash immediately to prevent token validation errors
-        window.history.replaceState(null, '', window.location.pathname);
-        
-        // Wait a moment for Supabase to process the OAuth flow
-        setTimeout(async () => {
-          try {
-            const { data, error } = await supabase.auth.getSession();
-            if (data.session) {
-              setSession(data.session);
-              setUser(data.session.user);
-              setLoading(false);
-              toast({
-                title: "¡Bienvenido!",
-                description: "Has iniciado sesión correctamente con Microsoft.",
-              });
-            }
-          } catch (error) {
-            console.error('Error processing OAuth callback:', error);
-            setLoading(false);
-          }
-        }, 1000);
-        return;
-      }
-    };
-
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
@@ -66,8 +37,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(session?.user ?? null);
         setLoading(false);
         
-        // Update last login when user signs in
+        // Show welcome message for successful logins
         if (event === 'SIGNED_IN' && session?.user) {
+          toast({
+            title: "¡Bienvenido!",
+            description: "Has iniciado sesión correctamente.",
+          });
+          
+          // Update last login
           setTimeout(() => {
             supabase
               .from('profiles')
@@ -78,9 +55,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
     );
-
-    // Handle OAuth callback first
-    handleOAuthCallback();
 
     // THEN check for existing session
     supabase.auth.getSession().then(({ data: { session } }) => {
