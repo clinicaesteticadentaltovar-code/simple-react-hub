@@ -4,9 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Headphones, LogIn, UserPlus } from "lucide-react";
+import { LogIn, UserPlus } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate } from "react-router-dom";
+import liviGuiLogo from "@/assets/livi-gui-logo.png";
 
 const Auth = () => {
   const { user, signIn, signUp } = useAuth();
@@ -49,11 +50,8 @@ const Auth = () => {
         {/* Header */}
         <div className="text-center mb-8">
           <div className="flex items-center justify-center mb-4">
-            <div className="flex items-center justify-center w-12 h-12 bg-gradient-primary rounded-lg">
-              <Headphones className="h-8 w-8 text-primary-foreground" />
-            </div>
+            <img src={liviGuiLogo} alt="Livi Gui Logo" className="h-20 w-auto" />
           </div>
-          <h1 className="text-3xl font-bold text-foreground">TicketDesk Pro</h1>
           <p className="text-muted-foreground">Sistema de Gestión de Tickets</p>
         </div>
 
