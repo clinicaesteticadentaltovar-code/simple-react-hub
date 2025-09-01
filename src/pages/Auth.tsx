@@ -4,13 +4,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Headphones, LogIn, UserPlus } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
+import { Headphones, LogIn, UserPlus, Building2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate } from "react-router-dom";
 
 const Auth = () => {
-  const { user, signIn, signUp } = useAuth();
+  const { user, signIn, signUp, signInWithMicrosoft } = useAuth();
   const [loading, setLoading] = useState(false);
+  const [microsoftLoading, setMicrosoftLoading] = useState(false);
 
   // Redirect if already authenticated
   if (user) {
@@ -41,6 +43,12 @@ const Auth = () => {
     
     await signUp(email, password, fullName, area);
     setLoading(false);
+  };
+
+  const handleMicrosoftSignIn = async () => {
+    setMicrosoftLoading(true);
+    await signInWithMicrosoft();
+    setMicrosoftLoading(false);
   };
 
   return (
@@ -78,6 +86,30 @@ const Auth = () => {
               </TabsList>
               
               <TabsContent value="login" className="space-y-4">
+                {/* Microsoft Login Button */}
+                <div className="space-y-4">
+                  <Button 
+                    onClick={handleMicrosoftSignIn}
+                    variant="outline" 
+                    className="w-full flex items-center gap-2"
+                    disabled={microsoftLoading}
+                  >
+                    <Building2 className="h-4 w-4" />
+                    {microsoftLoading ? "Conectando..." : "Iniciar sesión con Microsoft"}
+                  </Button>
+                  
+                  <div className="relative">
+                    <div className="absolute inset-0 flex items-center">
+                      <Separator className="w-full" />
+                    </div>
+                    <div className="relative flex justify-center text-xs uppercase">
+                      <span className="bg-background px-2 text-muted-foreground">
+                        o continúa con email
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
                 <form onSubmit={handleSignIn} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="email">Email</Label>
