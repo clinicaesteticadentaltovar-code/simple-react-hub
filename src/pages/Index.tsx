@@ -43,47 +43,43 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="p-6">
       {/* Header */}
-      <header className="bg-card border-b border-border shadow-soft">
-        <div className="container mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <div className="flex items-center justify-center w-10 h-10 bg-gradient-primary rounded-lg">
-                <Headphones className="h-6 w-6 text-primary-foreground" />
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold text-foreground">TicketDesk Pro</h1>
-                <p className="text-sm text-muted-foreground">Sistema de Gestión de Tickets</p>
-              </div>
+      <div className="mb-8">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <div className="flex items-center justify-center w-10 h-10 bg-gradient-primary rounded-lg">
+              <Headphones className="h-6 w-6 text-primary-foreground" />
             </div>
-            <CreateTicketModal onCreateTicket={handleCreateTicket} />
+            <div>
+              <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
+              <p className="text-sm text-muted-foreground">Sistema de Gestión de Tickets</p>
+            </div>
           </div>
+          <CreateTicketModal onCreateTicket={handleCreateTicket} />
         </div>
-      </header>
+      </div>
 
       {/* Main Content */}
-      <main className="container mx-auto px-6 py-8">
+      <div className="space-y-8">
         {/* Welcome Section */}
-        <div className="mb-8">
-          <Card className="p-6 bg-gradient-primary text-primary-foreground shadow-large">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-2xl font-bold mb-2">¡Bienvenido a TicketDesk Pro!</h2>
-                <p className="opacity-90">
-                  Gestiona eficientemente todos los tickets de soporte de tu equipo desde un solo lugar.
-                </p>
-              </div>
-              <TrendingUp className="h-12 w-12 opacity-80" />
+        <Card className="p-6 bg-gradient-primary text-primary-foreground shadow-large">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-2xl font-bold mb-2">¡Bienvenido a TicketDesk Pro!</h2>
+              <p className="opacity-90">
+                Gestiona eficientemente todos los tickets de soporte de tu equipo desde un solo lugar.
+              </p>
             </div>
-          </Card>
-        </div>
+            <TrendingUp className="h-12 w-12 opacity-80" />
+          </div>
+        </Card>
 
         {/* Estadísticas */}
         <TicketStats stats={stats} />
 
         {/* Tabla de Tickets */}
-        <div className="mb-6">
+        <div>
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-xl font-semibold text-foreground">Lista de Tickets</h3>
@@ -98,7 +94,7 @@ const Index = () => {
             onViewTicket={handleViewTicket}
           />
         </div>
-      </main>
+      </div>
 
       {/* Modal de Detalles */}
       <TicketDetailModal

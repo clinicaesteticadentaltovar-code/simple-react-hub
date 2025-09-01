@@ -124,14 +124,58 @@ export type Database = {
         }
         Relationships: []
       }
+      notifications: {
+        Row: {
+          created_at: string
+          id: string
+          message: string
+          read: boolean
+          title: string
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message: string
+          read?: boolean
+          title: string
+          type?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string
+          read?: boolean
+          title?: string
+          type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           active: boolean
           area: string
+          avatar_url: string | null
           created_at: string
           email: string
           full_name: string
           id: string
+          last_login: string | null
+          notifications_enabled: boolean | null
           role: Database["public"]["Enums"]["user_role"]
           updated_at: string
           user_id: string
@@ -139,10 +183,13 @@ export type Database = {
         Insert: {
           active?: boolean
           area: string
+          avatar_url?: string | null
           created_at?: string
           email: string
           full_name: string
           id?: string
+          last_login?: string | null
+          notifications_enabled?: boolean | null
           role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string
           user_id: string
@@ -150,10 +197,13 @@ export type Database = {
         Update: {
           active?: boolean
           area?: string
+          avatar_url?: string | null
           created_at?: string
           email?: string
           full_name?: string
           id?: string
+          last_login?: string | null
+          notifications_enabled?: boolean | null
           role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string
           user_id?: string
