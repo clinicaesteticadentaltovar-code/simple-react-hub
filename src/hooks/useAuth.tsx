@@ -30,105 +30,67 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { toast } = useToast();
 
   useEffect(() => {
-    let mounted = true;
-
-    const initializeAuth = async () => {
-      try {
-        // Check for existing session first
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+    // Handle OAuth callback (for Microsoft login with MFA support)
+    const handleOAuthCallback = async () => {
+      const hashParams = new URLSearchParams(window.location.hash.substring(1));
+      if (hashParams.get('access_token')) {
+        // Clear the hash immediately to prevent token validation errors
+        window.history.replaceState(null, '', window.location.pathname);
         
-        if (sessionError) {
-          console.error('Error getting session:', sessionError);
-        }
-
-        if (mounted) {
-          setSession(session);
-          setUser(session?.user ?? null);
-          setLoading(false);
-        }
-      } catch (error) {
-        console.error('Error initializing auth:', error);
-        if (mounted) {
-          setLoading(false);
-        }
+        // Wait a moment for Supabase to process the OAuth flow
+        setTimeout(async () => {
+          try {
+            const { data, error } = await supabase.auth.getSession();
+            if (data.session) {
+              setSession(data.session);
+              setUser(data.session.user);
+              setLoading(false);
+              toast({
+                title: "¡Bienvenido!",
+                description: "Has iniciado sesión correctamente con Microsoft.",
+              });
+            }
+          } catch (error) {
+            console.error('Error processing OAuth callback:', error);
+            setLoading(false);
+          }
+        }, 1000);
+        return;
       }
     };
 
-    // Set up auth state listener
+    // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        console.log('Auth state change:', event, session?.user?.email);
-        
-        if (!mounted) return;
-
+      (event, session) => {
         setSession(session);
         setUser(session?.user ?? null);
         setLoading(false);
         
-        // Handle different auth events
+        // Update last login when user signs in
         if (event === 'SIGNED_IN' && session?.user) {
-          const provider = session.user.app_metadata?.provider;
-          const welcomeMessage = provider === 'azure' 
-            ? "Has iniciado sesión correctamente con Microsoft."
-            : "Has iniciado sesión correctamente.";
-            
-          toast({
-            title: "¡Bienvenido!",
-            description: welcomeMessage,
-          });
-          
-          // Update last login in profiles table
-          try {
-            // For Azure/Microsoft users, just update last_login
-            if (session.user.app_metadata?.provider === 'azure') {
-              await supabase
-                .from('profiles')
-                .update({ 
-                  last_login: new Date().toISOString(),
-                  full_name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || null,
-                  email: session.user.email
-                })
-                .eq('user_id', session.user.id);
-            } else {
-              // For regular signups, upsert with full data
-              await supabase
-                .from('profiles')
-                .upsert({ 
-                  user_id: session.user.id,
-                  last_login: new Date().toISOString(),
-                  full_name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || null,
-                  email: session.user.email,
-                  area: session.user.user_metadata?.area || 'No especificada'
-                }, { 
-                  onConflict: 'user_id' 
-                });
-            }
-          } catch (error) {
-            console.error('Error updating profile:', error);
-          }
-        }
-        
-        if (event === 'SIGNED_OUT') {
-          // Clear URL hash on sign out
-          if (window.location.hash) {
-            window.history.replaceState(null, '', window.location.pathname);
-          }
-        }
-
-        if (event === 'TOKEN_REFRESHED') {
-          console.log('Token refreshed successfully');
+          setTimeout(() => {
+            supabase
+              .from('profiles')
+              .update({ last_login: new Date().toISOString() })
+              .eq('user_id', session.user.id)
+              .then();
+          }, 0);
         }
       }
     );
 
-    // Initialize auth
-    initializeAuth();
+    // Handle OAuth callback first
+    handleOAuthCallback();
 
-    return () => {
-      mounted = false;
-      subscription.unsubscribe();
-    };
-  }, [toast]);
+    // THEN check for existing session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+      setLoading(false);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
 
   const signUp = async (email: string, password: string, fullName: string, area: string) => {
     const redirectUrl = `${window.location.origin}/`;
@@ -184,46 +146,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signInWithMicrosoft = async () => {
-    try {
-      // Clear any existing hash from URL before starting OAuth flow
-      if (window.location.hash) {
-        window.history.replaceState(null, '', window.location.pathname);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'azure',
+      options: {
+        scopes: 'email profile openid',
+        redirectTo: `${window.location.origin}/`,
       }
+    });
 
-      const { data, error } = await supabase.auth.signInWithOAuth({
-        provider: 'azure',
-        options: {
-          scopes: 'email profile openid User.Read',
-          redirectTo: `${window.location.origin}/`,
-          queryParams: {
-            prompt: 'login', // Force fresh login for MFA
-            access_type: 'offline'
-          }
-        }
-      });
-
-      if (error) {
-        console.error('Azure OAuth error:', error);
-        toast({
-          variant: "destructive",
-          title: "Error de autenticación Microsoft",
-          description: `No se pudo conectar con Microsoft: ${error.message}`,
-        });
-        return { error };
-      }
-
-      // OAuth flow initiated successfully
-      return { error: null };
-    } catch (err) {
-      console.error('Unexpected error during Microsoft sign in:', err);
-      const error = err as Error;
+    if (error) {
       toast({
         variant: "destructive",
-        title: "Error inesperado",
-        description: "Ocurrió un error al intentar conectar con Microsoft",
+        title: "Error de autenticación",
+        description: error.message,
       });
-      return { error };
     }
+    
+    return { error };
   };
 
   const signOut = async () => {
