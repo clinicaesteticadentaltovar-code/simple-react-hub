@@ -193,7 +193,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'azure',
         options: {
-          scopes: 'email profile openid User.Read User.ReadBasic.All',
+          scopes: 'email profile openid User.Read',
           redirectTo: `${window.location.origin}/`,
           queryParams: {
             prompt: 'login', // Force fresh login for MFA

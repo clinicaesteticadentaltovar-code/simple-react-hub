@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Users as UsersIcon, Grid, Table, Search, UserPlus, Filter, RefreshCw, RotateCcw } from "lucide-react";
+import { Users as UsersIcon, Grid, Table, Search, UserPlus, Filter } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,12 +7,10 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/hooks/useAuth";
 import { UserTable } from "@/components/UserTable";
 import { UserCards } from "@/components/UserCards";
 import { EditUserModal } from "@/components/EditUserModal";
 import { Skeleton } from "@/components/ui/skeleton";
-import { microsoftGraphService } from "@/services/microsoftGraphService";
 
 export interface User {
   id: string;
@@ -26,17 +24,11 @@ export interface User {
   last_login: string | null;
   created_at: string;
   updated_at: string;
-  notifications_enabled?: boolean;
-  job_title?: string;
-  office_location?: string;
-  licenses_count?: number;
-  is_from_tenant?: boolean;
 }
 
 const Users = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
-  const [syncing, setSyncing] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -44,51 +36,20 @@ const Users = () => {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const { toast } = useToast();
-  const { session } = useAuth();
 
   const fetchUsers = async () => {
     try {
       setLoading(true);
-      
-      // Get local profiles
-      const { data: localProfiles, error: profilesError } = await supabase
+      const { data, error } = await supabase
         .from('profiles')
         .select('*')
         .order('created_at', { ascending: false });
 
-      if (profilesError) {
-        throw profilesError;
+      if (error) {
+        throw error;
       }
 
-      // Try to get tenant users if we have Microsoft authentication
-      let allUsers = localProfiles || [];
-      
-      if (session?.access_token && session?.user?.app_metadata?.provider === 'azure') {
-        try {
-          microsoftGraphService.setAccessToken(session.access_token);
-          const tenantUsers = await microsoftGraphService.getTenantUsers();
-          
-          // Create a map of existing profiles by user_id
-          const profilesMap = new Map(localProfiles?.map(p => [p.user_id, p]) || []);
-          
-          // Merge tenant users with local profiles
-          const mergedUsers = tenantUsers.map(tenantUser => {
-            const existingProfile = profilesMap.get(tenantUser.id);
-            return microsoftGraphService.mapTenantUserToLocalUser(tenantUser, existingProfile);
-          });
-          
-          // Add any local profiles that aren't in the tenant (legacy users)
-          const tenantUserIds = new Set(tenantUsers.map(u => u.id));
-          const localOnlyUsers = localProfiles?.filter(p => !tenantUserIds.has(p.user_id)) || [];
-          
-          allUsers = [...mergedUsers, ...localOnlyUsers];
-        } catch (graphError) {
-          console.warn('Could not fetch tenant users, using local profiles only:', graphError);
-          // Continue with local profiles only
-        }
-      }
-
-      setUsers(allUsers);
+      setUsers(data || []);
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -98,81 +59,6 @@ const Users = () => {
       console.error('Error fetching users:', error);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const syncTenantUsers = async () => {
-    if (!session?.access_token || session?.user?.app_metadata?.provider !== 'azure') {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Necesitas estar autenticado con Microsoft para sincronizar usuarios del tenant",
-      });
-      return;
-    }
-
-    try {
-      setSyncing(true);
-      microsoftGraphService.setAccessToken(session.access_token);
-      const tenantUsers = await microsoftGraphService.getTenantUsers();
-      
-      // Get existing profiles
-      const { data: existingProfiles } = await supabase
-        .from('profiles')
-        .select('*');
-      
-      const profilesMap = new Map(existingProfiles?.map(p => [p.user_id, p]) || []);
-      
-      // Sync each tenant user to the database
-      for (const tenantUser of tenantUsers) {
-        const existingProfile = profilesMap.get(tenantUser.id);
-        const userData = microsoftGraphService.mapTenantUserToLocalUser(tenantUser, existingProfile);
-        
-        if (existingProfile) {
-          // Update existing profile
-          await supabase
-            .from('profiles')
-            .update({
-              full_name: userData.full_name,
-              email: userData.email,
-              area: userData.area,
-              updated_at: userData.updated_at
-            })
-            .eq('user_id', tenantUser.id);
-        } else {
-          // Insert new profile
-          await supabase
-            .from('profiles')
-            .insert({
-              user_id: tenantUser.id,
-              full_name: userData.full_name,
-              email: userData.email,
-              area: userData.area,
-              role: userData.role,
-              active: true,
-              notifications_enabled: true,
-              created_at: userData.created_at,
-              updated_at: userData.updated_at
-            });
-        }
-      }
-      
-      toast({
-        title: "Sincronización completa",
-        description: `Se sincronizaron ${tenantUsers.length} usuarios del tenant`,
-      });
-      
-      // Refresh the users list
-      await fetchUsers();
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Error de sincronización",
-        description: "No se pudo sincronizar con el tenant de Microsoft",
-      });
-      console.error('Error syncing tenant users:', error);
-    } finally {
-      setSyncing(false);
     }
   };
 
@@ -406,19 +292,6 @@ const Users = () => {
             </div>
 
             <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={syncTenantUsers}
-                disabled={syncing || !session?.access_token}
-              >
-                {syncing ? (
-                  <RefreshCw className="h-4 w-4 animate-spin" />
-                ) : (
-                  <RotateCcw className="h-4 w-4" />
-                )}
-                Sincronizar Tenant
-              </Button>
               <Button
                 variant={viewMode === "table" ? "default" : "outline"}
                 size="sm"
