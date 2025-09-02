@@ -4,8 +4,20 @@ import { TicketTable } from "@/components/TicketTable";
 import { NotificationBar } from "@/components/NotificationBar";
 import { TenantUsersSection } from "@/components/TenantUsersSection";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { mockTickets, getTicketStats } from "@/data/mockData";
+import { Ticket } from "@/types/ticket";
+import { useState } from "react";
 
 const Index = () => {
+  const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
+  const stats = getTicketStats(mockTickets);
+
+  const handleViewTicket = (ticket: Ticket) => {
+    setSelectedTicket(ticket);
+    // For now, just log the ticket - you can implement a modal later
+    console.log('View ticket:', ticket);
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <NotificationBar />
@@ -21,8 +33,8 @@ const Index = () => {
           </TabsList>
           
           <TabsContent value="tickets" className="space-y-6">
-            <TicketStats />
-            <TicketTable />
+            <TicketStats stats={stats} />
+            <TicketTable tickets={mockTickets} onViewTicket={handleViewTicket} />
           </TabsContent>
           
           <TabsContent value="users">
