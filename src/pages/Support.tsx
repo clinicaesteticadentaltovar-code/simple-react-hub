@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Send, Bot, User } from "lucide-react";
-import { useToast } from "@/components/ui/use-toast";
+import { toast } from "sonner";
 
 interface Message {
   id: string;
@@ -26,7 +26,6 @@ export default function Support() {
   const [newMessage, setNewMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
-  const { toast } = useToast();
 
   const scrollToBottom = () => {
     if (scrollAreaRef.current) {
@@ -40,6 +39,35 @@ export default function Support() {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  // Request notification permission on component mount
+  useEffect(() => {
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+  }, []);
+
+  const showNotification = (message: string, type: 'sent' | 'received') => {
+    // Sonner toast notification (always show)
+    toast(message, {
+      description: type === 'sent' ? 'Tu mensaje ha sido enviado' : 'Nuevo mensaje de soporte',
+      duration: 3000,
+    });
+
+    // Browser notification (MS Teams style)
+    if ('Notification' in window && Notification.permission === 'granted') {
+      const notification = new Notification('Canal de Soporte', {
+        body: message,
+        icon: '/favicon.ico',
+        badge: '/favicon.ico',
+        tag: 'support-chat',
+        requireInteraction: false,
+      });
+
+      // Auto close after 4 seconds
+      setTimeout(() => notification.close(), 4000);
+    }
+  };
 
   const handleSendMessage = async () => {
     if (!newMessage.trim()) return;
@@ -55,6 +83,9 @@ export default function Support() {
     setNewMessage('');
     setIsLoading(true);
 
+    // Show notification for sent message
+    showNotification(userMessage.content, 'sent');
+
     // Simulate support response
     setTimeout(() => {
       const supportResponse: Message = {
@@ -67,10 +98,8 @@ export default function Support() {
       setMessages(prev => [...prev, supportResponse]);
       setIsLoading(false);
       
-      toast({
-        title: "Mensaje enviado",
-        description: "Tu consulta ha sido recibida y será atendida pronto.",
-      });
+      // Show notification for received message
+      showNotification(supportResponse.content, 'received');
     }, 1500);
   };
 
@@ -82,7 +111,7 @@ export default function Support() {
   };
 
   return (
-    <div className="container mx-auto p-6 max-w-4xl">
+    <div className="flex-1 p-6">
       <div className="mb-6">
         <h1 className="text-3xl font-bold text-foreground mb-2">Canal de Soporte</h1>
         <p className="text-muted-foreground">
@@ -90,7 +119,7 @@ export default function Support() {
         </p>
       </div>
 
-      <Card className="h-[600px] flex flex-col">
+      <Card className="h-[calc(100vh-12rem)] flex flex-col">
         <CardHeader className="flex-shrink-0 border-b">
           <CardTitle className="flex items-center gap-2">
             <Bot className="h-5 w-5" />
