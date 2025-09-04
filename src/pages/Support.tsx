@@ -326,7 +326,7 @@ export default function Support() {
                   onChange={(e) => handleTyping(e.target.value)}
                   onKeyPress={handleKeyPress}
                   placeholder={userRole === 'ti' && !selectedUser ? "Selecciona un usuario para enviar mensajes..." : "Escribe tu mensaje..."}
-                  disabled={isLoading || (userRole === 'ti' && !selectedUser)}
+                  disabled={isLoading || (userRole === 'ti' && !selectedUser) || (!conversation && userRole !== 'ti')}
                   className="flex-1"
                 />
                 <input
@@ -340,13 +340,13 @@ export default function Support() {
                   size="icon"
                   variant="outline"
                   onClick={() => fileInputRef.current?.click()}
-                  disabled={isLoading || (userRole === 'ti' && !selectedUser)}
+                  disabled={isLoading || (userRole === 'ti' && !selectedUser) || (!conversation && userRole !== 'ti')}
                 >
                   <Paperclip className="h-4 w-4" />
                 </Button>
                 <Button 
                   onClick={handleSendMessage} 
-                  disabled={!newMessage.trim() || isLoading || (userRole === 'ti' && !selectedUser)}
+                  disabled={!newMessage.trim() || isLoading || (userRole === 'ti' && !selectedUser) || (!conversation && userRole !== 'ti')}
                   size="icon"
                 >
                   <Send className="h-4 w-4" />

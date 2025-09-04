@@ -240,14 +240,18 @@ export const useSupport = () => {
         .select('*')
         .eq('created_by', targetUser.user_id)
         .eq('status', 'active')
-        .single();
+        .maybeSingle();
+
+      if (searchError) throw searchError;
 
       if (existingConversation) {
         // Update conversation to assign to current admin
-        await supabase
+        const { error: assignError } = await supabase
           .from('support_conversations')
           .update({ assigned_to: user.id })
           .eq('id', existingConversation.id);
+
+        if (assignError) throw assignError;
 
         setConversation(existingConversation);
         setSelectedUser(targetUser);
@@ -272,7 +276,7 @@ export const useSupport = () => {
       if (createError) throw createError;
 
       // Add both users as participants
-      await supabase
+      const { error: participantsError } = await supabase
         .from('support_participants')
         .insert([
           {
@@ -287,6 +291,8 @@ export const useSupport = () => {
           }
         ]);
 
+      if (participantsError) throw participantsError;
+
       setConversation(newConversation);
       setSelectedUser(targetUser);
       await Promise.all([
@@ -296,7 +302,7 @@ export const useSupport = () => {
       return newConversation.id;
     } catch (error) {
       console.error('Error initializing conversation with user:', error);
-      toast.error('Error al iniciar conversación con el usuario');
+      toast.error(`Error al iniciar conversación: ${error.message}`);
     } finally {
       setIsLoading(false);
     }
@@ -316,10 +322,17 @@ export const useSupport = () => {
         .select('*')
         .eq('created_by', user.id)
         .eq('status', 'active')
-        .single();
+        .maybeSingle();
+
+      if (convError) throw convError;
 
       if (existingConversation) {
         setConversation(existingConversation);
+        // For regular users, auto-load messages and participants
+        await Promise.all([
+          loadMessages(existingConversation.id),
+          loadParticipants(existingConversation.id)
+        ]);
         return existingConversation.id;
       }
 
@@ -337,7 +350,7 @@ export const useSupport = () => {
       if (createError) throw createError;
 
       // Add user as participant
-      await supabase
+      const { error: userParticipantError } = await supabase
         .from('support_participants')
         .insert({
           conversation_id: newConversation.id,
@@ -345,12 +358,16 @@ export const useSupport = () => {
           is_online: true,
         });
 
+      if (userParticipantError) throw userParticipantError;
+
       // Add supervisor TI as participant
-      const { data: supervisor } = await supabase
+      const { data: supervisor, error: supervisorError } = await supabase
         .from('profiles')
         .select('user_id')
         .eq('email', 'supervisorti@livigui.com')
-        .single();
+        .maybeSingle();
+
+      if (supervisorError) throw supervisorError;
 
       if (supervisor) {
         await supabase
@@ -363,12 +380,17 @@ export const useSupport = () => {
       }
 
       setConversation(newConversation);
+      // For regular users, auto-load messages and participants
+      await Promise.all([
+        loadMessages(newConversation.id),
+        loadParticipants(newConversation.id)
+      ]);
       return newConversation.id;
     } catch (error) {
       console.error('Error initializing conversation:', error);
-      toast.error('Error al inicializar la conversación');
+      toast.error(`Error al inicializar la conversación: ${error.message}`);
     }
-  }, [user, userRole]);
+  }, [user, userRole, loadMessages, loadParticipants]);
 
 
   // Send text message
