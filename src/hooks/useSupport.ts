@@ -253,9 +253,50 @@ export const useSupport = () => {
     }
   }, []);
 
-  // Load participants for conversation
+  // Load participants for conversation - for regular users, load admin info
   const loadParticipants = useCallback(async (conversationId: string) => {
     try {
+      if (userRole !== 'ti') {
+        // For regular users, only show admin/supervisor
+        const { data: adminProfile, error: adminError } = await supabase
+          .from('profiles')
+          .select('user_id, full_name, email, role, area')
+          .eq('email', 'supervisorti@livigui.com')
+          .single();
+
+        if (adminError) throw adminError;
+
+        if (adminProfile) {
+          // Check if admin is online by looking at support_participants
+          const { data: adminParticipant } = await supabase
+            .from('support_participants')
+            .select('is_online, is_typing, last_seen')
+            .eq('conversation_id', conversationId)
+            .eq('user_id', adminProfile.user_id)
+            .single();
+
+          const adminParticipantData = {
+            id: `admin-${conversationId}`,
+            conversation_id: conversationId,
+            user_id: adminProfile.user_id,
+            joined_at: new Date().toISOString(),
+            last_seen: adminParticipant?.last_seen || new Date().toISOString(),
+            is_online: adminParticipant?.is_online || false,
+            is_typing: adminParticipant?.is_typing || false,
+            user: {
+              full_name: adminProfile.full_name,
+              email: adminProfile.email,
+              role: adminProfile.role,
+              area: adminProfile.area
+            }
+          };
+
+          setParticipants([adminParticipantData]);
+        }
+        return;
+      }
+
+      // For admin users, load all participants as before
       const { data: participantsData, error: participantsError } = await supabase
         .from('support_participants')
         .select('*')
@@ -300,7 +341,7 @@ export const useSupport = () => {
     } catch (error) {
       console.error('Error loading participants:', error);
     }
-  }, []);
+  }, [userRole]);
 
   // Load all users for admin view
   const loadAllUsers = useCallback(async () => {

@@ -373,10 +373,12 @@ export default function Support() {
           <CardHeader className="flex-shrink-0 border-b">
             <CardTitle className="flex items-center gap-2">
               <Users className="h-5 w-5" />
-              {userRole === 'ti' ? `Todos los Usuarios (${allUsers.length})` : `Usuarios Activos (${participants.length})`}
+              {userRole === 'ti' ? `Todos los Usuarios (${allUsers.length})` : 'Administrador'}
             </CardTitle>
-            {userRole === 'ti' && (
+            {userRole === 'ti' ? (
               <p className="text-xs text-muted-foreground">Vista de administrador - Todos los usuarios del sistema</p>
+            ) : (
+              <p className="text-xs text-muted-foreground">Soporte técnico disponible</p>
             )}
           </CardHeader>
           
@@ -412,19 +414,24 @@ export default function Support() {
                       <div className="flex items-center gap-2">
                         <p className="text-sm font-medium truncate">{participant.user.full_name}</p>
                         {participant.user.email === 'supervisorti@livigui.com' && (
-                          <Badge variant="secondary" className="text-xs">Supervisor</Badge>
+                          <Badge variant="secondary" className="text-xs">Administrador</Badge>
                         )}
-                        {participant.user.role === 'ti' && (
+                        {participant.user.role === 'ti' && participant.user.email !== 'supervisorti@livigui.com' && (
                           <Badge variant="default" className="text-xs">TI</Badge>
                         )}
                         {participant.user.role === 'gerencia' && (
                           <Badge variant="outline" className="text-xs">Gerencia</Badge>
                         )}
-                        {userRole === 'ti' && !participant.is_online && (
+                        {!participant.is_online && (
                           <Badge variant="secondary" className="text-xs bg-gray-100 text-gray-600">No Disponible</Badge>
                         )}
                       </div>
-                      <p className="text-xs text-muted-foreground truncate">{participant.user.email}</p>
+                      {userRole !== 'ti' && (
+                        <p className="text-xs text-muted-foreground">Soporte Técnico</p>
+                      )}
+                      {userRole === 'ti' && (
+                        <p className="text-xs text-muted-foreground truncate">{participant.user.email}</p>
+                      )}
                       <div className="flex items-center gap-2 mt-1">
                         <span className={`text-xs ${getStatusColor(participant.is_online ? 'online' : 'offline')}`}>
                           {getStatusText(participant)}
@@ -448,7 +455,7 @@ export default function Support() {
                   <div className="text-center py-4">
                     <Users className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
                     <p className="text-sm text-muted-foreground">
-                      {userRole === 'ti' ? 'No hay usuarios en el sistema' : 'No hay usuarios en línea'}
+                      {userRole === 'ti' ? 'No hay usuarios en el sistema' : 'El administrador no está disponible'}
                     </p>
                   </div>
                 )}
@@ -468,8 +475,8 @@ export default function Support() {
                     <span>{messages.length}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>{userRole === 'ti' ? 'Total usuarios:' : 'Usuarios en línea:'}</span>
-                    <span>{userRole === 'ti' ? allUsers.length : participants.length}</span>
+                    <span>{userRole === 'ti' ? 'Total usuarios:' : 'Administrador:'}</span>
+                    <span>{userRole === 'ti' ? allUsers.length : (participants.length > 0 ? 'Disponible' : 'No disponible')}</span>
                   </div>
                   {userRole === 'ti' && (
                     <div className="flex justify-between">
