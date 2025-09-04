@@ -13,7 +13,7 @@ import { useAuth } from "@/hooks/useAuth";
 
 export default function Support() {
   const { user } = useAuth();
-  const { messages, participants, conversation, isLoading, sendMessage, sendFile, updatePresence } = useSupport();
+  const { messages, participants, allUsers, conversation, isLoading, userRole, sendMessage, sendFile, updatePresence } = useSupport();
   const [newMessage, setNewMessage] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [dragActive, setDragActive] = useState(false);
@@ -353,14 +353,17 @@ export default function Support() {
           <CardHeader className="flex-shrink-0 border-b">
             <CardTitle className="flex items-center gap-2">
               <Users className="h-5 w-5" />
-              Usuarios Activos ({participants.length})
+              {userRole === 'ti' ? `Todos los Usuarios (${allUsers.length})` : `Usuarios Activos (${participants.length})`}
             </CardTitle>
+            {userRole === 'ti' && (
+              <p className="text-xs text-muted-foreground">Vista de administrador - Todos los usuarios del sistema</p>
+            )}
           </CardHeader>
           
           <CardContent className="flex-1 p-0">
             <ScrollArea className="h-full">
               <div className="p-4 space-y-3">
-                {participants.map((participant) => (
+                {(userRole === 'ti' ? allUsers : participants).map((participant) => (
                   <div key={participant.id} className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors">
                     <div className="relative">
                       <Avatar className="h-10 w-10">
@@ -384,12 +387,21 @@ export default function Support() {
                         {participant.user.role === 'ti' && (
                           <Badge variant="default" className="text-xs">TI</Badge>
                         )}
+                        {participant.user.role === 'gerencia' && (
+                          <Badge variant="outline" className="text-xs">Gerencia</Badge>
+                        )}
+                        {userRole === 'ti' && !participant.is_online && (
+                          <Badge variant="secondary" className="text-xs bg-gray-100 text-gray-600">No Disponible</Badge>
+                        )}
                       </div>
                       <p className="text-xs text-muted-foreground truncate">{participant.user.email}</p>
                       <div className="flex items-center gap-2 mt-1">
                         <span className={`text-xs ${getStatusColor(participant.is_online ? 'online' : 'offline')}`}>
                           {getStatusText(participant)}
                         </span>
+                        {userRole === 'ti' && (
+                          <span className="text-xs text-muted-foreground">• {participant.user.area}</span>
+                        )}
                         {participant.is_typing && (
                           <div className="flex gap-1">
                             <div className="w-1 h-1 bg-primary rounded-full animate-bounce [animation-delay:-0.3s]"></div>
@@ -402,10 +414,12 @@ export default function Support() {
                   </div>
                 ))}
                 
-                {participants.length === 0 && (
+                {(userRole === 'ti' ? allUsers : participants).length === 0 && (
                   <div className="text-center py-4">
                     <Users className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                    <p className="text-sm text-muted-foreground">No hay usuarios en línea</p>
+                    <p className="text-sm text-muted-foreground">
+                      {userRole === 'ti' ? 'No hay usuarios en el sistema' : 'No hay usuarios en línea'}
+                    </p>
                   </div>
                 )}
               </div>
@@ -424,9 +438,15 @@ export default function Support() {
                     <span>{messages.length}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Usuarios en línea:</span>
-                    <span>{participants.length}</span>
+                    <span>{userRole === 'ti' ? 'Total usuarios:' : 'Usuarios en línea:'}</span>
+                    <span>{userRole === 'ti' ? allUsers.length : participants.length}</span>
                   </div>
+                  {userRole === 'ti' && (
+                    <div className="flex justify-between">
+                      <span>En línea ahora:</span>
+                      <span className="text-green-600">{allUsers.filter(u => u.is_online).length}</span>
+                    </div>
+                  )}
                   {conversation && (
                     <div className="flex justify-between">
                       <span>Estado:</span>

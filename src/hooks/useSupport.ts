@@ -29,6 +29,7 @@ interface SupportParticipant {
     full_name: string;
     email: string;
     role: string;
+    area?: string;
   };
 }
 
@@ -47,8 +48,10 @@ export const useSupport = () => {
   const { user } = useAuth();
   const [messages, setMessages] = useState<SupportMessage[]>([]);
   const [participants, setParticipants] = useState<SupportParticipant[]>([]);
+  const [allUsers, setAllUsers] = useState<SupportParticipant[]>([]);
   const [conversation, setConversation] = useState<SupportConversation | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [userRole, setUserRole] = useState<string>('');
 
   // Initialize or get existing conversation
   const initializeConversation = useCallback(async () => {
@@ -156,7 +159,7 @@ export const useSupport = () => {
       
       const transformedParticipants = (data || []).map((participant: any) => ({
         ...participant,
-        user: participant.profiles || { full_name: 'Usuario', email: '', role: 'usuario' }
+        user: participant.profiles || { full_name: 'Usuario', email: '', role: 'usuario', area: 'General' }
       }));
       
       setParticipants(transformedParticipants);
@@ -164,6 +167,39 @@ export const useSupport = () => {
       console.error('Error loading participants:', error);
     }
   }, []);
+
+  // Load all users for admin view
+  const loadAllUsers = useCallback(async () => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('active', true);
+
+      if (error) throw error;
+
+      // Transform profiles to match SupportParticipant structure
+      const transformedUsers = (data || []).map(profile => ({
+        id: profile.id,
+        conversation_id: conversation?.id || '',
+        user_id: profile.user_id,
+        joined_at: profile.created_at,
+        last_seen: profile.last_login || profile.created_at,
+        is_online: false, // Default to offline, will be updated by presence
+        is_typing: false,
+        user: {
+          full_name: profile.full_name,
+          email: profile.email,
+          role: profile.role,
+          area: profile.area
+        }
+      }));
+      
+      setAllUsers(transformedUsers);
+    } catch (error) {
+      console.error('Error loading all users:', error);
+    }
+  }, [conversation?.id]);
 
   // Send text message
   const sendMessage = useCallback(async (content: string) => {
@@ -296,22 +332,42 @@ export const useSupport = () => {
     };
   }, [conversation, loadMessages, loadParticipants]);
 
-  // Initialize conversation on mount
+  // Load user role and initialize conversation
   useEffect(() => {
+    if (!user) return;
+
     const init = async () => {
-      const conversationId = await initializeConversation();
-      if (conversationId) {
-        await Promise.all([
-          loadMessages(conversationId),
-          loadParticipants(conversationId)
-        ]);
+      try {
+        // First load user role
+        const { data: roleData } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('user_id', user.id)
+          .single();
+        
+        const role = roleData?.role || '';
+        setUserRole(role);
+
+        // Then initialize conversation
+        const conversationId = await initializeConversation();
+        if (conversationId) {
+          await Promise.all([
+            loadMessages(conversationId),
+            loadParticipants(conversationId)
+          ]);
+
+          // Load all users if user is admin (TI role)
+          if (role === 'ti') {
+            await loadAllUsers();
+          }
+        }
+      } catch (error) {
+        console.error('Error during initialization:', error);
       }
     };
 
-    if (user) {
-      init();
-    }
-  }, [user, initializeConversation, loadMessages, loadParticipants]);
+    init();
+  }, [user, initializeConversation, loadMessages, loadParticipants, loadAllUsers]);
 
   // Update presence when component mounts/unmounts
   useEffect(() => {
@@ -332,8 +388,10 @@ export const useSupport = () => {
   return {
     messages,
     participants: participants.filter(p => p.is_online),
+    allUsers,
     conversation,
     isLoading,
+    userRole,
     sendMessage,
     sendFile,
     updatePresence,
