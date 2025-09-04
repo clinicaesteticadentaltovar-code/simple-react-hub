@@ -4,7 +4,9 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Send, Bot, User } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Send, Bot, User, Users, Circle } from "lucide-react";
 import { toast } from "sonner";
 
 interface Message {
@@ -12,6 +14,15 @@ interface Message {
   content: string;
   sender: 'user' | 'support';
   timestamp: Date;
+}
+
+interface ActiveUser {
+  id: string;
+  name: string;
+  email: string;
+  isTyping: boolean;
+  lastSeen: Date;
+  status: 'online' | 'away' | 'offline';
 }
 
 export default function Support() {
@@ -25,7 +36,48 @@ export default function Support() {
   ]);
   const [newMessage, setNewMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [activeUsers] = useState<ActiveUser[]>([
+    {
+      id: '1',
+      name: 'Ronald Meza',
+      email: 'supervisorti@livigui.com',
+      isTyping: false,
+      lastSeen: new Date(),
+      status: 'online'
+    },
+    {
+      id: '2',
+      name: 'Marco Reyes',
+      email: 'mreyes@livigui.com',
+      isTyping: true,
+      lastSeen: new Date(Date.now() - 30000),
+      status: 'online'
+    },
+    {
+      id: '3',
+      name: 'Francisco Cerezo',
+      email: 'gerentetecnicocomercial@livigui.com',
+      isTyping: false,
+      lastSeen: new Date(Date.now() - 120000),
+      status: 'away'
+    }
+  ]);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+
+  const getStatusColor = (status: ActiveUser['status']) => {
+    switch (status) {
+      case 'online': return 'text-green-500';
+      case 'away': return 'text-yellow-500';
+      case 'offline': return 'text-gray-500';
+    }
+  };
+
+  const getStatusText = (user: ActiveUser) => {
+    if (user.isTyping) return 'Escribiendo...';
+    if (user.status === 'online') return 'En línea';
+    if (user.status === 'away') return 'Ausente';
+    return 'Desconectado';
+  };
 
   const scrollToBottom = () => {
     if (scrollAreaRef.current) {
@@ -119,98 +171,174 @@ export default function Support() {
         </p>
       </div>
 
-      <Card className="h-[calc(100vh-12rem)] flex flex-col">
-        <CardHeader className="flex-shrink-0 border-b">
-          <CardTitle className="flex items-center gap-2">
-            <Bot className="h-5 w-5" />
-            Chat de Soporte
-          </CardTitle>
-        </CardHeader>
-        
-        <CardContent className="flex-1 flex flex-col p-0">
-          <ScrollArea className="flex-1 p-4" ref={scrollAreaRef}>
-            <div className="space-y-4">
-              {messages.map((message) => (
-                <div
-                  key={message.id}
-                  className={`flex gap-3 ${
-                    message.sender === 'user' ? 'justify-end' : 'justify-start'
-                  }`}
-                >
-                  {message.sender === 'support' && (
+      <div className="flex gap-6 h-[calc(100vh-12rem)]">
+        {/* Main chat area */}
+        <Card className="flex-1 flex flex-col">
+          <CardHeader className="flex-shrink-0 border-b">
+            <CardTitle className="flex items-center gap-2">
+              <Bot className="h-5 w-5" />
+              Chat de Soporte
+            </CardTitle>
+          </CardHeader>
+          
+          <CardContent className="flex-1 flex flex-col p-0">
+            <ScrollArea className="flex-1 p-4" ref={scrollAreaRef}>
+              <div className="space-y-4">
+                {messages.map((message) => (
+                  <div
+                    key={message.id}
+                    className={`flex gap-3 ${
+                      message.sender === 'user' ? 'justify-end' : 'justify-start'
+                    }`}
+                  >
+                    {message.sender === 'support' && (
+                      <Avatar className="h-8 w-8 bg-primary">
+                        <AvatarFallback>
+                          <Bot className="h-4 w-4 text-primary-foreground" />
+                        </AvatarFallback>
+                      </Avatar>
+                    )}
+                    
+                    <div
+                      className={`max-w-[80%] rounded-lg px-4 py-2 ${
+                        message.sender === 'user'
+                          ? 'bg-primary text-primary-foreground ml-auto'
+                          : 'bg-muted text-foreground'
+                      }`}
+                    >
+                      <p className="text-sm">{message.content}</p>
+                      <p className="text-xs mt-1 opacity-70">
+                        {message.timestamp.toLocaleTimeString('es-ES', {
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
+                      </p>
+                    </div>
+                    
+                    {message.sender === 'user' && (
+                      <Avatar className="h-8 w-8 bg-secondary">
+                        <AvatarFallback>
+                          <User className="h-4 w-4 text-secondary-foreground" />
+                        </AvatarFallback>
+                      </Avatar>
+                    )}
+                  </div>
+                ))}
+                
+                {isLoading && (
+                  <div className="flex gap-3 justify-start">
                     <Avatar className="h-8 w-8 bg-primary">
                       <AvatarFallback>
                         <Bot className="h-4 w-4 text-primary-foreground" />
                       </AvatarFallback>
                     </Avatar>
-                  )}
-                  
-                  <div
-                    className={`max-w-[80%] rounded-lg px-4 py-2 ${
-                      message.sender === 'user'
-                        ? 'bg-primary text-primary-foreground ml-auto'
-                        : 'bg-muted text-foreground'
-                    }`}
-                  >
-                    <p className="text-sm">{message.content}</p>
-                    <p className="text-xs mt-1 opacity-70">
-                      {message.timestamp.toLocaleTimeString('es-ES', {
-                        hour: '2-digit',
-                        minute: '2-digit'
-                      })}
-                    </p>
-                  </div>
-                  
-                  {message.sender === 'user' && (
-                    <Avatar className="h-8 w-8 bg-secondary">
-                      <AvatarFallback>
-                        <User className="h-4 w-4 text-secondary-foreground" />
-                      </AvatarFallback>
-                    </Avatar>
-                  )}
-                </div>
-              ))}
-              
-              {isLoading && (
-                <div className="flex gap-3 justify-start">
-                  <Avatar className="h-8 w-8 bg-primary">
-                    <AvatarFallback>
-                      <Bot className="h-4 w-4 text-primary-foreground" />
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="bg-muted text-foreground rounded-lg px-4 py-2">
-                    <div className="flex gap-1">
-                      <div className="w-2 h-2 bg-current rounded-full animate-bounce [animation-delay:-0.3s]"></div>
-                      <div className="w-2 h-2 bg-current rounded-full animate-bounce [animation-delay:-0.15s]"></div>
-                      <div className="w-2 h-2 bg-current rounded-full animate-bounce"></div>
+                    <div className="bg-muted text-foreground rounded-lg px-4 py-2">
+                      <div className="flex gap-1">
+                        <div className="w-2 h-2 bg-current rounded-full animate-bounce [animation-delay:-0.3s]"></div>
+                        <div className="w-2 h-2 bg-current rounded-full animate-bounce [animation-delay:-0.15s]"></div>
+                        <div className="w-2 h-2 bg-current rounded-full animate-bounce"></div>
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
+            </ScrollArea>
+            
+            <div className="border-t p-4">
+              <div className="flex gap-2">
+                <Input
+                  value={newMessage}
+                  onChange={(e) => setNewMessage(e.target.value)}
+                  onKeyPress={handleKeyPress}
+                  placeholder="Escribe tu mensaje..."
+                  disabled={isLoading}
+                  className="flex-1"
+                />
+                <Button 
+                  onClick={handleSendMessage} 
+                  disabled={!newMessage.trim() || isLoading}
+                  size="icon"
+                >
+                  <Send className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
-          </ScrollArea>
+          </CardContent>
+        </Card>
+
+        {/* Users sidebar */}
+        <Card className="w-80 flex flex-col">
+          <CardHeader className="flex-shrink-0 border-b">
+            <CardTitle className="flex items-center gap-2">
+              <Users className="h-5 w-5" />
+              Usuarios Activos ({activeUsers.filter(u => u.status !== 'offline').length})
+            </CardTitle>
+          </CardHeader>
           
-          <div className="border-t p-4">
-            <div className="flex gap-2">
-              <Input
-                value={newMessage}
-                onChange={(e) => setNewMessage(e.target.value)}
-                onKeyPress={handleKeyPress}
-                placeholder="Escribe tu mensaje..."
-                disabled={isLoading}
-                className="flex-1"
-              />
-              <Button 
-                onClick={handleSendMessage} 
-                disabled={!newMessage.trim() || isLoading}
-                size="icon"
-              >
-                <Send className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+          <CardContent className="flex-1 p-0">
+            <ScrollArea className="h-full">
+              <div className="p-4 space-y-3">
+                {activeUsers.map((user) => (
+                  <div key={user.id} className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors">
+                    <div className="relative">
+                      <Avatar className="h-10 w-10">
+                        <AvatarFallback className="text-sm">
+                          {user.name.split(' ').map(n => n[0]).join('')}
+                        </AvatarFallback>
+                      </Avatar>
+                      <Circle 
+                        className={`absolute -bottom-1 -right-1 h-4 w-4 fill-current ${getStatusColor(user.status)}`}
+                      />
+                    </div>
+                    
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="text-sm font-medium truncate">{user.name}</p>
+                        {user.email === 'supervisorti@livigui.com' && (
+                          <Badge variant="secondary" className="text-xs">Supervisor</Badge>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className={`text-xs ${getStatusColor(user.status)}`}>
+                          {getStatusText(user)}
+                        </span>
+                        {user.isTyping && (
+                          <div className="flex gap-1">
+                            <div className="w-1 h-1 bg-primary rounded-full animate-bounce [animation-delay:-0.3s]"></div>
+                            <div className="w-1 h-1 bg-primary rounded-full animate-bounce [animation-delay:-0.15s]"></div>
+                            <div className="w-1 h-1 bg-primary rounded-full animate-bounce"></div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              
+              <Separator className="mx-4" />
+              
+              <div className="p-4">
+                <p className="text-xs text-muted-foreground mb-3">Información del Canal</p>
+                <div className="space-y-2 text-xs text-muted-foreground">
+                  <div className="flex justify-between">
+                    <span>Supervisor:</span>
+                    <span>supervisorti@livigui.com</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Mensajes de hoy:</span>
+                    <span>{messages.length}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Usuarios en línea:</span>
+                    <span>{activeUsers.filter(u => u.status === 'online').length}</span>
+                  </div>
+                </div>
+              </div>
+            </ScrollArea>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
