@@ -382,8 +382,8 @@ export default function Support() {
             )}
           </CardHeader>
           
-          <CardContent className="flex-1 p-0">
-            <ScrollArea className="h-full">
+          <CardContent className="flex-1 p-0 overflow-hidden">
+            <ScrollArea className="h-[calc(100vh-16rem)]">
               <div className="p-4 space-y-3">
                 {(userRole === 'ti' ? allUsers : participants).map((participant) => (
                   <div 
