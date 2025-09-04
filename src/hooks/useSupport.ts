@@ -112,7 +112,7 @@ export const useSupport = () => {
           .from('profiles')
           .select('user_id, full_name, email, role, area, status')
           .eq('email', 'supervisorti@livigui.com')
-          .single();
+          .maybeSingle();
 
         if (adminError) throw adminError;
 
@@ -123,7 +123,7 @@ export const useSupport = () => {
             .select('is_online, is_typing, last_seen')
             .eq('conversation_id', conversationId)
             .eq('user_id', adminProfile.user_id)
-            .single();
+            .maybeSingle();
 
           const adminParticipantData = {
             id: `admin-${conversationId}`,
@@ -511,7 +511,7 @@ export const useSupport = () => {
             .select('conversation_id')
             .eq('conversation_id', newMessage.conversation_id)
             .eq('user_id', user.id)
-            .single();
+            .maybeSingle();
 
           if (relevantConv) {
             // Show notification if message is from another user
@@ -521,7 +521,7 @@ export const useSupport = () => {
                 .from('profiles')
                 .select('full_name')
                 .eq('user_id', newMessage.sender_id)
-                .single();
+                .maybeSingle();
               
               // Show notification
               if ('Notification' in window && Notification.permission === 'granted') {
@@ -580,7 +580,7 @@ export const useSupport = () => {
           .from('profiles')
           .select('role')
           .eq('user_id', user.id)
-          .single();
+          .maybeSingle();
         
         const role = roleData?.role || '';
         setUserRole(role);
