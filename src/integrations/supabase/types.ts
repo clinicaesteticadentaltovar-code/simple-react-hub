@@ -177,6 +177,7 @@ export type Database = {
           last_login: string | null
           notifications_enabled: boolean | null
           role: Database["public"]["Enums"]["user_role"]
+          status: string
           updated_at: string
           user_id: string
         }
@@ -191,6 +192,7 @@ export type Database = {
           last_login?: string | null
           notifications_enabled?: boolean | null
           role?: Database["public"]["Enums"]["user_role"]
+          status?: string
           updated_at?: string
           user_id: string
         }
@@ -205,6 +207,7 @@ export type Database = {
           last_login?: string | null
           notifications_enabled?: boolean | null
           role?: Database["public"]["Enums"]["user_role"]
+          status?: string
           updated_at?: string
           user_id?: string
         }

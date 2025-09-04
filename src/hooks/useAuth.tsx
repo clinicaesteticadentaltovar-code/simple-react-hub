@@ -77,14 +77,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             description: welcomeMessage,
           });
           
-          // Update last login in profiles table
+          // Update last login and status in profiles table
           try {
-            // For Azure/Microsoft users, just update last_login
+            // For Azure/Microsoft users, just update last_login and status
             if (session.user.app_metadata?.provider === 'azure') {
               await supabase
                 .from('profiles')
                 .update({ 
                   last_login: new Date().toISOString(),
+                  status: 'En Línea',
                   full_name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || null,
                   email: session.user.email
                 })
@@ -96,6 +97,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 .upsert({ 
                   user_id: session.user.id,
                   last_login: new Date().toISOString(),
+                  status: 'En Línea',
                   full_name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || null,
                   email: session.user.email,
                   area: session.user.user_metadata?.area || 'No especificada'
@@ -109,6 +111,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         
         if (event === 'SIGNED_OUT') {
+          // Update status to "No disponible" when signing out
+          setTimeout(async () => {
+            if (session?.user) {
+              try {
+                await supabase
+                  .from('profiles')
+                  .update({ status: 'No disponible' })
+                  .eq('user_id', session.user.id);
+              } catch (error) {
+                console.error('Error updating status on signout:', error);
+              }
+            }
+          }, 0);
+          
           // Clear URL hash on sign out
           if (window.location.hash) {
             window.history.replaceState(null, '', window.location.pathname);

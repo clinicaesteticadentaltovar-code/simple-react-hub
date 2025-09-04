@@ -33,6 +33,7 @@ interface Profile {
   full_name: string;
   email: string;
   area: string;
+  status: string;
   avatar_url?: string;
 }
 
@@ -57,7 +58,7 @@ export function NotificationBar() {
     
     const { data } = await supabase
       .from('profiles')
-      .select('full_name, email, area, avatar_url')
+      .select('full_name, email, area, status, avatar_url')
       .eq('user_id', user.id)
       .single();
     
@@ -213,6 +214,12 @@ export function NotificationBar() {
                 <p className="font-medium text-sm">
                   {profile?.full_name || 'Usuario'}
                 </p>
+                <div className="flex items-center gap-2">
+                  <div className={`w-2 h-2 rounded-full ${profile?.status === 'En Línea' ? 'bg-green-500' : 'bg-gray-400'}`} />
+                  <p className="text-xs text-muted-foreground">
+                    {profile?.status || 'No disponible'}
+                  </p>
+                </div>
                 <p className="text-xs text-muted-foreground">
                   {profile?.area || 'Sin área'}
                 </p>
