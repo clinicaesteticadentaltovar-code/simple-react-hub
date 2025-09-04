@@ -387,6 +387,10 @@ export const useSupport = () => {
         });
 
       if (error) throw error;
+      
+      // Immediately reload messages to show the sent message
+      await loadMessages(conversation.id);
+      
       toast.success('Mensaje enviado');
     } catch (error) {
       console.error('Error sending message:', error);
@@ -394,7 +398,7 @@ export const useSupport = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [user, conversation]);
+  }, [user, conversation, loadMessages]);
 
   // Upload and send file
   const sendFile = useCallback(async (file: File) => {
@@ -434,6 +438,10 @@ export const useSupport = () => {
         });
 
       if (messageError) throw messageError;
+      
+      // Immediately reload messages to show the sent file
+      await loadMessages(conversation.id);
+      
       toast.success('Archivo enviado');
     } catch (error) {
       console.error('Error sending file:', error);
@@ -441,7 +449,7 @@ export const useSupport = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [user, conversation]);
+  }, [user, conversation, loadMessages]);
 
   // Update user presence
   const updatePresence = useCallback(async (isOnline: boolean, isTyping: boolean = false) => {
