@@ -233,10 +233,10 @@ export const useSupport = () => {
         .insert({
           title: 'Consulta de Soporte',
           created_by: user.id,
-          assigned_to: null,
+          assigned_to: user.id, // Assign conversation to the user initially
         })
         .select()
-        .maybeSingle();
+        .single();
 
       if (createError || !newConversation) {
         throw createError || new Error('Failed to create conversation');
