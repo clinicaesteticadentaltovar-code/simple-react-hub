@@ -21,15 +21,18 @@ interface SupportMessage {
 
 interface SupportParticipant {
   id: string;
+  conversation_id: string;
   user_id: string;
+  joined_at: string;
+  last_seen: string;
   is_online: boolean;
   is_typing: boolean;
-  last_seen: string;
   user: {
     full_name: string;
     email: string;
     role: string;
-    area?: string;
+    area: string;
+    status?: string;
   };
 }
 
@@ -260,7 +263,7 @@ export const useSupport = () => {
         // For regular users, only show admin/supervisor
         const { data: adminProfile, error: adminError } = await supabase
           .from('profiles')
-          .select('user_id, full_name, email, role, area')
+          .select('user_id, full_name, email, role, area, status')
           .eq('email', 'supervisorti@livigui.com')
           .single();
 
@@ -281,13 +284,14 @@ export const useSupport = () => {
             user_id: adminProfile.user_id,
             joined_at: new Date().toISOString(),
             last_seen: adminParticipant?.last_seen || new Date().toISOString(),
-            is_online: adminParticipant?.is_online || false,
+            is_online: adminProfile.status === 'En Línea', // Use database status
             is_typing: adminParticipant?.is_typing || false,
             user: {
               full_name: adminProfile.full_name,
               email: adminProfile.email,
               role: adminProfile.role,
-              area: adminProfile.area
+              area: adminProfile.area,
+              status: adminProfile.status
             }
           };
 
@@ -360,13 +364,14 @@ export const useSupport = () => {
         user_id: profile.user_id,
         joined_at: profile.created_at,
         last_seen: profile.last_login || profile.created_at,
-        is_online: false, // Default to offline, will be updated by presence
+        is_online: profile.status === 'En Línea', // Use database status
         is_typing: false,
         user: {
           full_name: profile.full_name,
           email: profile.email,
           role: profile.role,
-          area: profile.area
+          area: profile.area,
+          status: profile.status
         }
       }));
       
@@ -562,7 +567,7 @@ export const useSupport = () => {
 
   return {
     messages,
-    participants: participants.filter(p => p.is_online),
+    participants,
     allUsers,
     conversation,
     isLoading,

@@ -422,8 +422,17 @@ export default function Support() {
                         {participant.user.role === 'gerencia' && (
                           <Badge variant="outline" className="text-xs">Gerencia</Badge>
                         )}
-                        {!participant.is_online && (
-                          <Badge variant="secondary" className="text-xs bg-gray-100 text-gray-600">No Disponible</Badge>
+                        {participant.user.status && (
+                          <Badge 
+                            variant="secondary" 
+                            className={`text-xs ${
+                              participant.user.status === 'En Línea' 
+                                ? 'bg-green-100 text-green-700' 
+                                : 'bg-gray-100 text-gray-600'
+                            }`}
+                          >
+                            {participant.user.status}
+                          </Badge>
                         )}
                       </div>
                       {userRole !== 'ti' && (
