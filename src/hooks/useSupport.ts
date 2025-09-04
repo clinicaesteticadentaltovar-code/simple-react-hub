@@ -114,7 +114,10 @@ export const useSupport = () => {
           .eq('email', 'supervisorti@livigui.com')
           .maybeSingle();
 
-        if (adminError) throw adminError;
+        if (adminError) {
+          console.error('Error loading admin profile:', adminError);
+          return;
+        }
 
         if (adminProfile) {
           // Check if admin is online by looking at support_participants
@@ -143,6 +146,9 @@ export const useSupport = () => {
           };
 
           setParticipants([adminParticipantData]);
+        } else {
+          console.warn('Admin profile not found');
+          setParticipants([]);
         }
         return;
       }
