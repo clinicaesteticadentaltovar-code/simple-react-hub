@@ -202,20 +202,40 @@ export const useSupport = () => {
   // Load messages for conversation
   const loadMessages = useCallback(async (conversationId: string) => {
     try {
-      const { data, error } = await supabase
+      const { data: messagesData, error: messagesError } = await supabase
         .from('support_messages')
-        .select(`
-          *,
-          profiles!sender_id(full_name, email)
-        `)
+        .select('*')
         .eq('conversation_id', conversationId)
         .order('created_at', { ascending: true });
 
-      if (error) throw error;
+      if (messagesError) throw messagesError;
+
+      if (!messagesData || messagesData.length === 0) {
+        setMessages([]);
+        return;
+      }
+
+      // Get unique sender IDs
+      const senderIds = [...new Set(messagesData.map(msg => msg.sender_id))];
       
-      const transformedMessages = (data || []).map((msg: any) => ({
+      // Load sender profiles
+      const { data: senderProfiles, error: profilesError } = await supabase
+        .from('profiles')
+        .select('user_id, full_name, email')
+        .in('user_id', senderIds);
+
+      if (profilesError) throw profilesError;
+
+      // Create a map of sender profiles
+      const profilesMap = (senderProfiles || []).reduce((acc: any, profile: any) => {
+        acc[profile.user_id] = profile;
+        return acc;
+      }, {});
+
+      // Transform messages with sender info
+      const transformedMessages = messagesData.map((msg: any) => ({
         ...msg,
-        sender: msg.profiles || { full_name: 'Usuario', email: '' }
+        sender: profilesMap[msg.sender_id] || { full_name: 'Usuario', email: '' }
       }));
       
       setMessages(transformedMessages);
@@ -228,19 +248,44 @@ export const useSupport = () => {
   // Load participants for conversation
   const loadParticipants = useCallback(async (conversationId: string) => {
     try {
-      const { data, error } = await supabase
+      const { data: participantsData, error: participantsError } = await supabase
         .from('support_participants')
-        .select(`
-          *,
-          profiles!user_id(full_name, email, role)
-        `)
+        .select('*')
         .eq('conversation_id', conversationId);
 
-      if (error) throw error;
+      if (participantsError) throw participantsError;
+
+      if (!participantsData || participantsData.length === 0) {
+        setParticipants([]);
+        return;
+      }
+
+      // Get unique user IDs
+      const userIds = [...new Set(participantsData.map(p => p.user_id))];
       
-      const transformedParticipants = (data || []).map((participant: any) => ({
+      // Load user profiles
+      const { data: userProfiles, error: profilesError } = await supabase
+        .from('profiles')
+        .select('user_id, full_name, email, role, area')
+        .in('user_id', userIds);
+
+      if (profilesError) throw profilesError;
+
+      // Create a map of user profiles
+      const profilesMap = (userProfiles || []).reduce((acc: any, profile: any) => {
+        acc[profile.user_id] = profile;
+        return acc;
+      }, {});
+
+      // Transform participants with user info
+      const transformedParticipants = participantsData.map((participant: any) => ({
         ...participant,
-        user: participant.profiles || { full_name: 'Usuario', email: '', role: 'usuario', area: 'General' }
+        user: profilesMap[participant.user_id] || { 
+          full_name: 'Usuario', 
+          email: '', 
+          role: 'usuario', 
+          area: 'General' 
+        }
       }));
       
       setParticipants(transformedParticipants);
