@@ -52,10 +52,91 @@ export const useSupport = () => {
   const [conversation, setConversation] = useState<SupportConversation | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [userRole, setUserRole] = useState<string>('');
+  const [selectedUser, setSelectedUser] = useState<SupportParticipant | null>(null);
 
-  // Initialize or get existing conversation
+  // Initialize or get/create conversation with specific user (for admins)
+  const initializeConversationWithUser = useCallback(async (targetUser: SupportParticipant) => {
+    if (!user || userRole !== 'ti') return;
+
+    try {
+      // Look for existing conversation between admin and target user
+      const { data: existingConversations, error: searchError } = await supabase
+        .from('support_conversations')
+        .select(`
+          *,
+          support_participants!inner(user_id)
+        `)
+        .eq('status', 'active');
+
+      if (searchError) throw searchError;
+
+      // Find conversation that includes both admin and target user
+      let existingConversation = null;
+      if (existingConversations) {
+        for (const conv of existingConversations) {
+          const { data: convParticipants } = await supabase
+            .from('support_participants')
+            .select('user_id')
+            .eq('conversation_id', conv.id);
+          
+          const participantIds = convParticipants?.map(p => p.user_id) || [];
+          if (participantIds.includes(user.id) && participantIds.includes(targetUser.user_id)) {
+            existingConversation = conv;
+            break;
+          }
+        }
+      }
+
+      if (existingConversation) {
+        setConversation(existingConversation);
+        setSelectedUser(targetUser);
+        return existingConversation.id;
+      }
+
+      // Create new conversation between admin and user
+      const { data: newConversation, error: createError } = await supabase
+        .from('support_conversations')
+        .insert({
+          title: `Soporte para ${targetUser.user.full_name}`,
+          created_by: user.id,
+          assigned_to: user.id,
+        })
+        .select()
+        .single();
+
+      if (createError) throw createError;
+
+      // Add both users as participants
+      await supabase
+        .from('support_participants')
+        .insert([
+          {
+            conversation_id: newConversation.id,
+            user_id: user.id,
+            is_online: true,
+          },
+          {
+            conversation_id: newConversation.id,
+            user_id: targetUser.user_id,
+            is_online: false,
+          }
+        ]);
+
+      setConversation(newConversation);
+      setSelectedUser(targetUser);
+      return newConversation.id;
+    } catch (error) {
+      console.error('Error initializing conversation with user:', error);
+      toast.error('Error al iniciar conversación con el usuario');
+    }
+  }, [user, userRole]);
+
+  // Initialize or get existing conversation (for regular users)
   const initializeConversation = useCallback(async () => {
     if (!user) return;
+
+    // If admin, don't auto-initialize - they should select a user
+    if (userRole === 'ti') return;
 
     try {
       // Check if user already has an active conversation
@@ -77,7 +158,7 @@ export const useSupport = () => {
         .insert({
           title: 'Consulta de Soporte',
           created_by: user.id,
-          assigned_to: null, // Will be assigned by TI team
+          assigned_to: null,
         })
         .select()
         .single();
@@ -116,7 +197,7 @@ export const useSupport = () => {
       console.error('Error initializing conversation:', error);
       toast.error('Error al inicializar la conversación');
     }
-  }, [user]);
+  }, [user, userRole]);
 
   // Load messages for conversation
   const loadMessages = useCallback(async (conversationId: string) => {
@@ -392,8 +473,10 @@ export const useSupport = () => {
     conversation,
     isLoading,
     userRole,
+    selectedUser,
     sendMessage,
     sendFile,
     updatePresence,
+    selectUser: initializeConversationWithUser,
   };
 };

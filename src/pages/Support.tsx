@@ -13,7 +13,7 @@ import { useAuth } from "@/hooks/useAuth";
 
 export default function Support() {
   const { user } = useAuth();
-  const { messages, participants, allUsers, conversation, isLoading, userRole, sendMessage, sendFile, updatePresence } = useSupport();
+  const { messages, participants, allUsers, conversation, isLoading, userRole, selectedUser, sendMessage, sendFile, updatePresence, selectUser } = useSupport();
   const [newMessage, setNewMessage] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [dragActive, setDragActive] = useState(false);
@@ -255,11 +255,22 @@ export default function Support() {
           <CardHeader className="flex-shrink-0 border-b">
             <CardTitle className="flex items-center gap-2">
               <Bot className="h-5 w-5" />
-              Chat de Soporte
-              {conversation && (
-                <Badge variant="secondary" className="text-xs">
-                  {conversation.status === 'active' ? 'Activo' : 'Cerrado'}
-                </Badge>
+              {userRole === 'ti' && selectedUser ? (
+                <>
+                  Chat con {selectedUser.user.full_name}
+                  <Badge variant="outline" className="text-xs">
+                    {selectedUser.user.email}
+                  </Badge>
+                </>
+              ) : (
+                <>
+                  Chat de Soporte
+                  {conversation && (
+                    <Badge variant="secondary" className="text-xs">
+                      {conversation.status === 'active' ? 'Activo' : 'Cerrado'}
+                    </Badge>
+                  )}
+                </>
               )}
             </CardTitle>
           </CardHeader>
@@ -285,8 +296,17 @@ export default function Support() {
                 {messages.length === 0 && (
                   <div className="text-center py-8">
                     <Bot className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                    <p className="text-muted-foreground">¡Hola! Bienvenido al Canal de Soporte.</p>
-                    <p className="text-muted-foreground">¿En qué puedo ayudarte hoy?</p>
+                    {userRole === 'ti' && !selectedUser ? (
+                      <>
+                        <p className="text-muted-foreground">Selecciona un usuario de la lista</p>
+                        <p className="text-muted-foreground">para iniciar o continuar la conversación.</p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-muted-foreground">¡Hola! Bienvenido al Canal de Soporte.</p>
+                        <p className="text-muted-foreground">¿En qué puedo ayudarte hoy?</p>
+                      </>
+                    )}
                   </div>
                 )}
                 
@@ -317,8 +337,8 @@ export default function Support() {
                   value={newMessage}
                   onChange={(e) => handleTyping(e.target.value)}
                   onKeyPress={handleKeyPress}
-                  placeholder="Escribe tu mensaje..."
-                  disabled={isLoading}
+                  placeholder={userRole === 'ti' && !selectedUser ? "Selecciona un usuario para enviar mensajes..." : "Escribe tu mensaje..."}
+                  disabled={isLoading || (userRole === 'ti' && !selectedUser)}
                   className="flex-1"
                 />
                 <input
@@ -332,13 +352,13 @@ export default function Support() {
                   size="icon"
                   variant="outline"
                   onClick={() => fileInputRef.current?.click()}
-                  disabled={isLoading}
+                  disabled={isLoading || (userRole === 'ti' && !selectedUser)}
                 >
                   <Paperclip className="h-4 w-4" />
                 </Button>
                 <Button 
                   onClick={handleSendMessage} 
-                  disabled={!newMessage.trim() || isLoading}
+                  disabled={!newMessage.trim() || isLoading || (userRole === 'ti' && !selectedUser)}
                   size="icon"
                 >
                   <Send className="h-4 w-4" />
@@ -364,7 +384,17 @@ export default function Support() {
             <ScrollArea className="h-full">
               <div className="p-4 space-y-3">
                 {(userRole === 'ti' ? allUsers : participants).map((participant) => (
-                  <div key={participant.id} className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors">
+                  <div 
+                    key={participant.id} 
+                    className={`flex items-center gap-3 p-3 rounded-lg transition-colors cursor-pointer ${
+                      userRole === 'ti' 
+                        ? (selectedUser?.user_id === participant.user_id 
+                          ? 'bg-primary/10 border border-primary/20' 
+                          : 'hover:bg-muted/50')
+                        : 'hover:bg-muted/50'
+                    }`}
+                    onClick={() => userRole === 'ti' ? selectUser(participant) : undefined}
+                  >
                     <div className="relative">
                       <Avatar className="h-10 w-10">
                         <AvatarFallback className="text-sm">
