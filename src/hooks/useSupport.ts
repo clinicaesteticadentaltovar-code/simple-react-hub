@@ -236,9 +236,11 @@ export const useSupport = () => {
           assigned_to: null,
         })
         .select()
-        .single();
+        .maybeSingle();
 
-      if (createError) throw createError;
+      if (createError || !newConversation) {
+        throw createError || new Error('Failed to create conversation');
+      }
 
       // Add user as participant
       const { error: userParticipantError } = await supabase
@@ -285,38 +287,44 @@ export const useSupport = () => {
     try {
       setSelectedUser(targetUser);
 
-      // Look for existing conversation where target user is the creator
-      const { data: existingConversation, error: searchError } = await supabase
+      // Look for existing conversation where target user is the creator OR assigned
+      const { data: existingConversations, error: searchError } = await supabase
         .from('support_conversations')
         .select('*')
-        .eq('created_by', targetUser.user_id)
+        .or(`created_by.eq.${targetUser.user_id},assigned_to.eq.${targetUser.user_id}`)
         .eq('status', 'active')
-        .maybeSingle();
+        .order('created_at', { ascending: false });
 
       if (searchError) throw searchError;
 
-      if (existingConversation) {
-        // Update conversation to assign to current admin
-        const { error: assignError } = await supabase
-          .from('support_conversations')
-          .update({ assigned_to: user.id })
-          .eq('id', existingConversation.id);
+      let conversation = null;
+      if (existingConversations && existingConversations.length > 0) {
+        conversation = existingConversations[0];
+        
+        // Update conversation to assign to current admin if not already assigned
+        if (!conversation.assigned_to || conversation.assigned_to !== user.id) {
+          const { error: assignError } = await supabase
+            .from('support_conversations')
+            .update({ assigned_to: user.id })
+            .eq('id', conversation.id);
 
-        if (assignError) throw assignError;
+          if (assignError) throw assignError;
+          conversation.assigned_to = user.id;
+        }
 
-        setConversation(existingConversation);
-        await loadMessages(existingConversation.id);
-        await loadParticipants(existingConversation.id);
-        return existingConversation.id;
+        setConversation(conversation);
+        await loadMessages(conversation.id);
+        await loadParticipants(conversation.id);
+        return conversation.id;
       }
 
-      // If no existing conversation, create a new one initiated by the user
+      // If no existing conversation, create a new one as admin for the target user
       const { data: newConversation, error: createError } = await supabase
         .from('support_conversations')
         .insert({
           title: `Soporte para ${targetUser.user.full_name}`,
-          created_by: targetUser.user_id,
-          assigned_to: user.id,
+          created_by: user.id, // Admin creates the conversation
+          assigned_to: targetUser.user_id, // Assign to target user
         })
         .select()
         .single();
