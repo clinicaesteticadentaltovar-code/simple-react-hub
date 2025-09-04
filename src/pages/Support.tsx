@@ -6,76 +6,32 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Send, Bot, User, Users, Circle } from "lucide-react";
+import { Send, Bot, User, Users, Circle, Paperclip, Image, File, Download } from "lucide-react";
 import { toast } from "sonner";
-
-interface Message {
-  id: string;
-  content: string;
-  sender: 'user' | 'support';
-  timestamp: Date;
-}
-
-interface ActiveUser {
-  id: string;
-  name: string;
-  email: string;
-  isTyping: boolean;
-  lastSeen: Date;
-  status: 'online' | 'away' | 'offline';
-}
+import { useSupport } from "@/hooks/useSupport";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function Support() {
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: '1',
-      content: '¡Hola! Bienvenido al Canal de Soporte. ¿En qué puedo ayudarte hoy?',
-      sender: 'support',
-      timestamp: new Date()
-    }
-  ]);
+  const { user } = useAuth();
+  const { messages, participants, conversation, isLoading, sendMessage, sendFile, updatePresence } = useSupport();
   const [newMessage, setNewMessage] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [activeUsers] = useState<ActiveUser[]>([
-    {
-      id: '1',
-      name: 'Ronald Meza',
-      email: 'supervisorti@livigui.com',
-      isTyping: false,
-      lastSeen: new Date(),
-      status: 'online'
-    },
-    {
-      id: '2',
-      name: 'Marco Reyes',
-      email: 'mreyes@livigui.com',
-      isTyping: true,
-      lastSeen: new Date(Date.now() - 30000),
-      status: 'online'
-    },
-    {
-      id: '3',
-      name: 'Francisco Cerezo',
-      email: 'gerentetecnicocomercial@livigui.com',
-      isTyping: false,
-      lastSeen: new Date(Date.now() - 120000),
-      status: 'away'
-    }
-  ]);
+  const [isTyping, setIsTyping] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const getStatusColor = (status: ActiveUser['status']) => {
+  const getStatusColor = (status: string) => {
     switch (status) {
       case 'online': return 'text-green-500';
       case 'away': return 'text-yellow-500';
       case 'offline': return 'text-gray-500';
+      default: return 'text-gray-500';
     }
   };
 
-  const getStatusText = (user: ActiveUser) => {
-    if (user.isTyping) return 'Escribiendo...';
-    if (user.status === 'online') return 'En línea';
-    if (user.status === 'away') return 'Ausente';
+  const getStatusText = (participant: any) => {
+    if (participant.is_typing) return 'Escribiendo...';
+    if (participant.is_online) return 'En línea';
     return 'Desconectado';
   };
 
@@ -124,35 +80,12 @@ export default function Support() {
   const handleSendMessage = async () => {
     if (!newMessage.trim()) return;
 
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      content: newMessage.trim(),
-      sender: 'user',
-      timestamp: new Date()
-    };
-
-    setMessages(prev => [...prev, userMessage]);
+    const messageContent = newMessage.trim();
     setNewMessage('');
-    setIsLoading(true);
-
-    // Show notification for sent message
-    showNotification(userMessage.content, 'sent');
-
-    // Simulate support response
-    setTimeout(() => {
-      const supportResponse: Message = {
-        id: (Date.now() + 1).toString(),
-        content: 'Gracias por tu mensaje. Un agente de soporte se pondrá en contacto contigo pronto para ayudarte con tu consulta.',
-        sender: 'support',
-        timestamp: new Date()
-      };
-      
-      setMessages(prev => [...prev, supportResponse]);
-      setIsLoading(false);
-      
-      // Show notification for received message
-      showNotification(supportResponse.content, 'received');
-    }, 1500);
+    setIsTyping(false);
+    
+    await sendMessage(messageContent);
+    showNotification(messageContent, 'sent');
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -161,6 +94,151 @@ export default function Support() {
       handleSendMessage();
     }
   };
+
+  const handleTyping = (value: string) => {
+    setNewMessage(value);
+    
+    if (value.trim() && !isTyping) {
+      setIsTyping(true);
+      updatePresence(true, true);
+    } else if (!value.trim() && isTyping) {
+      setIsTyping(false);
+      updatePresence(true, false);
+    }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      handleFileUpload(file);
+    }
+  };
+
+  const handleFileUpload = async (file: File) => {
+    if (file.size > 10 * 1024 * 1024) { // 10MB limit
+      toast.error('El archivo es demasiado grande. Máximo 10MB.');
+      return;
+    }
+
+    await sendFile(file);
+    showNotification(`Archivo enviado: ${file.name}`, 'sent');
+  };
+
+  const handleDrag = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "dragenter" || e.type === "dragover") {
+      setDragActive(true);
+    } else if (e.type === "dragleave") {
+      setDragActive(false);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleFileUpload(e.dataTransfer.files[0]);
+    }
+  };
+
+  const formatFileSize = (bytes: number) => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  };
+
+  const renderMessage = (message: any) => {
+    const isFromUser = message.sender_id === user?.id;
+    const messageTime = new Date(message.created_at).toLocaleTimeString('es-ES', {
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+
+    return (
+      <div
+        key={message.id}
+        className={`flex gap-3 ${isFromUser ? 'justify-end' : 'justify-start'}`}
+      >
+        {!isFromUser && (
+          <Avatar className="h-8 w-8 bg-primary">
+            <AvatarFallback>
+              <Bot className="h-4 w-4 text-primary-foreground" />
+            </AvatarFallback>
+          </Avatar>
+        )}
+        
+        <div
+          className={`max-w-[80%] rounded-lg px-4 py-2 ${
+            isFromUser
+              ? 'bg-primary text-primary-foreground ml-auto'
+              : 'bg-muted text-foreground'
+          }`}
+        >
+          {message.message_type === 'image' && message.file_url && (
+            <div className="mb-2">
+              <img 
+                src={message.file_url} 
+                alt="Imagen compartida" 
+                className="max-w-full h-auto rounded-md cursor-pointer"
+                onClick={() => window.open(message.file_url, '_blank')}
+              />
+            </div>
+          )}
+          
+          {message.message_type === 'file' && message.file_url && (
+            <div className="mb-2 p-2 border rounded-md bg-muted/50 flex items-center gap-2">
+              <File className="h-4 w-4" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium truncate">{message.file_name}</p>
+                <p className="text-xs opacity-70">{formatFileSize(message.file_size || 0)}</p>
+              </div>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => window.open(message.file_url, '_blank')}
+              >
+                <Download className="h-3 w-3" />
+              </Button>
+            </div>
+          )}
+          
+          {message.content && (
+            <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+          )}
+          
+          <div className="flex items-center justify-between mt-1">
+            <p className="text-xs opacity-70">{messageTime}</p>
+            {!isFromUser && (
+              <p className="text-xs opacity-70">{message.sender?.full_name || 'Soporte'}</p>
+            )}
+          </div>
+        </div>
+        
+        {isFromUser && (
+          <Avatar className="h-8 w-8 bg-secondary">
+            <AvatarFallback>
+              <User className="h-4 w-4 text-secondary-foreground" />
+            </AvatarFallback>
+          </Avatar>
+        )}
+      </div>
+    );
+  };
+
+  if (!user) {
+    return (
+      <div className="flex-1 p-6 flex items-center justify-center">
+        <Card className="p-6">
+          <p className="text-muted-foreground">Debes iniciar sesión para acceder al canal de soporte.</p>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="flex-1 p-6">
@@ -178,52 +256,41 @@ export default function Support() {
             <CardTitle className="flex items-center gap-2">
               <Bot className="h-5 w-5" />
               Chat de Soporte
+              {conversation && (
+                <Badge variant="secondary" className="text-xs">
+                  {conversation.status === 'active' ? 'Activo' : 'Cerrado'}
+                </Badge>
+              )}
             </CardTitle>
           </CardHeader>
           
-          <CardContent className="flex-1 flex flex-col p-0">
+          <CardContent 
+            className="flex-1 flex flex-col p-0 relative"
+            onDragEnter={handleDrag}
+            onDragLeave={handleDrag}
+            onDragOver={handleDrag}
+            onDrop={handleDrop}
+          >
+            {dragActive && (
+              <div className="absolute inset-0 bg-primary/10 border-2 border-dashed border-primary z-10 flex items-center justify-center">
+                <div className="text-center">
+                  <Paperclip className="h-8 w-8 mx-auto mb-2 text-primary" />
+                  <p className="text-primary font-medium">Suelta el archivo aquí</p>
+                </div>
+              </div>
+            )}
+            
             <ScrollArea className="flex-1 p-4" ref={scrollAreaRef}>
               <div className="space-y-4">
-                {messages.map((message) => (
-                  <div
-                    key={message.id}
-                    className={`flex gap-3 ${
-                      message.sender === 'user' ? 'justify-end' : 'justify-start'
-                    }`}
-                  >
-                    {message.sender === 'support' && (
-                      <Avatar className="h-8 w-8 bg-primary">
-                        <AvatarFallback>
-                          <Bot className="h-4 w-4 text-primary-foreground" />
-                        </AvatarFallback>
-                      </Avatar>
-                    )}
-                    
-                    <div
-                      className={`max-w-[80%] rounded-lg px-4 py-2 ${
-                        message.sender === 'user'
-                          ? 'bg-primary text-primary-foreground ml-auto'
-                          : 'bg-muted text-foreground'
-                      }`}
-                    >
-                      <p className="text-sm">{message.content}</p>
-                      <p className="text-xs mt-1 opacity-70">
-                        {message.timestamp.toLocaleTimeString('es-ES', {
-                          hour: '2-digit',
-                          minute: '2-digit'
-                        })}
-                      </p>
-                    </div>
-                    
-                    {message.sender === 'user' && (
-                      <Avatar className="h-8 w-8 bg-secondary">
-                        <AvatarFallback>
-                          <User className="h-4 w-4 text-secondary-foreground" />
-                        </AvatarFallback>
-                      </Avatar>
-                    )}
+                {messages.length === 0 && (
+                  <div className="text-center py-8">
+                    <Bot className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                    <p className="text-muted-foreground">¡Hola! Bienvenido al Canal de Soporte.</p>
+                    <p className="text-muted-foreground">¿En qué puedo ayudarte hoy?</p>
                   </div>
-                ))}
+                )}
+                
+                {messages.map(renderMessage)}
                 
                 {isLoading && (
                   <div className="flex gap-3 justify-start">
@@ -248,12 +315,27 @@ export default function Support() {
               <div className="flex gap-2">
                 <Input
                   value={newMessage}
-                  onChange={(e) => setNewMessage(e.target.value)}
+                  onChange={(e) => handleTyping(e.target.value)}
                   onKeyPress={handleKeyPress}
                   placeholder="Escribe tu mensaje..."
                   disabled={isLoading}
                   className="flex-1"
                 />
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  onChange={handleFileSelect}
+                  className="hidden"
+                  accept="image/*,.pdf,.doc,.docx,.txt"
+                />
+                <Button
+                  size="icon"
+                  variant="outline"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isLoading}
+                >
+                  <Paperclip className="h-4 w-4" />
+                </Button>
                 <Button 
                   onClick={handleSendMessage} 
                   disabled={!newMessage.trim() || isLoading}
@@ -271,39 +353,44 @@ export default function Support() {
           <CardHeader className="flex-shrink-0 border-b">
             <CardTitle className="flex items-center gap-2">
               <Users className="h-5 w-5" />
-              Usuarios Activos ({activeUsers.filter(u => u.status !== 'offline').length})
+              Usuarios Activos ({participants.length})
             </CardTitle>
           </CardHeader>
           
           <CardContent className="flex-1 p-0">
             <ScrollArea className="h-full">
               <div className="p-4 space-y-3">
-                {activeUsers.map((user) => (
-                  <div key={user.id} className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors">
+                {participants.map((participant) => (
+                  <div key={participant.id} className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors">
                     <div className="relative">
                       <Avatar className="h-10 w-10">
                         <AvatarFallback className="text-sm">
-                          {user.name.split(' ').map(n => n[0]).join('')}
+                          {participant.user.full_name.split(' ').map(n => n[0]).join('')}
                         </AvatarFallback>
                       </Avatar>
                       <Circle 
-                        className={`absolute -bottom-1 -right-1 h-4 w-4 fill-current ${getStatusColor(user.status)}`}
+                        className={`absolute -bottom-1 -right-1 h-4 w-4 fill-current ${
+                          participant.is_online ? 'text-green-500' : 'text-gray-500'
+                        }`}
                       />
                     </div>
                     
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <p className="text-sm font-medium truncate">{user.name}</p>
-                        {user.email === 'supervisorti@livigui.com' && (
+                        <p className="text-sm font-medium truncate">{participant.user.full_name}</p>
+                        {participant.user.email === 'supervisorti@livigui.com' && (
                           <Badge variant="secondary" className="text-xs">Supervisor</Badge>
                         )}
+                        {participant.user.role === 'ti' && (
+                          <Badge variant="default" className="text-xs">TI</Badge>
+                        )}
                       </div>
-                      <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                      <p className="text-xs text-muted-foreground truncate">{participant.user.email}</p>
                       <div className="flex items-center gap-2 mt-1">
-                        <span className={`text-xs ${getStatusColor(user.status)}`}>
-                          {getStatusText(user)}
+                        <span className={`text-xs ${getStatusColor(participant.is_online ? 'online' : 'offline')}`}>
+                          {getStatusText(participant)}
                         </span>
-                        {user.isTyping && (
+                        {participant.is_typing && (
                           <div className="flex gap-1">
                             <div className="w-1 h-1 bg-primary rounded-full animate-bounce [animation-delay:-0.3s]"></div>
                             <div className="w-1 h-1 bg-primary rounded-full animate-bounce [animation-delay:-0.15s]"></div>
@@ -314,6 +401,13 @@ export default function Support() {
                     </div>
                   </div>
                 ))}
+                
+                {participants.length === 0 && (
+                  <div className="text-center py-4">
+                    <Users className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                    <p className="text-sm text-muted-foreground">No hay usuarios en línea</p>
+                  </div>
+                )}
               </div>
               
               <Separator className="mx-4" />
@@ -326,13 +420,19 @@ export default function Support() {
                     <span>supervisorti@livigui.com</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Mensajes de hoy:</span>
+                    <span>Mensajes totales:</span>
                     <span>{messages.length}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>Usuarios en línea:</span>
-                    <span>{activeUsers.filter(u => u.status === 'online').length}</span>
+                    <span>{participants.length}</span>
                   </div>
+                  {conversation && (
+                    <div className="flex justify-between">
+                      <span>Estado:</span>
+                      <span className="capitalize">{conversation.status}</span>
+                    </div>
+                  )}
                 </div>
               </div>
             </ScrollArea>

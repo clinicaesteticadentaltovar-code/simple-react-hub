@@ -1,0 +1,341 @@
+import { useState, useEffect, useCallback } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from './useAuth';
+import { toast } from 'sonner';
+
+interface SupportMessage {
+  id: string;
+  content: string | null;
+  sender_id: string;
+  message_type: string;
+  file_url: string | null;
+  file_name: string | null;
+  file_size: number | null;
+  file_type: string | null;
+  created_at: string;
+  sender: {
+    full_name: string;
+    email: string;
+  };
+}
+
+interface SupportParticipant {
+  id: string;
+  user_id: string;
+  is_online: boolean;
+  is_typing: boolean;
+  last_seen: string;
+  user: {
+    full_name: string;
+    email: string;
+    role: string;
+  };
+}
+
+interface SupportConversation {
+  id: string;
+  title: string | null;
+  status: string;
+  created_by: string;
+  assigned_to: string | null;
+  created_at: string;
+  updated_at: string;
+  last_message_at: string | null;
+}
+
+export const useSupport = () => {
+  const { user } = useAuth();
+  const [messages, setMessages] = useState<SupportMessage[]>([]);
+  const [participants, setParticipants] = useState<SupportParticipant[]>([]);
+  const [conversation, setConversation] = useState<SupportConversation | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+
+  // Initialize or get existing conversation
+  const initializeConversation = useCallback(async () => {
+    if (!user) return;
+
+    try {
+      // Check if user already has an active conversation
+      const { data: existingConversation, error: convError } = await supabase
+        .from('support_conversations')
+        .select('*')
+        .eq('created_by', user.id)
+        .eq('status', 'active')
+        .single();
+
+      if (existingConversation) {
+        setConversation(existingConversation);
+        return existingConversation.id;
+      }
+
+      // Create new conversation
+      const { data: newConversation, error: createError } = await supabase
+        .from('support_conversations')
+        .insert({
+          title: 'Consulta de Soporte',
+          created_by: user.id,
+          assigned_to: null, // Will be assigned by TI team
+        })
+        .select()
+        .single();
+
+      if (createError) throw createError;
+
+      // Add user as participant
+      await supabase
+        .from('support_participants')
+        .insert({
+          conversation_id: newConversation.id,
+          user_id: user.id,
+          is_online: true,
+        });
+
+      // Add supervisor TI as participant
+      const { data: supervisor } = await supabase
+        .from('profiles')
+        .select('user_id')
+        .eq('email', 'supervisorti@livigui.com')
+        .single();
+
+      if (supervisor) {
+        await supabase
+          .from('support_participants')
+          .insert({
+            conversation_id: newConversation.id,
+            user_id: supervisor.user_id,
+            is_online: false,
+          });
+      }
+
+      setConversation(newConversation);
+      return newConversation.id;
+    } catch (error) {
+      console.error('Error initializing conversation:', error);
+      toast.error('Error al inicializar la conversación');
+    }
+  }, [user]);
+
+  // Load messages for conversation
+  const loadMessages = useCallback(async (conversationId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('support_messages')
+        .select(`
+          *,
+          profiles!sender_id(full_name, email)
+        `)
+        .eq('conversation_id', conversationId)
+        .order('created_at', { ascending: true });
+
+      if (error) throw error;
+      
+      const transformedMessages = (data || []).map((msg: any) => ({
+        ...msg,
+        sender: msg.profiles || { full_name: 'Usuario', email: '' }
+      }));
+      
+      setMessages(transformedMessages);
+    } catch (error) {
+      console.error('Error loading messages:', error);
+      toast.error('Error al cargar mensajes');
+    }
+  }, []);
+
+  // Load participants for conversation
+  const loadParticipants = useCallback(async (conversationId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('support_participants')
+        .select(`
+          *,
+          profiles!user_id(full_name, email, role)
+        `)
+        .eq('conversation_id', conversationId);
+
+      if (error) throw error;
+      
+      const transformedParticipants = (data || []).map((participant: any) => ({
+        ...participant,
+        user: participant.profiles || { full_name: 'Usuario', email: '', role: 'usuario' }
+      }));
+      
+      setParticipants(transformedParticipants);
+    } catch (error) {
+      console.error('Error loading participants:', error);
+    }
+  }, []);
+
+  // Send text message
+  const sendMessage = useCallback(async (content: string) => {
+    if (!user || !conversation) return;
+
+    setIsLoading(true);
+    try {
+      const { error } = await supabase
+        .from('support_messages')
+        .insert({
+          conversation_id: conversation.id,
+          sender_id: user.id,
+          content,
+          message_type: 'text',
+        });
+
+      if (error) throw error;
+      toast.success('Mensaje enviado');
+    } catch (error) {
+      console.error('Error sending message:', error);
+      toast.error('Error al enviar mensaje');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [user, conversation]);
+
+  // Upload and send file
+  const sendFile = useCallback(async (file: File) => {
+    if (!user || !conversation) return;
+
+    setIsLoading(true);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}/${Date.now()}.${fileExt}`;
+      
+      // Upload file to storage
+      const { error: uploadError } = await supabase.storage
+        .from('support-files')
+        .upload(fileName, file);
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('support-files')
+        .getPublicUrl(fileName);
+
+      // Save message with file info
+      const messageType = file.type.startsWith('image/') ? 'image' : 'file';
+      
+      const { error: messageError } = await supabase
+        .from('support_messages')
+        .insert({
+          conversation_id: conversation.id,
+          sender_id: user.id,
+          content: messageType === 'image' ? 'Imagen compartida' : `Archivo: ${file.name}`,
+          message_type: messageType,
+          file_url: publicUrl,
+          file_name: file.name,
+          file_size: file.size,
+          file_type: file.type,
+        });
+
+      if (messageError) throw messageError;
+      toast.success('Archivo enviado');
+    } catch (error) {
+      console.error('Error sending file:', error);
+      toast.error('Error al enviar archivo');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [user, conversation]);
+
+  // Update user presence
+  const updatePresence = useCallback(async (isOnline: boolean, isTyping: boolean = false) => {
+    if (!user || !conversation) return;
+
+    try {
+      await supabase
+        .from('support_participants')
+        .update({
+          is_online: isOnline,
+          is_typing: isTyping,
+          last_seen: new Date().toISOString(),
+        })
+        .eq('conversation_id', conversation.id)
+        .eq('user_id', user.id);
+    } catch (error) {
+      console.error('Error updating presence:', error);
+    }
+  }, [user, conversation]);
+
+  // Set up real-time subscriptions
+  useEffect(() => {
+    if (!conversation) return;
+
+    const messagesChannel = supabase
+      .channel('support-messages')
+      .on('postgres_changes', 
+        { 
+          event: 'INSERT', 
+          schema: 'public', 
+          table: 'support_messages',
+          filter: `conversation_id=eq.${conversation.id}`
+        }, 
+        () => {
+          loadMessages(conversation.id);
+        }
+      )
+      .subscribe();
+
+    const participantsChannel = supabase
+      .channel('support-participants')
+      .on('postgres_changes', 
+        { 
+          event: 'UPDATE', 
+          schema: 'public', 
+          table: 'support_participants',
+          filter: `conversation_id=eq.${conversation.id}`
+        }, 
+        () => {
+          loadParticipants(conversation.id);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(messagesChannel);
+      supabase.removeChannel(participantsChannel);
+    };
+  }, [conversation, loadMessages, loadParticipants]);
+
+  // Initialize conversation on mount
+  useEffect(() => {
+    const init = async () => {
+      const conversationId = await initializeConversation();
+      if (conversationId) {
+        await Promise.all([
+          loadMessages(conversationId),
+          loadParticipants(conversationId)
+        ]);
+      }
+    };
+
+    if (user) {
+      init();
+    }
+  }, [user, initializeConversation, loadMessages, loadParticipants]);
+
+  // Update presence when component mounts/unmounts
+  useEffect(() => {
+    updatePresence(true);
+
+    const handleBeforeUnload = () => {
+      updatePresence(false);
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    
+    return () => {
+      updatePresence(false);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [updatePresence]);
+
+  return {
+    messages,
+    participants: participants.filter(p => p.is_online),
+    conversation,
+    isLoading,
+    sendMessage,
+    sendFile,
+    updatePresence,
+  };
+};
