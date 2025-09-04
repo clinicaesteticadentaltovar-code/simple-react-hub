@@ -387,10 +387,6 @@ export const useSupport = () => {
         });
 
       if (error) throw error;
-      
-      // Immediately reload messages to show the sent message
-      await loadMessages(conversation.id);
-      
       toast.success('Mensaje enviado');
     } catch (error) {
       console.error('Error sending message:', error);
@@ -398,7 +394,7 @@ export const useSupport = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [user, conversation, loadMessages]);
+  }, [user, conversation]);
 
   // Upload and send file
   const sendFile = useCallback(async (file: File) => {
@@ -438,10 +434,6 @@ export const useSupport = () => {
         });
 
       if (messageError) throw messageError;
-      
-      // Immediately reload messages to show the sent file
-      await loadMessages(conversation.id);
-      
       toast.success('Archivo enviado');
     } catch (error) {
       console.error('Error sending file:', error);
@@ -449,7 +441,7 @@ export const useSupport = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [user, conversation, loadMessages]);
+  }, [user, conversation]);
 
   // Update user presence
   const updatePresence = useCallback(async (isOnline: boolean, isTyping: boolean = false) => {
@@ -486,7 +478,12 @@ export const useSupport = () => {
         async (payload) => {
           const newMessage = payload.new;
           
-          // Check if this message is relevant to current user
+          // Always reload messages for the current conversation
+          if (conversation && conversation.id === newMessage.conversation_id) {
+            loadMessages(conversation.id);
+          }
+          
+          // Check if this message is relevant for notifications
           const { data: relevantConv } = await supabase
             .from('support_participants')
             .select('conversation_id')
@@ -495,11 +492,6 @@ export const useSupport = () => {
             .single();
 
           if (relevantConv) {
-            // If we're viewing this conversation, reload messages
-            if (conversation && conversation.id === newMessage.conversation_id) {
-              loadMessages(conversation.id);
-            }
-            
             // Show notification if message is from another user
             if (newMessage.sender_id !== user.id) {
               // Get sender info for notification
