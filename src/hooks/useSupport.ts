@@ -90,6 +90,10 @@ export const useSupport = () => {
       if (existingConversation) {
         setConversation(existingConversation);
         setSelectedUser(targetUser);
+        await Promise.all([
+          loadMessages(existingConversation.id),
+          loadParticipants(existingConversation.id)
+        ]);
         return existingConversation.id;
       }
 
@@ -124,6 +128,10 @@ export const useSupport = () => {
 
       setConversation(newConversation);
       setSelectedUser(targetUser);
+      await Promise.all([
+        loadMessages(newConversation.id),
+        loadParticipants(newConversation.id)
+      ]);
       return newConversation.id;
     } catch (error) {
       console.error('Error initializing conversation with user:', error);
@@ -418,12 +426,12 @@ export const useSupport = () => {
     }
   }, [user, conversation]);
 
-  // Set up real-time subscriptions
+  // Set up real-time subscriptions for current conversation
   useEffect(() => {
     if (!conversation) return;
 
     const messagesChannel = supabase
-      .channel('support-messages')
+      .channel(`support-messages-${conversation.id}`)
       .on('postgres_changes', 
         { 
           event: 'INSERT', 
@@ -438,7 +446,7 @@ export const useSupport = () => {
       .subscribe();
 
     const participantsChannel = supabase
-      .channel('support-participants')
+      .channel(`support-participants-${conversation.id}`)
       .on('postgres_changes', 
         { 
           event: 'UPDATE', 
@@ -456,7 +464,7 @@ export const useSupport = () => {
       supabase.removeChannel(messagesChannel);
       supabase.removeChannel(participantsChannel);
     };
-  }, [conversation, loadMessages, loadParticipants]);
+  }, [conversation?.id, loadMessages, loadParticipants]);
 
   // Load user role and initialize conversation
   useEffect(() => {
@@ -474,18 +482,18 @@ export const useSupport = () => {
         const role = roleData?.role || '';
         setUserRole(role);
 
-        // Then initialize conversation
-        const conversationId = await initializeConversation();
-        if (conversationId) {
-          await Promise.all([
-            loadMessages(conversationId),
-            loadParticipants(conversationId)
-          ]);
-
-          // Load all users if user is admin (TI role)
-          if (role === 'ti') {
-            await loadAllUsers();
+        // For non-admin users, initialize their conversation
+        if (role !== 'ti') {
+          const conversationId = await initializeConversation();
+          if (conversationId) {
+            await Promise.all([
+              loadMessages(conversationId),
+              loadParticipants(conversationId)
+            ]);
           }
+        } else {
+          // For admin users, just load all users
+          await loadAllUsers();
         }
       } catch (error) {
         console.error('Error during initialization:', error);
