@@ -7,9 +7,8 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Send, Bot, User, Users, Circle, Paperclip, File, Download } from "lucide-react";
 import { toast } from "sonner";
-import { useSupport } from "@/hooks/useSupport";
+import { useSupport, SupportMessage } from "@/hooks/useSupport";
 import { useAuth } from "@/hooks/useAuth";
-import { SupportMessage } from "@/types/support";
 
 export default function Support() {
   const { user } = useAuth();
