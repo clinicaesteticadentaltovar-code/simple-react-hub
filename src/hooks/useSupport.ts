@@ -236,7 +236,7 @@ export const useSupport = () => {
           assigned_to: user.id, // Assign conversation to the user initially
         })
         .select()
-        .single();
+        .maybeSingle();
 
       if (createError || !newConversation) {
         throw createError || new Error('Failed to create conversation');
