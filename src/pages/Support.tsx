@@ -56,24 +56,12 @@ export default function Support() {
   }, []);
 
   const showNotification = (message: string, type: 'sent' | 'received') => {
-    // Sonner toast notification (always show)
-    toast(message, {
-      description: type === 'sent' ? 'Tu mensaje ha sido enviado' : 'Nuevo mensaje de soporte',
-      duration: 3000,
-    });
-
-    // Browser notification (MS Teams style)
-    if ('Notification' in window && Notification.permission === 'granted') {
-      const notification = new Notification('Canal de Soporte', {
-        body: message,
-        icon: '/favicon.ico',
-        badge: '/favicon.ico',
-        tag: 'support-chat',
-        requireInteraction: false,
+    // Only show toast for sent messages (received messages are handled globally in useSupport)
+    if (type === 'sent') {
+      toast(message, {
+        description: 'Tu mensaje ha sido enviado',
+        duration: 2000,
       });
-
-      // Auto close after 4 seconds
-      setTimeout(() => notification.close(), 4000);
     }
   };
 

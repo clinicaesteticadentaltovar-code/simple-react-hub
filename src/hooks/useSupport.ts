@@ -57,159 +57,6 @@ export const useSupport = () => {
   const [userRole, setUserRole] = useState<string>('');
   const [selectedUser, setSelectedUser] = useState<SupportParticipant | null>(null);
 
-  // Initialize or get/create conversation with specific user (for admins)
-  const initializeConversationWithUser = useCallback(async (targetUser: SupportParticipant) => {
-    if (!user || userRole !== 'ti') return;
-
-    try {
-      // Look for existing conversation between admin and target user
-      const { data: existingConversations, error: searchError } = await supabase
-        .from('support_conversations')
-        .select(`
-          *,
-          support_participants!inner(user_id)
-        `)
-        .eq('status', 'active');
-
-      if (searchError) throw searchError;
-
-      // Find conversation that includes both admin and target user
-      let existingConversation = null;
-      if (existingConversations) {
-        for (const conv of existingConversations) {
-          const { data: convParticipants } = await supabase
-            .from('support_participants')
-            .select('user_id')
-            .eq('conversation_id', conv.id);
-          
-          const participantIds = convParticipants?.map(p => p.user_id) || [];
-          if (participantIds.includes(user.id) && participantIds.includes(targetUser.user_id)) {
-            existingConversation = conv;
-            break;
-          }
-        }
-      }
-
-      if (existingConversation) {
-        setConversation(existingConversation);
-        setSelectedUser(targetUser);
-        await Promise.all([
-          loadMessages(existingConversation.id),
-          loadParticipants(existingConversation.id)
-        ]);
-        return existingConversation.id;
-      }
-
-      // Create new conversation between admin and user
-      const { data: newConversation, error: createError } = await supabase
-        .from('support_conversations')
-        .insert({
-          title: `Soporte para ${targetUser.user.full_name}`,
-          created_by: user.id,
-          assigned_to: user.id,
-        })
-        .select()
-        .single();
-
-      if (createError) throw createError;
-
-      // Add both users as participants
-      await supabase
-        .from('support_participants')
-        .insert([
-          {
-            conversation_id: newConversation.id,
-            user_id: user.id,
-            is_online: true,
-          },
-          {
-            conversation_id: newConversation.id,
-            user_id: targetUser.user_id,
-            is_online: false,
-          }
-        ]);
-
-      setConversation(newConversation);
-      setSelectedUser(targetUser);
-      await Promise.all([
-        loadMessages(newConversation.id),
-        loadParticipants(newConversation.id)
-      ]);
-      return newConversation.id;
-    } catch (error) {
-      console.error('Error initializing conversation with user:', error);
-      toast.error('Error al iniciar conversación con el usuario');
-    }
-  }, [user, userRole]);
-
-  // Initialize or get existing conversation (for regular users)
-  const initializeConversation = useCallback(async () => {
-    if (!user) return;
-
-    // If admin, don't auto-initialize - they should select a user
-    if (userRole === 'ti') return;
-
-    try {
-      // Check if user already has an active conversation
-      const { data: existingConversation, error: convError } = await supabase
-        .from('support_conversations')
-        .select('*')
-        .eq('created_by', user.id)
-        .eq('status', 'active')
-        .single();
-
-      if (existingConversation) {
-        setConversation(existingConversation);
-        return existingConversation.id;
-      }
-
-      // Create new conversation
-      const { data: newConversation, error: createError } = await supabase
-        .from('support_conversations')
-        .insert({
-          title: 'Consulta de Soporte',
-          created_by: user.id,
-          assigned_to: null,
-        })
-        .select()
-        .single();
-
-      if (createError) throw createError;
-
-      // Add user as participant
-      await supabase
-        .from('support_participants')
-        .insert({
-          conversation_id: newConversation.id,
-          user_id: user.id,
-          is_online: true,
-        });
-
-      // Add supervisor TI as participant
-      const { data: supervisor } = await supabase
-        .from('profiles')
-        .select('user_id')
-        .eq('email', 'supervisorti@livigui.com')
-        .single();
-
-      if (supervisor) {
-        await supabase
-          .from('support_participants')
-          .insert({
-            conversation_id: newConversation.id,
-            user_id: supervisor.user_id,
-            is_online: false,
-          });
-      }
-
-      setConversation(newConversation);
-      return newConversation.id;
-    } catch (error) {
-      console.error('Error initializing conversation:', error);
-      toast.error('Error al inicializar la conversación');
-    }
-  }, [user, userRole]);
-
   // Load messages for conversation
   const loadMessages = useCallback(async (conversationId: string) => {
     try {
@@ -381,6 +228,149 @@ export const useSupport = () => {
     }
   }, [conversation?.id]);
 
+  // Initialize or get/create conversation with specific user (for admins)
+  const initializeConversationWithUser = useCallback(async (targetUser: SupportParticipant) => {
+    if (!user || userRole !== 'ti') return;
+
+    setIsLoading(true);
+    try {
+      // Look for existing conversation where target user is the creator
+      const { data: existingConversation, error: searchError } = await supabase
+        .from('support_conversations')
+        .select('*')
+        .eq('created_by', targetUser.user_id)
+        .eq('status', 'active')
+        .single();
+
+      if (existingConversation) {
+        // Update conversation to assign to current admin
+        await supabase
+          .from('support_conversations')
+          .update({ assigned_to: user.id })
+          .eq('id', existingConversation.id);
+
+        setConversation(existingConversation);
+        setSelectedUser(targetUser);
+        await Promise.all([
+          loadMessages(existingConversation.id),
+          loadParticipants(existingConversation.id)
+        ]);
+        return existingConversation.id;
+      }
+
+      // If no existing conversation, create a new one initiated by the user
+      const { data: newConversation, error: createError } = await supabase
+        .from('support_conversations')
+        .insert({
+          title: `Soporte para ${targetUser.user.full_name}`,
+          created_by: targetUser.user_id, // User is the creator
+          assigned_to: user.id, // Admin is assigned
+        })
+        .select()
+        .single();
+
+      if (createError) throw createError;
+
+      // Add both users as participants
+      await supabase
+        .from('support_participants')
+        .insert([
+          {
+            conversation_id: newConversation.id,
+            user_id: user.id,
+            is_online: true,
+          },
+          {
+            conversation_id: newConversation.id,
+            user_id: targetUser.user_id,
+            is_online: targetUser.user.status === 'En Línea',
+          }
+        ]);
+
+      setConversation(newConversation);
+      setSelectedUser(targetUser);
+      await Promise.all([
+        loadMessages(newConversation.id),
+        loadParticipants(newConversation.id)
+      ]);
+      return newConversation.id;
+    } catch (error) {
+      console.error('Error initializing conversation with user:', error);
+      toast.error('Error al iniciar conversación con el usuario');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [user, userRole, loadMessages, loadParticipants]);
+
+  // Initialize or get existing conversation (for regular users)
+  const initializeConversation = useCallback(async () => {
+    if (!user) return;
+
+    // If admin, don't auto-initialize - they should select a user
+    if (userRole === 'ti') return;
+
+    try {
+      // Check if user already has an active conversation
+      const { data: existingConversation, error: convError } = await supabase
+        .from('support_conversations')
+        .select('*')
+        .eq('created_by', user.id)
+        .eq('status', 'active')
+        .single();
+
+      if (existingConversation) {
+        setConversation(existingConversation);
+        return existingConversation.id;
+      }
+
+      // Create new conversation
+      const { data: newConversation, error: createError } = await supabase
+        .from('support_conversations')
+        .insert({
+          title: 'Consulta de Soporte',
+          created_by: user.id,
+          assigned_to: null,
+        })
+        .select()
+        .single();
+
+      if (createError) throw createError;
+
+      // Add user as participant
+      await supabase
+        .from('support_participants')
+        .insert({
+          conversation_id: newConversation.id,
+          user_id: user.id,
+          is_online: true,
+        });
+
+      // Add supervisor TI as participant
+      const { data: supervisor } = await supabase
+        .from('profiles')
+        .select('user_id')
+        .eq('email', 'supervisorti@livigui.com')
+        .single();
+
+      if (supervisor) {
+        await supabase
+          .from('support_participants')
+          .insert({
+            conversation_id: newConversation.id,
+            user_id: supervisor.user_id,
+            is_online: false,
+          });
+      }
+
+      setConversation(newConversation);
+      return newConversation.id;
+    } catch (error) {
+      console.error('Error initializing conversation:', error);
+      toast.error('Error al inicializar la conversación');
+    }
+  }, [user, userRole]);
+
+
   // Send text message
   const sendMessage = useCallback(async (content: string) => {
     if (!user || !conversation) return;
@@ -472,36 +462,81 @@ export const useSupport = () => {
     }
   }, [user, conversation]);
 
-  // Set up real-time subscriptions for current conversation
+  // Set up real-time subscriptions
   useEffect(() => {
-    if (!conversation) return;
+    if (!user) return;
 
+    // Subscribe to all messages for this user (either as sender or participant)
     const messagesChannel = supabase
-      .channel(`support-messages-${conversation.id}`)
+      .channel('support-messages-global')
       .on('postgres_changes', 
         { 
           event: 'INSERT', 
           schema: 'public', 
-          table: 'support_messages',
-          filter: `conversation_id=eq.${conversation.id}`
+          table: 'support_messages'
         }, 
-        () => {
-          loadMessages(conversation.id);
+        async (payload) => {
+          const newMessage = payload.new;
+          
+          // Check if this message is relevant to current user
+          const { data: relevantConv } = await supabase
+            .from('support_participants')
+            .select('conversation_id')
+            .eq('conversation_id', newMessage.conversation_id)
+            .eq('user_id', user.id)
+            .single();
+
+          if (relevantConv) {
+            // If we're viewing this conversation, reload messages
+            if (conversation && conversation.id === newMessage.conversation_id) {
+              loadMessages(conversation.id);
+            }
+            
+            // Show notification if message is from another user
+            if (newMessage.sender_id !== user.id) {
+              // Get sender info for notification
+              const { data: sender } = await supabase
+                .from('profiles')
+                .select('full_name')
+                .eq('user_id', newMessage.sender_id)
+                .single();
+              
+              // Show notification
+              if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification('Nuevo mensaje de soporte', {
+                  body: `${sender?.full_name || 'Usuario'}: ${newMessage.content || 'Archivo adjunto'}`,
+                  icon: '/favicon.ico',
+                  tag: 'support-chat',
+                });
+              }
+              
+              // Toast notification
+              toast(`Nuevo mensaje de ${sender?.full_name || 'Usuario'}`, {
+                description: newMessage.content || 'Archivo adjunto',
+                duration: 4000,
+              });
+            }
+          }
         }
       )
       .subscribe();
 
+    // Subscribe to participant updates
     const participantsChannel = supabase
-      .channel(`support-participants-${conversation.id}`)
+      .channel('support-participants-global')
       .on('postgres_changes', 
         { 
           event: 'UPDATE', 
           schema: 'public', 
-          table: 'support_participants',
-          filter: `conversation_id=eq.${conversation.id}`
+          table: 'support_participants'
         }, 
         () => {
-          loadParticipants(conversation.id);
+          if (conversation) {
+            loadParticipants(conversation.id);
+          }
+          if (userRole === 'ti') {
+            loadAllUsers();
+          }
         }
       )
       .subscribe();
@@ -510,7 +545,7 @@ export const useSupport = () => {
       supabase.removeChannel(messagesChannel);
       supabase.removeChannel(participantsChannel);
     };
-  }, [conversation?.id, loadMessages, loadParticipants]);
+  }, [user, conversation?.id, userRole, loadMessages, loadParticipants, loadAllUsers]);
 
   // Load user role and initialize conversation
   useEffect(() => {
