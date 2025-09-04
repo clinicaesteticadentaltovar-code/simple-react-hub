@@ -5,11 +5,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { Send, Bot, User, Users, Circle, Paperclip, Image, File, Download } from "lucide-react";
+import { Send, Bot, User, Users, Circle, Paperclip, File, Download } from "lucide-react";
 import { toast } from "sonner";
 import { useSupport } from "@/hooks/useSupport";
 import { useAuth } from "@/hooks/useAuth";
+import { SupportMessage } from "@/types/support";
 
 export default function Support() {
   const { user } = useAuth();
@@ -140,7 +140,7 @@ export default function Support() {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
-  const renderMessage = (message: any) => {
+  const renderMessage = (message: SupportMessage) => {
     const isFromUser = message.sender_id === user?.id;
     const messageTime = new Date(message.created_at).toLocaleTimeString('es-ES', {
       hour: '2-digit',
@@ -458,9 +458,7 @@ export default function Support() {
                 )}
               </div>
               
-              <Separator className="mx-4" />
-              
-              <div className="p-4">
+              <div className="border-t p-4">
                 <p className="text-xs text-muted-foreground mb-3">Información del Canal</p>
                 <div className="space-y-2 text-xs text-muted-foreground">
                   <div className="flex justify-between">
