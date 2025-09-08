@@ -98,6 +98,7 @@ export const useChatSupport = () => {
         });
 
         // Load all available users
+        console.log('Loading users for chat, current user:', user.id);
         await loadUsers(user.id);
       } catch (error) {
         console.error('Error during chat initialization:', error);

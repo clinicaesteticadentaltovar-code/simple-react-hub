@@ -26,6 +26,7 @@ import {
 const menuItems = [
   { title: "Dashboard", url: "/", icon: Home },
   { title: "Canal de Soporte", url: "/support", icon: MessageCircle },
+  { title: "Chat de Soporte", url: "/chatsupport", icon: MessageCircle },
   { title: "Tickets", url: "/tickets", icon: Ticket },
   { title: "Analíticas", url: "/analytics", icon: BarChart3 },
   { title: "Usuarios", url: "/users", icon: Users },
