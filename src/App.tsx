@@ -10,6 +10,7 @@ import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Users from "./pages/Users";
 import Support from "./pages/Support";
+import ChatSupport from "./pages/ChatSupport";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -63,6 +64,14 @@ const App = () => (
                 element={
                   <ProtectedRoute>
                     <Support />
+                  </ProtectedRoute>
+                } 
+              />
+              <Route 
+                path="/chatsupport" 
+                element={
+                  <ProtectedRoute>
+                    <ChatSupport />
                   </ProtectedRoute>
                 } 
               />
