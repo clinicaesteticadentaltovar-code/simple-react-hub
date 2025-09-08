@@ -117,7 +117,7 @@ export const useSupport = () => {
         return;
       }
 
-      // For regular users, show admin/TI user
+      // For regular users, show admin/TI user as the recipient
       const { data: adminProfile, error: adminError } = await supabase
         .from('profiles')
         .select('user_id, full_name, email, role, area, status')
@@ -136,7 +136,7 @@ export const useSupport = () => {
         return;
       }
 
-      // Check if admin is online
+      // Check if admin is online from both profile status and participant status
       const { data: adminParticipant } = await supabase
         .from('support_participants')
         .select('is_online, is_typing, last_seen')
@@ -144,13 +144,16 @@ export const useSupport = () => {
         .eq('user_id', adminProfile.user_id)
         .maybeSingle();
 
+      // Admin is considered online if either profile status is "En Línea" OR participant is_online is true
+      const isAdminOnline = adminProfile.status === 'En Línea' || (adminParticipant?.is_online === true);
+
       const adminParticipantData: SupportParticipant = {
         id: `admin-${conversationId}`,
         conversation_id: conversationId,
         user_id: adminProfile.user_id,
         joined_at: new Date().toISOString(),
         last_seen: adminParticipant?.last_seen || new Date().toISOString(),
-        is_online: adminProfile.status === 'En Línea',
+        is_online: isAdminOnline,
         is_typing: adminParticipant?.is_typing || false,
         user: {
           full_name: adminProfile.full_name,
@@ -210,6 +213,17 @@ export const useSupport = () => {
     if (!user || isAdmin) return;
 
     try {
+      // First, get admin profile
+      const { data: adminProfile } = await supabase
+        .from('profiles')
+        .select('user_id')
+        .eq('email', 'supervisorti@livigui.com')
+        .maybeSingle();
+
+      if (!adminProfile) {
+        throw new Error('Administrador no encontrado');
+      }
+
       // Check if user already has an active conversation
       const { data: existingConversation, error: convError } = await supabase
         .from('support_conversations')
@@ -221,19 +235,28 @@ export const useSupport = () => {
       if (convError) throw convError;
 
       if (existingConversation) {
+        // Make sure the conversation is assigned to admin
+        if (existingConversation.assigned_to !== adminProfile.user_id) {
+          await supabase
+            .from('support_conversations')
+            .update({ assigned_to: adminProfile.user_id })
+            .eq('id', existingConversation.id);
+          existingConversation.assigned_to = adminProfile.user_id;
+        }
+
         setConversation(existingConversation);
         await loadMessages(existingConversation.id);
         await loadParticipants(existingConversation.id);
         return existingConversation.id;
       }
 
-      // Create new conversation
+      // Create new conversation with admin as recipient
       const { data: newConversation, error: createError } = await supabase
         .from('support_conversations')
         .insert({
           title: 'Consulta de Soporte',
           created_by: user.id,
-          assigned_to: user.id, // Assign conversation to the user initially
+          assigned_to: adminProfile.user_id, // Assign conversation to the admin as recipient
         })
         .select()
         .maybeSingle();
@@ -242,7 +265,7 @@ export const useSupport = () => {
         throw createError || new Error('Failed to create conversation');
       }
 
-      // Add user as participant
+      // Add user as participant (sender)
       const { error: userParticipantError } = await supabase
         .from('support_participants')
         .insert({
@@ -253,22 +276,14 @@ export const useSupport = () => {
 
       if (userParticipantError) throw userParticipantError;
 
-      // Add admin as participant
-      const { data: adminProfile } = await supabase
-        .from('profiles')
-        .select('user_id')
-        .eq('email', 'supervisorti@livigui.com')
-        .maybeSingle();
-
-      if (adminProfile) {
-        await supabase
-          .from('support_participants')
-          .insert({
-            conversation_id: newConversation.id,
-            user_id: adminProfile.user_id,
-            is_online: false,
-          });
-      }
+      // Add admin as participant (recipient)
+      await supabase
+        .from('support_participants')
+        .insert({
+          conversation_id: newConversation.id,
+          user_id: adminProfile.user_id,
+          is_online: false,
+        });
 
       setConversation(newConversation);
       setMessages([]);
