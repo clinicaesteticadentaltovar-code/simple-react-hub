@@ -67,8 +67,8 @@ export const ChatUserList = ({
   }
 
   return (
-    <ScrollArea className="h-full">
-      <div className="space-y-2">
+    <ScrollArea className="h-[calc(100vh-300px)] pr-4">
+      <div className="space-y-2 pr-2">
         {users.map((user) => {
           const isSelectable = canSelectUser(user);
           const isSelected = selectedUser?.user_id === user.user_id;

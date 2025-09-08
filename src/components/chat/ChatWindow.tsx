@@ -232,7 +232,7 @@ export const ChatWindow = ({
       {/* Messages area */}
       <div className="flex-1 relative">
         <ScrollArea 
-          className="h-full p-4"
+          className="h-[calc(100vh-300px)] p-4 pr-6"
           onDragEnter={handleDrag}
           onDragLeave={handleDrag}
           onDragOver={handleDrag}
