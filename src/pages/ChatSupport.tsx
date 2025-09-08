@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { ChatUserList } from "@/components/chat/ChatUserList";
 import { ChatWindow } from "@/components/chat/ChatWindow";
@@ -15,10 +15,22 @@ const ChatSupport = () => {
     currentUser,
     userRole,
     isLoading,
+    selectedUserId,
     sendMessage,
     sendFile,
     loadConversationHistory,
   } = useChatSupport();
+
+  // Keep selectedUser in sync with the conversation
+  useEffect(() => {
+    if (selectedUserId && users.length > 0) {
+      const user = users.find(u => u.user_id === selectedUserId);
+      if (user && user.user_id !== selectedUser?.user_id) {
+        console.log('Updating selected user based on conversation:', user);
+        setSelectedUser(user);
+      }
+    }
+  }, [selectedUserId, users, selectedUser]);
 
   const handleUserSelect = async (user: ChatUser) => {
     if (!currentUser) return;

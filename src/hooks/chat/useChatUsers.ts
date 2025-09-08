@@ -4,11 +4,18 @@ import { ChatUser } from './types';
 
 export const useChatUsers = () => {
   const [users, setUsers] = useState<ChatUser[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
 
   const loadUsers = useCallback(async (currentUserId: string) => {
-    if (!currentUserId) return;
+    if (!currentUserId) {
+      console.warn('No current user ID provided to loadUsers');
+      return;
+    }
 
+    setIsLoading(true);
     try {
+      console.log('Loading users for chat, excluding current user:', currentUserId);
+      
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
@@ -16,7 +23,12 @@ export const useChatUsers = () => {
         .neq('user_id', currentUserId)
         .order('full_name', { ascending: true });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Supabase error loading users:', error);
+        throw error;
+      }
+
+      console.log('Raw user data from profiles:', data);
 
       const transformedUsers = (data || []).map(profile => ({
         id: profile.id,
@@ -25,16 +37,19 @@ export const useChatUsers = () => {
         email: profile.email,
         role: profile.role,
         area: profile.area,
-        status: profile.status,
+        status: profile.status || 'No disponible',
         last_seen: profile.last_login || profile.created_at,
         is_online: profile.status === 'En Línea',
         avatar_url: profile.avatar_url
       })) as ChatUser[];
 
+      console.log('Transformed users for chat:', transformedUsers);
       setUsers(transformedUsers);
     } catch (error) {
-      console.error('Error loading users:', error);
+      console.error('Error loading users for chat:', error);
       setUsers([]);
+    } finally {
+      setIsLoading(false);
     }
   }, []);
 
@@ -50,6 +65,7 @@ export const useChatUsers = () => {
 
   return {
     users,
+    isLoading,
     loadUsers,
     updateUserOnlineStatus,
   };

@@ -12,8 +12,9 @@ export const useChatSupport = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [userRole, setUserRole] = useState<string>('');
   const [currentUser, setCurrentUser] = useState<any>(null);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 
-  const { users, loadUsers, updateUserOnlineStatus } = useChatUsers();
+  const { users, isLoading: usersLoading, loadUsers, updateUserOnlineStatus } = useChatUsers();
   const { messages, setMessages, loadMessages, addNewMessage, sendMessage: sendMessageBase, sendFile: sendFileBase, copyMessage } = useChatMessages();
   const { conversation, findOrCreateConversation, updateParticipantPresence } = useChatConversations();
 
@@ -50,13 +51,26 @@ export const useChatSupport = () => {
 
   // Load conversation history with a specific user
   const loadConversationHistory = useCallback(async (targetUserId: string) => {
-    if (!user) return;
+    if (!user) {
+      console.warn('No user available for loading conversation');
+      return;
+    }
 
+    console.log('Loading conversation history for user:', targetUserId);
     setIsLoading(true);
+    setSelectedUserId(targetUserId);
+    
     try {
       // Find target user info
       const targetUser = users.find(u => u.user_id === targetUserId);
-      if (!targetUser) return;
+      if (!targetUser) {
+        console.warn('Target user not found in users list:', targetUserId);
+        // Try to load users again if target user not found
+        await loadUsers(user.id);
+        return;
+      }
+
+      console.log('Found target user:', targetUser);
 
       // Find or create conversation
       const conversationId = await findOrCreateConversation(
@@ -66,50 +80,73 @@ export const useChatSupport = () => {
       );
       
       if (conversationId) {
+        console.log('Loading messages for conversation:', conversationId);
         // Clear current messages first to avoid mixing conversations
         setMessages([]);
         await loadMessages(conversationId);
         // Update presence when joining conversation
         await updateParticipantPresence(conversationId, user.id, true);
+        console.log('Conversation loaded successfully');
       }
+    } catch (error) {
+      console.error('Error loading conversation history:', error);
     } finally {
       setIsLoading(false);
     }
-  }, [user, users, findOrCreateConversation, loadMessages, updateParticipantPresence]);
+  }, [user, users, findOrCreateConversation, loadMessages, setMessages, updateParticipantPresence, loadUsers]);
 
-  // Initialize on mount
+  // Initialize on mount and handle user changes
   useEffect(() => {
-    if (!user) return;
+    if (!user?.id) {
+      console.log('No user available, skipping chat initialization');
+      return;
+    }
 
     const init = async () => {
+      console.log('Initializing chat support for user:', user.id);
+      
       try {
         // Load user role and profile info
-        const { data: profileData } = await supabase
+        const { data: profileData, error: profileError } = await supabase
           .from('profiles')
           .select('role, full_name, email, area')
           .eq('user_id', user.id)
           .maybeSingle();
+        
+        if (profileError) {
+          console.error('Error loading user profile:', profileError);
+        }
         
         const role = profileData?.role || 'usuario';
         setUserRole(role);
         setCurrentUser({
           id: user.id,
           email: user.email,
-          full_name: profileData?.full_name || '',
+          full_name: profileData?.full_name || user.email,
           role: role,
-          area: profileData?.area || ''
+          area: profileData?.area || 'General'
         });
 
+        console.log('Current user profile loaded:', { role, full_name: profileData?.full_name });
+
         // Load all available users
-        console.log('Loading users for chat, current user:', user.id);
         await loadUsers(user.id);
+        
+        // If we had a selected user before, try to reload their conversation
+        if (selectedUserId) {
+          console.log('Restoring conversation with previously selected user:', selectedUserId);
+          // Small delay to ensure users are loaded first
+          setTimeout(() => {
+            loadConversationHistory(selectedUserId);
+          }, 100);
+        }
       } catch (error) {
         console.error('Error during chat initialization:', error);
       }
     };
 
     init();
-  }, [user, loadUsers]);
+  }, [user?.id]); // Only depend on user.id to avoid infinite loops
 
   // Handle presence on mount/unmount
   useEffect(() => {
@@ -135,7 +172,8 @@ export const useChatSupport = () => {
     conversation,
     currentUser,
     userRole,
-    isLoading,
+    isLoading: isLoading || usersLoading,
+    selectedUserId,
     sendMessage,
     sendFile,
     copyMessage,

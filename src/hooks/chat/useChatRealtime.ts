@@ -22,7 +22,12 @@ export const useChatRealtime = ({
 }: UseChatRealtimeProps) => {
   
   useEffect(() => {
-    if (!user) return;
+    if (!user?.id) {
+      console.log('No user available for realtime subscriptions');
+      return;
+    }
+
+    console.log('Setting up realtime subscriptions for user:', user.id);
 
     // Subscribe to new messages
     const messagesChannel = supabase
@@ -113,12 +118,16 @@ export const useChatRealtime = ({
       .subscribe();
 
     return () => {
-      console.log('Cleaning up realtime subscriptions');
-      supabase.removeChannel(messagesChannel);
-      supabase.removeChannel(profilesChannel);
-      supabase.removeChannel(participantsChannel);
+      console.log('Cleaning up realtime subscriptions for user:', user?.id);
+      try {
+        supabase.removeChannel(messagesChannel);
+        supabase.removeChannel(profilesChannel);
+        supabase.removeChannel(participantsChannel);
+      } catch (error) {
+        console.error('Error cleaning up realtime subscriptions:', error);
+      }
     };
-  }, [user, conversation, loadMessages, addNewMessage, loadUsers, updateUserOnlineStatus]);
+  }, [user?.id, conversation?.id, loadMessages, addNewMessage, loadUsers, updateUserOnlineStatus]);
 
   // Request notification permission on component mount
   useEffect(() => {
