@@ -81,24 +81,30 @@ export const useChatMessages = () => {
 
   const sendMessage = useCallback(async (conversationId: string, userId: string, content: string) => {
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('support_messages')
         .insert({
           conversation_id: conversationId,
           sender_id: userId,
           content,
           message_type: 'text',
-        });
+        })
+        .select()
+        .single();
 
       if (error) throw error;
       
-      // No need to show success toast for every message
-      // toast.success('Mensaje enviado');
+      // Optimistic update: Add the message immediately to current user's view
+      if (data) {
+        console.log('Message sent successfully, adding optimistically:', data);
+        await addNewMessage(data);
+      }
+      
     } catch (error) {
       console.error('Error sending message:', error);
       toast.error('Error al enviar mensaje');
     }
-  }, []);
+  }, [addNewMessage]);
 
   const sendFile = useCallback(async (conversationId: string, userId: string, file: File) => {
     try {
@@ -127,7 +133,7 @@ export const useChatMessages = () => {
       }
 
       // Save message with file info
-      const { error: messageError } = await supabase
+      const { data, error: messageError } = await supabase
         .from('support_messages')
         .insert({
           conversation_id: conversationId,
@@ -138,15 +144,24 @@ export const useChatMessages = () => {
           file_name: file.name,
           file_size: file.size,
           file_type: file.type,
-        });
+        })
+        .select()
+        .single();
 
       if (messageError) throw messageError;
+      
+      // Optimistic update: Add the file message immediately to current user's view
+      if (data) {
+        console.log('File message sent successfully, adding optimistically:', data);
+        await addNewMessage(data);
+      }
+      
       toast.success('Archivo enviado correctamente');
     } catch (error) {
       console.error('Error sending file:', error);
       toast.error('Error al enviar archivo');
     }
-  }, []);
+  }, [addNewMessage]);
 
   const copyMessage = useCallback((content: string) => {
     navigator.clipboard.writeText(content);
