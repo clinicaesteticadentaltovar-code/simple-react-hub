@@ -171,16 +171,24 @@ export const useSupport = () => {
     }
   }, [isAdmin, selectedUser]);
 
-  // Load all users (admin only)
+  // Load all users (available for all authenticated users)
   const loadAllUsers = useCallback(async () => {
-    if (!isAdmin) return;
+    if (!user) return;
 
     try {
-      const { data, error } = await supabase
+      let query = supabase
         .from('profiles')
         .select('*')
         .eq('active', true)
-        .neq('role', 'ti'); // Exclude TI users from the list
+        .neq('user_id', user.id); // Exclude current user from the list
+
+      // For regular users, include TI users and exclude themselves
+      // For TI users, exclude other TI users but include regular users
+      if (isAdmin) {
+        query = query.neq('role', 'ti');
+      }
+
+      const { data, error } = await query;
 
       if (error) throw error;
 
@@ -206,7 +214,7 @@ export const useSupport = () => {
       console.error('Error loading all users:', error);
       setAllUsers([]);
     }
-  }, [isAdmin, conversation?.id]);
+  }, [user, isAdmin, conversation?.id]);
 
   // Initialize conversation for regular users
   const initializeRegularUserConversation = useCallback(async () => {
@@ -295,20 +303,35 @@ export const useSupport = () => {
     }
   }, [user, isAdmin, loadMessages, loadParticipants]);
 
-  // Initialize conversation with user (admin only)
+  // Initialize conversation with user (available for all authenticated users)
   const initializeConversationWithUser = useCallback(async (targetUser: SupportParticipant) => {
-    if (!user || !isAdmin) return;
+    if (!user) return;
 
     try {
       setSelectedUser(targetUser);
 
-      // Look for existing conversation where target user is the creator OR assigned
-      const { data: existingConversations, error: searchError } = await supabase
-        .from('support_conversations')
-        .select('*')
-        .or(`created_by.eq.${targetUser.user_id},assigned_to.eq.${targetUser.user_id}`)
-        .eq('status', 'active')
-        .order('created_at', { ascending: false });
+      // Look for existing conversation between current user and target user
+      let searchQuery;
+      
+      if (isAdmin) {
+        // For admins, look for conversations where target user is creator or assigned
+        searchQuery = supabase
+          .from('support_conversations')
+          .select('*')
+          .or(`created_by.eq.${targetUser.user_id},assigned_to.eq.${targetUser.user_id}`)
+          .eq('status', 'active')
+          .order('created_at', { ascending: false });
+      } else {
+        // For regular users, look for conversations between them and the target user
+        searchQuery = supabase
+          .from('support_conversations')
+          .select('*')
+          .or(`and(created_by.eq.${user.id},assigned_to.eq.${targetUser.user_id}),and(created_by.eq.${targetUser.user_id},assigned_to.eq.${user.id})`)
+          .eq('status', 'active')
+          .order('created_at', { ascending: false });
+      }
+
+      const { data: existingConversations, error: searchError } = await searchQuery;
 
       if (searchError) throw searchError;
 
@@ -316,15 +339,26 @@ export const useSupport = () => {
       if (existingConversations && existingConversations.length > 0) {
         conversation = existingConversations[0];
         
-        // Update conversation to assign to current admin if not already assigned
-        if (!conversation.assigned_to || conversation.assigned_to !== user.id) {
+        // Update conversation assignment based on user role
+        let shouldUpdateAssignment = false;
+        let newAssignedTo = null;
+
+        if (isAdmin && (!conversation.assigned_to || conversation.assigned_to !== user.id)) {
+          shouldUpdateAssignment = true;
+          newAssignedTo = user.id;
+        } else if (!isAdmin && conversation.assigned_to !== targetUser.user_id) {
+          shouldUpdateAssignment = true;
+          newAssignedTo = targetUser.user_id;
+        }
+
+        if (shouldUpdateAssignment) {
           const { error: assignError } = await supabase
             .from('support_conversations')
-            .update({ assigned_to: user.id })
+            .update({ assigned_to: newAssignedTo })
             .eq('id', conversation.id);
 
           if (assignError) throw assignError;
-          conversation.assigned_to = user.id;
+          conversation.assigned_to = newAssignedTo;
         }
 
         setConversation(conversation);
@@ -333,13 +367,17 @@ export const useSupport = () => {
         return conversation.id;
       }
 
-      // If no existing conversation, create a new one as admin for the target user
+      // Create new conversation
+      const conversationTitle = isAdmin 
+        ? `Soporte para ${targetUser.user.full_name}`
+        : `Conversación con ${targetUser.user.full_name}`;
+
       const { data: newConversation, error: createError } = await supabase
         .from('support_conversations')
         .insert({
-          title: `Soporte para ${targetUser.user.full_name}`,
-          created_by: user.id, // Admin creates the conversation
-          assigned_to: targetUser.user_id, // Assign to target user
+          title: conversationTitle,
+          created_by: user.id,
+          assigned_to: targetUser.user_id,
         })
         .select()
         .single();
@@ -465,17 +503,15 @@ export const useSupport = () => {
     }
   }, [user, conversation]);
 
-  // Select user (admin only)
+  // Select user (available for all authenticated users)
   const selectUser = useCallback(async (targetUser: SupportParticipant) => {
-    if (!isAdmin) return;
-    
     setIsLoading(true);
     try {
       await initializeConversationWithUser(targetUser);
     } finally {
       setIsLoading(false);
     }
-  }, [isAdmin, initializeConversationWithUser]);
+  }, [initializeConversationWithUser]);
 
   // Set up real-time subscriptions
   useEffect(() => {
@@ -570,8 +606,11 @@ export const useSupport = () => {
 
         // Initialize based on role
         if (role === 'ti') {
+          // For TI users, load all users and don't initialize default conversation
           await loadAllUsers();
         } else {
+          // For regular users, load all users and initialize default admin conversation
+          await loadAllUsers();
           await initializeRegularUserConversation();
         }
       } catch (error) {
