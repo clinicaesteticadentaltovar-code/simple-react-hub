@@ -7,6 +7,7 @@ interface UseChatRealtimeProps {
   user: any;
   conversation: ChatConversation | null;
   loadMessages: (conversationId: string) => Promise<void>;
+  addNewMessage: (message: any) => Promise<void>;
   loadUsers: (currentUserId: string) => Promise<void>;
   updateUserOnlineStatus: (userId: string, isOnline: boolean) => void;
 }
@@ -15,6 +16,7 @@ export const useChatRealtime = ({
   user,
   conversation,
   loadMessages,
+  addNewMessage,
   loadUsers,
   updateUserOnlineStatus,
 }: UseChatRealtimeProps) => {
@@ -33,10 +35,12 @@ export const useChatRealtime = ({
         }, 
         async (payload) => {
           const newMessage = payload.new;
+          console.log('New message received via realtime:', newMessage);
           
-          // Reload messages if it's for current conversation
+          // Add message to current conversation if it matches
           if (conversation && conversation.id === newMessage.conversation_id) {
-            await loadMessages(conversation.id);
+            console.log('Adding message to current conversation');
+            await addNewMessage(newMessage);
           }
           
           // Show notification if message is not from current user
@@ -109,11 +113,12 @@ export const useChatRealtime = ({
       .subscribe();
 
     return () => {
+      console.log('Cleaning up realtime subscriptions');
       supabase.removeChannel(messagesChannel);
       supabase.removeChannel(profilesChannel);
       supabase.removeChannel(participantsChannel);
     };
-  }, [user, conversation, loadMessages, loadUsers, updateUserOnlineStatus]);
+  }, [user, conversation, loadMessages, addNewMessage, loadUsers, updateUserOnlineStatus]);
 
   // Request notification permission on component mount
   useEffect(() => {

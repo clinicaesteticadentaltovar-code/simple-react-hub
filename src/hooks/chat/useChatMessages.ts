@@ -6,6 +6,34 @@ import { toast } from 'sonner';
 export const useChatMessages = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 
+  // Add new message to existing messages without full reload
+  const addNewMessage = useCallback(async (newMessage: any) => {
+    console.log('Adding new message to chat:', newMessage);
+    
+    // Get sender profile
+    const { data: senderProfile } = await supabase
+      .from('profiles')
+      .select('user_id, full_name, email')
+      .eq('user_id', newMessage.sender_id)
+      .maybeSingle();
+
+    const transformedMessage = {
+      ...newMessage,
+      sender: senderProfile || { full_name: 'Usuario', email: '' }
+    };
+
+    setMessages(prev => {
+      // Check if message already exists to avoid duplicates
+      const exists = prev.some(msg => msg.id === newMessage.id);
+      if (exists) return prev;
+      
+      // Add new message and sort by created_at
+      return [...prev, transformedMessage].sort((a, b) => 
+        new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+      );
+    });
+  }, []);
+
   const loadMessages = useCallback(async (conversationId: string) => {
     try {
       const { data: messagesData, error } = await supabase
@@ -127,7 +155,9 @@ export const useChatMessages = () => {
 
   return {
     messages,
+    setMessages,
     loadMessages,
+    addNewMessage,
     sendMessage,
     sendFile,
     copyMessage,

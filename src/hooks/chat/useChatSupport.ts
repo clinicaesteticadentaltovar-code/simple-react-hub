@@ -14,7 +14,7 @@ export const useChatSupport = () => {
   const [currentUser, setCurrentUser] = useState<any>(null);
 
   const { users, loadUsers, updateUserOnlineStatus } = useChatUsers();
-  const { messages, loadMessages, sendMessage: sendMessageBase, sendFile: sendFileBase, copyMessage } = useChatMessages();
+  const { messages, setMessages, loadMessages, addNewMessage, sendMessage: sendMessageBase, sendFile: sendFileBase, copyMessage } = useChatMessages();
   const { conversation, findOrCreateConversation, updateParticipantPresence } = useChatConversations();
 
   // Set up real-time subscriptions
@@ -22,6 +22,7 @@ export const useChatSupport = () => {
     user,
     conversation,
     loadMessages,
+    addNewMessage,
     loadUsers: (userId: string) => loadUsers(userId),
     updateUserOnlineStatus,
   });
@@ -65,6 +66,8 @@ export const useChatSupport = () => {
       );
       
       if (conversationId) {
+        // Clear current messages first to avoid mixing conversations
+        setMessages([]);
         await loadMessages(conversationId);
         // Update presence when joining conversation
         await updateParticipantPresence(conversationId, user.id, true);
