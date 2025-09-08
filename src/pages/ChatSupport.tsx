@@ -19,6 +19,7 @@ const ChatSupport = () => {
     sendMessage,
     sendFile,
     loadConversationHistory,
+    moveUserToTop,
   } = useChatSupport();
 
   // Keep selectedUser in sync with the conversation
@@ -41,6 +42,8 @@ const ChatSupport = () => {
     }
     
     setSelectedUser(user);
+    // Mover el usuario seleccionado al top de la lista
+    moveUserToTop(user.user_id);
     await loadConversationHistory(user.user_id);
   };
 

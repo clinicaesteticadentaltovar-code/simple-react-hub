@@ -14,7 +14,7 @@ export const useChatSupport = () => {
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 
-  const { users, isLoading: usersLoading, loadUsers, updateUserOnlineStatus } = useChatUsers();
+  const { users, isLoading: usersLoading, loadUsers, updateUserOnlineStatus, moveUserToTop } = useChatUsers();
   const { messages, setMessages, loadMessages, addNewMessage, sendMessage: sendMessageBase, sendFile: sendFileBase, copyMessage } = useChatMessages();
   const { conversation, findOrCreateConversation, updateParticipantPresence } = useChatConversations();
 
@@ -178,6 +178,7 @@ export const useChatSupport = () => {
     sendFile,
     copyMessage,
     loadConversationHistory,
+    moveUserToTop,
     updatePresence: (isOnline: boolean) => {
       if (conversation && user) {
         updateParticipantPresence(conversation.id, user.id, isOnline);

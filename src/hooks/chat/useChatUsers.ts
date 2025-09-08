@@ -63,10 +63,21 @@ export const useChatUsers = () => {
     );
   }, []);
 
+  const moveUserToTop = useCallback((selectedUserId: string) => {
+    setUsers(prevUsers => {
+      const selectedUser = prevUsers.find(user => user.user_id === selectedUserId);
+      if (!selectedUser) return prevUsers;
+      
+      const otherUsers = prevUsers.filter(user => user.user_id !== selectedUserId);
+      return [selectedUser, ...otherUsers];
+    });
+  }, []);
+
   return {
     users,
     isLoading,
     loadUsers,
     updateUserOnlineStatus,
+    moveUserToTop,
   };
 };
