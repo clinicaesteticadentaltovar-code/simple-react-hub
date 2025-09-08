@@ -32,40 +32,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let mounted = true;
 
-    const initializeAuth = async () => {
-      try {
-        // Check for existing session first
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-        
-        if (sessionError) {
-          console.error('Error getting session:', sessionError);
-        }
+    console.log('Initializing auth system...');
 
-        if (mounted) {
-          setSession(session);
-          setUser(session?.user ?? null);
-          setLoading(false);
-        }
-      } catch (error) {
-        console.error('Error initializing auth:', error);
-        if (mounted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    // Set up auth state listener
+    // Set up auth state listener FIRST (critical for session persistence)
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
+      (event, session) => {
         console.log('Auth state change:', event, session?.user?.email);
         
         if (!mounted) return;
 
+        // Always update session and user state
         setSession(session);
         setUser(session?.user ?? null);
         setLoading(false);
         
-        // Handle different auth events
+        // Handle auth events with deferred async operations to prevent deadlocks
         if (event === 'SIGNED_IN' && session?.user) {
           const provider = session.user.app_metadata?.provider;
           const welcomeMessage = provider === 'azure' 
@@ -77,41 +58,43 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             description: welcomeMessage,
           });
           
-          // Update last login and status in profiles table
-          try {
-            // For Azure/Microsoft users, just update last_login and status
-            if (session.user.app_metadata?.provider === 'azure') {
-              await supabase
-                .from('profiles')
-                .update({ 
-                  last_login: new Date().toISOString(),
-                  status: 'En Línea',
-                  full_name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || null,
-                  email: session.user.email
-                })
-                .eq('user_id', session.user.id);
-            } else {
-              // For regular signups, upsert with full data
-              await supabase
-                .from('profiles')
-                .upsert({ 
-                  user_id: session.user.id,
-                  last_login: new Date().toISOString(),
-                  status: 'En Línea',
-                  full_name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || null,
-                  email: session.user.email,
-                  area: session.user.user_metadata?.area || 'No especificada'
-                }, { 
-                  onConflict: 'user_id' 
-                });
+          // Defer database operations to prevent callback deadlocks
+          setTimeout(async () => {
+            try {
+              // For Azure/Microsoft users, just update last_login and status
+              if (session.user.app_metadata?.provider === 'azure') {
+                await supabase
+                  .from('profiles')
+                  .update({ 
+                    last_login: new Date().toISOString(),
+                    status: 'En Línea',
+                    full_name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || null,
+                    email: session.user.email
+                  })
+                  .eq('user_id', session.user.id);
+              } else {
+                // For regular signups, upsert with full data
+                await supabase
+                  .from('profiles')
+                  .upsert({ 
+                    user_id: session.user.id,
+                    last_login: new Date().toISOString(),
+                    status: 'En Línea',
+                    full_name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || null,
+                    email: session.user.email,
+                    area: session.user.user_metadata?.area || 'No especificada'
+                  }, { 
+                    onConflict: 'user_id' 
+                  });
+              }
+            } catch (error) {
+              console.error('Error updating profile:', error);
             }
-          } catch (error) {
-            console.error('Error updating profile:', error);
-          }
+          }, 0);
         }
         
         if (event === 'SIGNED_OUT') {
-          // Update status to "No disponible" when signing out
+          // Defer database operations to prevent callback deadlocks
           setTimeout(async () => {
             if (session?.user) {
               try {
@@ -137,8 +120,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     );
 
-    // Initialize auth
-    initializeAuth();
+    // THEN check for existing session (critical order for session persistence)
+    supabase.auth.getSession().then(({ data: { session }, error }) => {
+      if (error) {
+        console.error('Error getting session:', error);
+      }
+      
+      console.log('Existing session found:', !!session, session?.user?.email);
+      
+      if (mounted) {
+        setSession(session);
+        setUser(session?.user ?? null);
+        setLoading(false);
+      }
+    });
 
     return () => {
       mounted = false;
