@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { SupportConversation } from './types';
-import { toast } from 'sonner';
+import { useNotifications } from '@/hooks/useNotifications';
 
 interface UseRealtimeSupportProps {
   user: any;
@@ -18,6 +18,7 @@ export const useRealtimeSupport = ({
   loadParticipants,
   loadAllUsers,
 }: UseRealtimeSupportProps) => {
+  const { showChatNotification } = useNotifications();
   useEffect(() => {
     if (!user) return;
 
@@ -47,20 +48,12 @@ export const useRealtimeSupport = ({
               .eq('user_id', newMessage.sender_id)
               .maybeSingle();
             
-            // Show browser notification
-            if ('Notification' in window && Notification.permission === 'granted') {
-              new Notification('Nuevo mensaje de soporte', {
-                body: `${sender?.full_name || 'Usuario'}: ${newMessage.content || 'Archivo adjunto'}`,
-                icon: '/favicon.ico',
-                tag: 'support-chat',
-              });
-            }
-            
-            // Show toast
-            toast(`Nuevo mensaje de ${sender?.full_name || 'Usuario'}`, {
-              description: newMessage.content || 'Archivo adjunto',
-              duration: 4000,
-            });
+            // Show enhanced notification with sound
+            await showChatNotification(
+              sender?.full_name || 'Usuario',
+              newMessage.content || 'Archivo adjunto',
+              true
+            );
           }
         }
       )

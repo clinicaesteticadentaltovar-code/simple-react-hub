@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { ChatConversation } from './types';
-import { toast } from 'sonner';
+import { useNotifications } from '@/hooks/useNotifications';
 
 interface UseChatRealtimeProps {
   user: any;
@@ -20,6 +20,7 @@ export const useChatRealtime = ({
   loadUsers,
   updateUserOnlineStatus,
 }: UseChatRealtimeProps) => {
+  const { showChatNotification } = useNotifications();
   
   useEffect(() => {
     if (!user?.id) {
@@ -57,20 +58,12 @@ export const useChatRealtime = ({
               .eq('user_id', newMessage.sender_id)
               .maybeSingle();
             
-            // Show browser notification if permission granted
-            if ('Notification' in window && Notification.permission === 'granted') {
-              new Notification('Nuevo mensaje de chat', {
-                body: `${sender?.full_name || 'Usuario'}: ${newMessage.content || 'Archivo adjunto'}`,
-                icon: '/favicon.ico',
-                tag: 'chat-support',
-              });
-            }
-            
-            // Show toast notification
-            toast(`Mensaje de ${sender?.full_name || 'Usuario'}`, {
-              description: newMessage.content || 'Archivo adjunto',
-              duration: 4000,
-            });
+            // Show enhanced notification with sound
+            await showChatNotification(
+              sender?.full_name || 'Usuario',
+              newMessage.content || 'Archivo adjunto',
+              false
+            );
           }
         }
       )
@@ -129,10 +122,5 @@ export const useChatRealtime = ({
     };
   }, [user?.id, conversation?.id, loadMessages, addNewMessage, loadUsers, updateUserOnlineStatus]);
 
-  // Request notification permission on component mount
-  useEffect(() => {
-    if ('Notification' in window && Notification.permission === 'default') {
-      Notification.requestPermission();
-    }
-  }, []);
+  // Notification permission is now handled by useNotifications hook
 };
