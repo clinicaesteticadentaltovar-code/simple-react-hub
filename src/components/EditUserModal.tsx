@@ -50,6 +50,7 @@ export function EditUserModal({ user, open, onClose, onUpdateUser }: EditUserMod
     full_name: "",
     area: "",
     cargo: "",
+    sede: "Arequipa",
     role: "usuario" as "usuario" | "gerencia" | "ti",
   });
 
@@ -59,6 +60,7 @@ export function EditUserModal({ user, open, onClose, onUpdateUser }: EditUserMod
         full_name: user.full_name,
         area: user.area,
         cargo: user.cargo || "",
+        sede: user.sede || "Arequipa",
         role: user.role,
       });
     }
@@ -79,6 +81,7 @@ export function EditUserModal({ user, open, onClose, onUpdateUser }: EditUserMod
         full_name: "",
         area: "",
         cargo: "",
+        sede: "Arequipa",
         role: "usuario",
       });
     }, 150);
@@ -152,6 +155,22 @@ export function EditUserModal({ user, open, onClose, onUpdateUser }: EditUserMod
                 onChange={(e) => setFormData({ ...formData, cargo: e.target.value })}
                 placeholder="Ingrese el cargo"
               />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="sede">Sede</Label>
+              <Select
+                value={formData.sede}
+                onValueChange={(value: string) => setFormData({ ...formData, sede: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Arequipa">Arequipa</SelectItem>
+                  <SelectItem value="Lima">Lima</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-2">

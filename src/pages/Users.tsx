@@ -19,6 +19,7 @@ export interface User {
   email: string;
   area: string;
   cargo?: string;
+  sede: string;
   role: "usuario" | "gerencia" | "ti";
   active: boolean;
   avatar_url: string | null;
@@ -112,6 +113,7 @@ const Users = () => {
           full_name: updatedUser.full_name,
           area: updatedUser.area,
           cargo: updatedUser.cargo,
+          sede: updatedUser.sede,
           role: updatedUser.role,
         })
         .eq('user_id', selectedUser.user_id);

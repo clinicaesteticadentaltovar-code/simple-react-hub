@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,6 +20,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Ticket, TicketPriority, TicketStatus } from "@/types/ticket";
 import { Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { generateTicketCode } from "@/utils/ticketUtils";
+import { supabase } from "@/integrations/supabase/client";
 
 interface CreateTicketModalProps {
   onCreateTicket: (ticket: Omit<Ticket, 'id' | 'createdAt' | 'updatedAt'>) => void;
@@ -28,15 +30,58 @@ interface CreateTicketModalProps {
 export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) => {
   const [open, setOpen] = useState(false);
   const [formData, setFormData] = useState({
+    code: "",
     subject: "",
     description: "", 
     requester: "",
     requesterEmail: "",
+    requesterArea: "",
+    requesterCargo: "",
+    requesterSede: "Arequipa",
     priority: "medium" as TicketPriority,
     assignee: "",
     tags: ""
   });
   const { toast } = useToast();
+
+  // Load current user data when modal opens
+  useEffect(() => {
+    if (open) {
+      loadUserData();
+    }
+  }, [open]);
+
+  const loadUserData = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('user_id', user.id)
+          .single();
+
+        if (profile) {
+          setFormData(prev => ({
+            ...prev,
+            requester: profile.full_name || "",
+            requesterEmail: profile.email || "",
+            requesterArea: profile.area || "",
+            requesterCargo: profile.cargo || "",
+            requesterSede: profile.sede || "Arequipa",
+          }));
+        }
+      }
+    } catch (error) {
+      console.error('Error loading user data:', error);
+    }
+  };
+
+  const generateNextTicketCode = () => {
+    // Simple correlative counter - in real app this would be from database
+    const correlativo = Math.floor(Math.random() * 999) + 1;
+    return generateTicketCode(formData.requesterSede, formData.requesterArea, correlativo);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,35 +95,41 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
       return;
     }
 
+    const ticketCode = generateNextTicketCode();
+
     const newTicket = {
+      code: ticketCode,
       subject: formData.subject,
       description: formData.description,
       status: "open" as TicketStatus,
       priority: formData.priority,
       requester: formData.requester,
       requesterEmail: formData.requesterEmail,
+      requesterArea: formData.requesterArea,
+      requesterCargo: formData.requesterCargo,
+      requesterSede: formData.requesterSede,
       assignee: formData.assignee || undefined,
       tags: formData.tags.split(",").map(tag => tag.trim()).filter(Boolean)
     };
 
     onCreateTicket(newTicket);
     
-    // Reset form
-    setFormData({
+    // Reset form but keep user data
+    setFormData(prev => ({
+      ...prev,
+      code: "",
       subject: "",
       description: "",
-      requester: "",
-      requesterEmail: "",
       priority: "medium",
       assignee: "",
       tags: ""
-    });
+    }));
     
     setOpen(false);
     
     toast({
       title: "¡Ticket creado!",
-      description: "El ticket ha sido creado exitosamente.",
+      description: `El ticket ${ticketCode} ha sido creado exitosamente.`,
     });
   };
 
@@ -95,6 +146,19 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
           <DialogTitle>Crear Nuevo Ticket</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Código del Ticket */}
+          <div className="bg-muted/50 rounded-lg p-4">
+            <div className="text-sm font-medium text-muted-foreground mb-2">Código del Ticket</div>
+            <div className="text-lg font-mono font-semibold text-foreground">
+              {formData.requesterSede && formData.requesterArea ? 
+                generateTicketCode(formData.requesterSede, formData.requesterArea, 1).replace('-001', '-XXX') : 
+                'TL_-___-XXX'}
+            </div>
+            <div className="text-xs text-muted-foreground mt-1">
+              Se generará automáticamente al crear el ticket
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="subject">Asunto *</Label>
@@ -134,27 +198,83 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="requester">Solicitante *</Label>
-              <Input
-                id="requester"
-                value={formData.requester}
-                onChange={(e) => setFormData({ ...formData, requester: e.target.value })}
-                placeholder="Nombre del solicitante"
-                required
-              />
+          {/* Datos del Solicitante */}
+          <div className="border-t pt-4">
+            <h4 className="font-medium mb-3 text-foreground">Datos del Solicitante</h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="requester">Nombre Completo *</Label>
+                <Input
+                  id="requester"
+                  value={formData.requester}
+                  onChange={(e) => setFormData({ ...formData, requester: e.target.value })}
+                  placeholder="Nombre del solicitante"
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="requesterEmail">Email *</Label>
+                <Input
+                  id="requesterEmail"
+                  type="email"
+                  value={formData.requesterEmail}
+                  onChange={(e) => setFormData({ ...formData, requesterEmail: e.target.value })}
+                  placeholder="email@ejemplo.com"
+                  required
+                />
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="requesterEmail">Email del Solicitante *</Label>
-              <Input
-                id="requesterEmail"
-                type="email"
-                value={formData.requesterEmail}
-                onChange={(e) => setFormData({ ...formData, requesterEmail: e.target.value })}
-                placeholder="email@ejemplo.com"
-                required
-              />
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+              <div className="space-y-2">
+                <Label htmlFor="requesterArea">Área *</Label>
+                <Select 
+                  value={formData.requesterArea} 
+                  onValueChange={(value) => setFormData({ ...formData, requesterArea: value })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecciona área" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Contabilidad">Contabilidad</SelectItem>
+                    <SelectItem value="Recursos Humanos">Recursos Humanos</SelectItem>
+                    <SelectItem value="Tecnología">Tecnología</SelectItem>
+                    <SelectItem value="Ventas">Ventas</SelectItem>
+                    <SelectItem value="Marketing">Marketing</SelectItem>
+                    <SelectItem value="Administración">Administración</SelectItem>
+                    <SelectItem value="Gerencia">Gerencia</SelectItem>
+                    <SelectItem value="Finanzas">Finanzas</SelectItem>
+                    <SelectItem value="Operaciones">Operaciones</SelectItem>
+                    <SelectItem value="Logística">Logística</SelectItem>
+                    <SelectItem value="Soporte">Soporte</SelectItem>
+                    <SelectItem value="General">General</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="requesterCargo">Cargo</Label>
+                <Input
+                  id="requesterCargo"
+                  value={formData.requesterCargo}
+                  onChange={(e) => setFormData({ ...formData, requesterCargo: e.target.value })}
+                  placeholder="Cargo del solicitante"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="requesterSede">Sede *</Label>
+                <Select 
+                  value={formData.requesterSede} 
+                  onValueChange={(value) => setFormData({ ...formData, requesterSede: value })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Arequipa">Arequipa</SelectItem>
+                    <SelectItem value="Lima">Lima</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           </div>
 

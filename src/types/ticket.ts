@@ -3,12 +3,16 @@ export type TicketPriority = 'low' | 'medium' | 'high' | 'critical';
 
 export interface Ticket {
   id: string;
+  code: string;
   subject: string;
   description: string;
   status: TicketStatus;
   priority: TicketPriority;
   requester: string;
   requesterEmail: string;
+  requesterArea: string;
+  requesterCargo?: string;
+  requesterSede: string;
   assignee?: string;
   createdAt: Date;
   updatedAt: Date;

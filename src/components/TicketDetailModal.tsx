@@ -86,7 +86,7 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
       <DialogContent className="sm:max-w-[700px] max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <span className="text-primary font-mono">{ticket.id}</span>
+            <span className="text-primary font-mono">{ticket.code}</span>
             <Badge className={statusColors[ticket.status]}>
               {statusLabels[ticket.status]}
             </Badge>
@@ -104,11 +104,22 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
             <div className="flex items-center gap-2 text-sm">
               <User className="h-4 w-4 text-muted-foreground" />
               <span className="font-medium">{ticket.requester}</span>
+              {ticket.requesterSede && (
+                <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded">
+                  {ticket.requesterSede}
+                </span>
+              )}
             </div>
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Mail className="h-4 w-4" />
               <span>{ticket.requesterEmail}</span>
             </div>
+            {ticket.requesterArea && (
+              <div className="text-sm text-muted-foreground">
+                <span className="font-medium">Área:</span> {ticket.requesterArea}
+                {ticket.requesterCargo && <span> - {ticket.requesterCargo}</span>}
+              </div>
+            )}
           </div>
 
           {/* Detalles del ticket */}
