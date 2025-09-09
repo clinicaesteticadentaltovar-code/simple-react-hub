@@ -41,14 +41,8 @@ export const useChatUsers = () => {
       if (currentUserRole === 'usuario') {
         query = query.in('role', ['ti', 'gerencia']);
       }
-      // Si es admin, mostrar solo usuarios regulares (excluir directorio)
-      else if (currentUserRole === 'ti' || currentUserRole === 'gerencia') {
-        query = query.eq('role', 'usuario');
-      }
-      // Para cualquier otro rol, no mostrar directorio
-      else {
-        query = query.in('role', ['usuario', 'ti', 'gerencia']);
-      }
+      // Si es admin (ti o gerencia), mostrar todos los usuarios sin filtro de rol
+      // (solo excluyen usuarios inactivos y a sí mismos)
 
       const { data, error } = await query.order('full_name', { ascending: true });
 
