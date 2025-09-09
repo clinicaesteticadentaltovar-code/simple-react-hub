@@ -37,11 +37,12 @@ export const useChatUsers = () => {
         .eq('active', true)
         .neq('user_id', currentUserId);
 
-      // Si es usuario regular, solo mostrar administradores
-      if (currentUserRole === 'usuario') {
-        query = query.in('role', ['ti', 'gerencia']);
+      // Solo los usuarios con rol 'ti' son administradores
+      if (currentUserRole === 'usuario' || currentUserRole === 'gerencia') {
+        // Usuarios regulares y gerencia solo pueden ver al administrador (rol 'ti')
+        query = query.eq('role', 'ti');
       }
-      // Si es admin (ti o gerencia), mostrar todos los usuarios sin filtro de rol
+      // Si es admin (ti), mostrar todos los usuarios sin filtro de rol
       // (solo excluyen usuarios inactivos y a sí mismos)
 
       const { data, error } = await query.order('full_name', { ascending: true });
