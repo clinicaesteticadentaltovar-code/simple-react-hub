@@ -1,0 +1,201 @@
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { 
+  Calendar,
+  MessageCircle,
+  MoreHorizontal,
+  Plus
+} from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Ticket, TicketStatus } from '@/types/ticket';
+import { useMemo } from 'react';
+
+interface TicketKanbanViewProps {
+  tickets: Ticket[];
+  onViewTicket: (ticket: Ticket) => void;
+}
+
+export function TicketKanbanView({ tickets, onViewTicket }: TicketKanbanViewProps) {
+  const columns = useMemo(() => [
+    {
+      id: 'open',
+      title: 'Abierto',
+      status: 'open' as TicketStatus,
+      bgColor: 'bg-red-50 dark:bg-red-950/20',
+      borderColor: 'border-red-200 dark:border-red-800',
+      headerColor: 'text-red-700 dark:text-red-300'
+    },
+    {
+      id: 'in_progress',
+      title: 'En Progreso',
+      status: 'in_progress' as TicketStatus,
+      bgColor: 'bg-blue-50 dark:bg-blue-950/20',
+      borderColor: 'border-blue-200 dark:border-blue-800',
+      headerColor: 'text-blue-700 dark:text-blue-300'
+    },
+    {
+      id: 'resolved',
+      title: 'Resuelto',
+      status: 'resolved' as TicketStatus,
+      bgColor: 'bg-green-50 dark:bg-green-950/20',
+      borderColor: 'border-green-200 dark:border-green-800',
+      headerColor: 'text-green-700 dark:text-green-300'
+    },
+    {
+      id: 'closed',
+      title: 'Cerrado',
+      status: 'closed' as TicketStatus,
+      bgColor: 'bg-gray-50 dark:bg-gray-950/20',
+      borderColor: 'border-gray-200 dark:border-gray-800',
+      headerColor: 'text-gray-700 dark:text-gray-300'
+    }
+  ], []);
+
+  const ticketsByStatus = useMemo(() => {
+    return columns.reduce((acc, column) => {
+      acc[column.status] = tickets.filter(ticket => ticket.status === column.status);
+      return acc;
+    }, {} as Record<TicketStatus, Ticket[]>);
+  }, [tickets, columns]);
+
+  const getPriorityBadge = (priority: string) => {
+    switch (priority) {
+      case 'critical':
+        return <Badge variant="destructive" className="text-xs">Crítico</Badge>;
+      case 'high':
+        return <Badge variant="destructive" className="text-xs bg-orange-500 hover:bg-orange-600">Alto</Badge>;
+      case 'medium':
+        return <Badge variant="default" className="text-xs">Medio</Badge>;
+      case 'low':
+        return <Badge variant="outline" className="text-xs">Bajo</Badge>;
+      default:
+        return <Badge variant="outline" className="text-xs">{priority}</Badge>;
+    }
+  };
+
+  const formatRelativeTime = (date: Date) => {
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+    const diffDays = Math.floor(diffHours / 24);
+    
+    if (diffDays > 0) {
+      return `${diffDays}d`;
+    } else if (diffHours > 0) {
+      return `${diffHours}h`;
+    } else {
+      return '< 1h';
+    }
+  };
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 h-full">
+      {columns.map((column) => {
+        const columnTickets = ticketsByStatus[column.status] || [];
+        
+        return (
+          <div key={column.id} className="flex flex-col h-full">
+            <Card className={`${column.bgColor} ${column.borderColor} border-2`}>
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <CardTitle className={`text-sm font-medium ${column.headerColor}`}>
+                    {column.title}
+                  </CardTitle>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="secondary" className="text-xs">
+                      {columnTickets.length}
+                    </Badge>
+                    <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+                      <Plus className="h-3 w-3" />
+                    </Button>
+                  </div>
+                </div>
+              </CardHeader>
+            </Card>
+            
+            <div className="flex-1 space-y-3 mt-2 min-h-0">
+              <div className="space-y-3 max-h-full overflow-y-auto">
+                {columnTickets.map((ticket) => (
+                  <Card 
+                    key={ticket.id} 
+                    className="cursor-pointer hover:shadow-medium transition-all hover:scale-[1.02]"
+                    onClick={() => onViewTicket(ticket)}
+                  >
+                    <CardContent className="p-4">
+                      <div className="space-y-3">
+                        <div className="flex items-start justify-between">
+                          <div className="flex items-center gap-2">
+                            {getPriorityBadge(ticket.priority)}
+                          </div>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                              <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+                                <MoreHorizontal className="h-3 w-3" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => onViewTicket(ticket)}>
+                                Ver detalles
+                              </DropdownMenuItem>
+                              <DropdownMenuItem>
+                                Editar ticket
+                              </DropdownMenuItem>
+                              <DropdownMenuItem>
+                                Asignar usuario
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+                        
+                        <div>
+                          <h3 className="font-semibold text-sm text-foreground mb-1 line-clamp-2">
+                            {ticket.subject}
+                          </h3>
+                          <p className="text-xs text-muted-foreground line-clamp-2">
+                            {ticket.description}
+                          </p>
+                        </div>
+                        
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <Avatar className="h-6 w-6">
+                              <AvatarFallback className="bg-primary text-primary-foreground text-xs">
+                                {ticket.requester.split(' ').map(n => n[0]).join('')}
+                              </AvatarFallback>
+                            </Avatar>
+                            <span className="text-xs text-muted-foreground truncate max-w-20">
+                              {ticket.requester}
+                            </span>
+                          </div>
+                          
+                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <Calendar className="h-3 w-3" />
+                            {formatRelativeTime(ticket.createdAt)}
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-center gap-1">
+                          <Button variant="outline" size="sm" className="h-7 text-xs gap-1 flex-1">
+                            <MessageCircle className="h-3 w-3" />
+                            Responder
+                          </Button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

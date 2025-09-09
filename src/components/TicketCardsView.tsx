@@ -1,0 +1,162 @@
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { 
+  Calendar,
+  MessageCircle,
+  NotebookPen,
+  MoreHorizontal
+} from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Ticket, TicketStatus } from '@/types/ticket';
+
+interface TicketCardsViewProps {
+  tickets: Ticket[];
+  onViewTicket: (ticket: Ticket) => void;
+}
+
+export function TicketCardsView({ tickets, onViewTicket }: TicketCardsViewProps) {
+  const getStatusBadge = (status: TicketStatus) => {
+    switch (status) {
+      case 'open':
+        return <Badge variant="destructive" className="font-medium">Abierto</Badge>;
+      case 'in_progress':
+        return <Badge variant="default" className="font-medium">En Progreso</Badge>;
+      case 'resolved':
+        return <Badge variant="secondary" className="font-medium">Resuelto</Badge>;
+      case 'closed':
+        return <Badge variant="outline" className="font-medium">Cerrado</Badge>;
+      default:
+        return <Badge variant="outline" className="font-medium">{status}</Badge>;
+    }
+  };
+
+  const getPriorityBadge = (priority: string) => {
+    switch (priority) {
+      case 'critical':
+        return <Badge variant="destructive" className="text-xs">Crítico</Badge>;
+      case 'high':
+        return <Badge variant="destructive" className="text-xs bg-orange-500 hover:bg-orange-600">Alto</Badge>;
+      case 'medium':
+        return <Badge variant="default" className="text-xs">Medio</Badge>;
+      case 'low':
+        return <Badge variant="outline" className="text-xs">Bajo</Badge>;
+      default:
+        return <Badge variant="outline" className="text-xs">{priority}</Badge>;
+    }
+  };
+
+  const isOverdue = (createdAt: Date, status: TicketStatus) => {
+    const now = new Date();
+    const diffHours = (now.getTime() - createdAt.getTime()) / (1000 * 60 * 60);
+    
+    if (status === 'resolved' || status === 'closed') return false;
+    
+    return diffHours > 24;
+  };
+
+  const formatRelativeTime = (date: Date) => {
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+    const diffDays = Math.floor(diffHours / 24);
+    
+    if (diffDays > 0) {
+      return `hace ${diffDays} día${diffDays > 1 ? 's' : ''}`;
+    } else if (diffHours > 0) {
+      return `hace ${diffHours} hora${diffHours > 1 ? 's' : ''}`;
+    } else {
+      return 'hace unos minutos';
+    }
+  };
+
+  return (
+    <div className="grid gap-4">
+      {tickets.map((ticket) => (
+        <Card key={ticket.id} className="hover:shadow-medium transition-shadow">
+          <CardContent className="p-6">
+            <div className="flex items-start gap-4">
+              <Avatar className="h-10 w-10">
+                <AvatarFallback className="bg-primary text-primary-foreground">
+                  {ticket.requester.split(' ').map(n => n[0]).join('')}
+                </AvatarFallback>
+              </Avatar>
+              
+              <div className="flex-1 min-w-0">
+                <div className="flex items-start justify-between mb-2">
+                  <div className="flex items-center gap-2 mb-1">
+                    {isOverdue(ticket.createdAt, ticket.status) && (
+                      <Badge variant="destructive" className="text-xs">Vencido</Badge>
+                    )}
+                    {getPriorityBadge(ticket.priority)}
+                    {getStatusBadge(ticket.status)}
+                  </div>
+                  
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="sm">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => onViewTicket(ticket)}>
+                        Ver detalles
+                      </DropdownMenuItem>
+                      <DropdownMenuItem>
+                        Editar ticket
+                      </DropdownMenuItem>
+                      <DropdownMenuItem>
+                        Asignar usuario
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+                
+                <h3 className="font-semibold text-foreground mb-1 cursor-pointer hover:underline"
+                    onClick={() => onViewTicket(ticket)}>
+                  {ticket.subject} #{ticket.id}
+                </h3>
+                
+                <p className="text-sm text-muted-foreground mb-2">
+                  <span className="font-medium text-foreground">{ticket.requester}</span> ha enviado un nuevo ticket
+                </p>
+                
+                <p className="text-xs text-muted-foreground mb-3 flex items-center gap-1">
+                  <Calendar className="h-3 w-3" />
+                  {formatRelativeTime(ticket.createdAt)} • {ticket.createdAt.toLocaleDateString('es-ES', {
+                    day: '2-digit',
+                    month: '2-digit', 
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  })}
+                </p>
+                
+                <p className="text-sm text-foreground mb-4 line-clamp-2">
+                  {ticket.description}
+                </p>
+                
+                <div className="flex items-center gap-2">
+                  <Button variant="outline" size="sm" className="gap-2">
+                    <MessageCircle className="h-3 w-3" />
+                    Responder
+                  </Button>
+                  <Button variant="outline" size="sm" className="gap-2">
+                    <NotebookPen className="h-3 w-3" />
+                    Añadir nota
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}

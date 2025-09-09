@@ -1,20 +1,14 @@
 import { useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Card, CardContent } from '@/components/ui/card';
 import { 
   Search, 
-  Plus, 
   Filter, 
-  Calendar,
-  MessageCircle,
-  NotebookPen,
-  MoreHorizontal,
   Grid3X3,
   Table,
-  Inbox
+  Inbox,
+  Kanban
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -27,8 +21,12 @@ import { Ticket, TicketStatus } from '@/types/ticket';
 import { CreateTicketModal } from '@/components/CreateTicketModal';
 import { TicketDetailModal } from '@/components/TicketDetailModal';
 import { TicketStats } from '@/components/TicketStats';
+import { TicketCardsView } from '@/components/TicketCardsView';
+import { TicketInboxView } from '@/components/TicketInboxView';
+import { TicketTableView } from '@/components/TicketTableView';
+import { TicketKanbanView } from '@/components/TicketKanbanView';
 
-type ViewMode = 'cards' | 'table' | 'inbox';
+type ViewMode = 'cards' | 'table' | 'inbox' | 'kanban';
 
 export default function Tickets() {
   const [tickets] = useState<Ticket[]>(mockTickets);
@@ -52,152 +50,15 @@ export default function Tickets() {
     });
   }, [tickets, searchTerm, statusFilter]);
 
-  const unresolvedTickets = filteredTickets.filter(ticket => 
+  // For kanban view, show all tickets. For other views, show unresolved tickets
+  const displayTickets = viewMode === 'kanban' ? filteredTickets : filteredTickets.filter(ticket => 
     ticket.status === 'open' || ticket.status === 'in_progress'
   );
-
-  const getStatusBadge = (status: TicketStatus) => {
-    switch (status) {
-      case 'open':
-        return <Badge variant="destructive" className="font-medium">Abierto</Badge>;
-      case 'in_progress':
-        return <Badge variant="default" className="font-medium">En Progreso</Badge>;
-      case 'resolved':
-        return <Badge variant="secondary" className="font-medium">Resuelto</Badge>;
-      case 'closed':
-        return <Badge variant="outline" className="font-medium">Cerrado</Badge>;
-      default:
-        return <Badge variant="outline" className="font-medium">{status}</Badge>;
-    }
-  };
-
-  const getPriorityBadge = (priority: string) => {
-    switch (priority) {
-      case 'critical':
-        return <Badge variant="destructive" className="text-xs">Crítico</Badge>;
-      case 'high':
-        return <Badge variant="destructive" className="text-xs bg-orange-500 hover:bg-orange-600">Alto</Badge>;
-      case 'medium':
-        return <Badge variant="default" className="text-xs">Medio</Badge>;
-      case 'low':
-        return <Badge variant="outline" className="text-xs">Bajo</Badge>;
-      default:
-        return <Badge variant="outline" className="text-xs">{priority}</Badge>;
-    }
-  };
-
-  const isOverdue = (createdAt: Date, status: TicketStatus) => {
-    const now = new Date();
-    const diffHours = (now.getTime() - createdAt.getTime()) / (1000 * 60 * 60);
-    
-    if (status === 'resolved' || status === 'closed') return false;
-    
-    return diffHours > 24; // Consider overdue after 24 hours
-  };
-
-  const formatRelativeTime = (date: Date) => {
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-    const diffDays = Math.floor(diffHours / 24);
-    
-    if (diffDays > 0) {
-      return `hace ${diffDays} día${diffDays > 1 ? 's' : ''}`;
-    } else if (diffHours > 0) {
-      return `hace ${diffHours} hora${diffHours > 1 ? 's' : ''}`;
-    } else {
-      return 'hace unos minutos';
-    }
-  };
 
   const handleViewTicket = (ticket: Ticket) => {
     setSelectedTicket(ticket);
     setShowDetailModal(true);
   };
-
-  const renderTicketCards = () => (
-    <div className="grid gap-4">
-      {unresolvedTickets.map((ticket) => (
-        <Card key={ticket.id} className="hover:shadow-medium transition-shadow">
-          <CardContent className="p-6">
-            <div className="flex items-start gap-4">
-              <Avatar className="h-10 w-10">
-                <AvatarFallback className="bg-primary text-primary-foreground">
-                  {ticket.requester.split(' ').map(n => n[0]).join('')}
-                </AvatarFallback>
-              </Avatar>
-              
-              <div className="flex-1 min-w-0">
-                <div className="flex items-start justify-between mb-2">
-                  <div className="flex items-center gap-2 mb-1">
-                    {isOverdue(ticket.createdAt, ticket.status) && (
-                      <Badge variant="destructive" className="text-xs">Vencido</Badge>
-                    )}
-                    {getPriorityBadge(ticket.priority)}
-                    {getStatusBadge(ticket.status)}
-                  </div>
-                  
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="sm">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => handleViewTicket(ticket)}>
-                        Ver detalles
-                      </DropdownMenuItem>
-                      <DropdownMenuItem>
-                        Editar ticket
-                      </DropdownMenuItem>
-                      <DropdownMenuItem>
-                        Asignar usuario
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-                
-                <h3 className="font-semibold text-foreground mb-1 cursor-pointer hover:underline"
-                    onClick={() => handleViewTicket(ticket)}>
-                  {ticket.subject} #{ticket.id}
-                </h3>
-                
-                <p className="text-sm text-muted-foreground mb-2">
-                  <span className="font-medium text-foreground">{ticket.requester}</span> ha enviado un nuevo ticket
-                </p>
-                
-                <p className="text-xs text-muted-foreground mb-3 flex items-center gap-1">
-                  <Calendar className="h-3 w-3" />
-                  {formatRelativeTime(ticket.createdAt)} • {ticket.createdAt.toLocaleDateString('es-ES', {
-                    day: '2-digit',
-                    month: '2-digit', 
-                    year: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                  })}
-                </p>
-                
-                <p className="text-sm text-foreground mb-4 line-clamp-2">
-                  {ticket.description}
-                </p>
-                
-                <div className="flex items-center gap-2">
-                  <Button variant="outline" size="sm" className="gap-2">
-                    <MessageCircle className="h-3 w-3" />
-                    Responder
-                  </Button>
-                  <Button variant="outline" size="sm" className="gap-2">
-                    <NotebookPen className="h-3 w-3" />
-                    Añadir nota
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      ))}
-    </div>
-  );
 
   return (
     <div className="flex-1 p-6">
@@ -205,10 +66,10 @@ export default function Tickets() {
         <div className="flex items-center justify-between mb-4">
           <div>
             <h1 className="text-3xl font-bold text-foreground mb-2">
-              Todos los tickets sin resolver
+              {viewMode === 'kanban' ? 'Gestión de Tickets' : 'Todos los tickets sin resolver'}
             </h1>
             <p className="text-muted-foreground">
-              Gestiona y responde a todos los tickets pendientes
+              {viewMode === 'kanban' ? 'Vista kanban de todos los tickets organizados por estado' : 'Gestiona y responde a todos los tickets pendientes'}
             </p>
           </div>
           
@@ -300,6 +161,15 @@ export default function Tickets() {
                 <Table className="h-4 w-4" />
                 Vista de tabla
               </Button>
+              <Button
+                variant={viewMode === 'kanban' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => setViewMode('kanban')}
+                className="gap-2"
+              >
+                <Kanban className="h-4 w-4" />
+                Vista Kanban
+              </Button>
             </div>
           </div>
         </CardContent>
@@ -307,37 +177,41 @@ export default function Tickets() {
 
       {/* Tickets Content */}
       <div className="space-y-6">
-        {viewMode === 'cards' && renderTicketCards()}
+        {viewMode === 'cards' && (
+          <TicketCardsView 
+            tickets={displayTickets} 
+            onViewTicket={handleViewTicket} 
+          />
+        )}
         
         {viewMode === 'table' && (
-          <Card>
-            <CardContent className="p-0">
-              {/* Table implementation would go here */}
-              <div className="p-8 text-center text-muted-foreground">
-                Vista de tabla próximamente...
-              </div>
-            </CardContent>
-          </Card>
+          <TicketTableView 
+            tickets={displayTickets} 
+            onViewTicket={handleViewTicket} 
+          />
         )}
         
         {viewMode === 'inbox' && (
-          <Card>
-            <CardContent className="p-0">
-              {/* Inbox implementation would go here */}
-              <div className="p-8 text-center text-muted-foreground">
-                Vista de bandeja de entrada próximamente...
-              </div>
-            </CardContent>
-          </Card>
+          <TicketInboxView 
+            tickets={displayTickets} 
+            onViewTicket={handleViewTicket} 
+          />
         )}
 
-        {unresolvedTickets.length === 0 && (
+        {viewMode === 'kanban' && (
+          <TicketKanbanView 
+            tickets={displayTickets} 
+            onViewTicket={handleViewTicket} 
+          />
+        )}
+
+        {displayTickets.length === 0 && (
           <Card>
             <CardContent className="p-8 text-center">
               <div className="text-muted-foreground">
-                <MessageCircle className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <h3 className="text-lg font-medium mb-2">No hay tickets sin resolver</h3>
-                <p>Todos los tickets han sido procesados exitosamente.</p>
+                <Search className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <h3 className="text-lg font-medium mb-2">No se encontraron tickets</h3>
+                <p>No hay tickets que coincidan con los filtros seleccionados.</p>
               </div>
             </CardContent>
           </Card>
