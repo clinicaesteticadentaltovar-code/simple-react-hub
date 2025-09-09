@@ -44,11 +44,37 @@ export const ChatWindow = ({
   const [lightboxImage, setLightboxImage] = useState<{src: string, alt: string, fileName?: string} | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
 
   // Scroll to bottom when new messages arrive
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  // Handle clipboard paste for images
+  useEffect(() => {
+    const handlePaste = async (e: ClipboardEvent) => {
+      const items = Array.from(e.clipboardData?.items || []);
+      const imageItem = items.find(item => item.type.startsWith('image/'));
+      
+      if (imageItem && selectedUser && conversation) {
+        e.preventDefault();
+        const file = imageItem.getAsFile();
+        if (file) {
+          // Create a more descriptive filename for pasted images
+          const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+          const renamedFile = new File([file], `screenshot-${timestamp}.png`, { type: file.type });
+          await handleFileUpload(renamedFile);
+        }
+      }
+    };
+
+    const container = chatContainerRef.current;
+    if (container) {
+      container.addEventListener('paste', handlePaste);
+      return () => container.removeEventListener('paste', handlePaste);
+    }
+  }, [selectedUser, conversation, onSendFile]);
 
   const handleSendMessage = async () => {
     if (!inputMessage.trim() || !selectedUser || !conversation) return;
@@ -245,7 +271,7 @@ export const ChatWindow = ({
   }
 
   return (
-    <div className="flex flex-col h-full">
+    <div ref={chatContainerRef} className="flex flex-col h-full" tabIndex={0}>
       {/* Chat header */}
       <div className="flex items-center justify-between p-4 border-b bg-background/50">
         <div className="flex items-center space-x-3">
