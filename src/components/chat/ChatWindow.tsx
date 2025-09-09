@@ -182,18 +182,21 @@ export const ChatWindow = ({
                     <img 
                       src={message.file_url} 
                       alt={message.file_name || 'Imagen'} 
-                      className="max-w-[320px] md:max-w-sm w-full rounded-lg shadow-md cursor-pointer hover:opacity-90 transition-opacity object-cover border border-border"
+                      className="max-w-[320px] md:max-w-sm w-full rounded-lg shadow-md object-cover border border-border"
                       style={{ maxHeight: '240px' }}
+                      loading="lazy"
+                    />
+                    <button
+                      className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer"
                       onClick={() => setLightboxImage({
                         src: message.file_url!,
                         alt: message.file_name || 'Imagen',
                         fileName: message.file_name || undefined
                       })}
-                      loading="lazy"
-                    />
-                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100">
+                      aria-label="Ver imagen en tamaño completo"
+                    >
                       <Eye className="h-8 w-8 text-white drop-shadow-lg" />
-                    </div>
+                    </button>
                   </div>
                   {message.file_name && (
                     <div className="flex items-center justify-between">
