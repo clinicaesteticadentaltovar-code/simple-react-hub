@@ -203,14 +203,33 @@ export const ChatWindow = ({
                       <p className="text-xs text-muted-foreground truncate flex-1">
                         {message.file_name}
                       </p>
-                      <Button 
-                        size="sm" 
-                        variant="ghost" 
-                        className="h-6 w-6 p-0 opacity-70 hover:opacity-100"
-                        onClick={() => window.open(message.file_url!, '_blank')}
-                      >
-                        <Download className="h-3 w-3" />
-                      </Button>
+                      <div className="flex items-center gap-1">
+                        <Button 
+                          size="sm" 
+                          variant="ghost" 
+                          className="h-6 w-6 p-0 opacity-70 hover:opacity-100"
+                          onClick={() => window.open(message.file_url!, '_blank')}
+                          title="Ver imagen"
+                        >
+                          <Eye className="h-3 w-3" />
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          variant="ghost" 
+                          className="h-6 w-6 p-0 opacity-70 hover:opacity-100"
+                          onClick={() => {
+                            const link = document.createElement('a');
+                            link.href = message.file_url!;
+                            link.download = message.file_name!;
+                            document.body.appendChild(link);
+                            link.click();
+                            document.body.removeChild(link);
+                          }}
+                          title="Descargar imagen"
+                        >
+                          <Download className="h-3 w-3" />
+                        </Button>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -247,14 +266,35 @@ export const ChatWindow = ({
                       )}
                     </div>
                   </div>
-                  <Button 
-                    size="sm" 
-                    variant="outline"
-                    onClick={() => window.open(message.file_url!, '_blank')}
-                    className="shrink-0"
-                  >
-                    <Download className="h-4 w-4" />
-                  </Button>
+                  <div className="flex items-center gap-1">
+                    {message.file_type?.includes('pdf') && (
+                      <Button 
+                        size="sm" 
+                        variant="outline"
+                        onClick={() => window.open(message.file_url!, '_blank')}
+                        className="shrink-0"
+                        title="Abrir PDF"
+                      >
+                        <Eye className="h-4 w-4" />
+                      </Button>
+                    )}
+                    <Button 
+                      size="sm" 
+                      variant="outline"
+                      onClick={() => {
+                        const link = document.createElement('a');
+                        link.href = message.file_url!;
+                        link.download = message.file_name || 'archivo';
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                      }}
+                      className="shrink-0"
+                      title="Descargar archivo"
+                    >
+                      <Download className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
               )}
             </div>
