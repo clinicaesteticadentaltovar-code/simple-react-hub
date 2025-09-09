@@ -118,10 +118,10 @@ export const ChatWindow = ({
       >
         <div
           className={cn(
-            "flex gap-3 p-3 rounded-lg group",
+            "flex gap-3 p-3 rounded-lg group max-w-[80%]",
             isOwnMessage 
-              ? "flex-row-reverse bg-primary/10 ml-8" 
-              : "bg-muted/50 mr-8"
+              ? "flex-row-reverse bg-primary/10 ml-auto" 
+              : "bg-muted/50 mr-auto"
           )}
         >
           {/* Avatar */}
@@ -132,7 +132,7 @@ export const ChatWindow = ({
           </Avatar>
 
           {/* Message content */}
-          <div className={cn("flex-1", isOwnMessage ? "text-right" : "text-left")}>
+          <div className={cn("min-w-0", isOwnMessage ? "text-right" : "text-left")}>
             <div className="flex items-center gap-2 mb-1">
               <span className="text-sm font-medium">
                 {message.sender.full_name}
