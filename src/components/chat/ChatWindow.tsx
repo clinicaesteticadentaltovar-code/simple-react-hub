@@ -182,31 +182,34 @@ export const ChatWindow = ({
                     <img 
                       src={message.file_url} 
                       alt={message.file_name || 'Imagen'} 
-                      className="max-w-[280px] md:max-w-xs w-full rounded-lg shadow-md cursor-pointer hover:opacity-90 transition-opacity object-cover"
-                      style={{ maxHeight: '200px' }}
+                      className="max-w-[320px] md:max-w-sm w-full rounded-lg shadow-md cursor-pointer hover:opacity-90 transition-opacity object-cover border border-border"
+                      style={{ maxHeight: '240px' }}
                       onClick={() => setLightboxImage({
                         src: message.file_url!,
                         alt: message.file_name || 'Imagen',
                         fileName: message.file_name || undefined
                       })}
+                      loading="lazy"
                     />
                     <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100">
-                      <Eye className="h-6 w-6 text-white" />
+                      <Eye className="h-8 w-8 text-white drop-shadow-lg" />
                     </div>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs text-muted-foreground truncate flex-1">
-                      {message.file_name}
-                    </p>
-                    <Button 
-                      size="sm" 
-                      variant="ghost" 
-                      className="h-6 w-6 p-0 opacity-70 hover:opacity-100"
-                      onClick={() => window.open(message.file_url!, '_blank')}
-                    >
-                      <Download className="h-3 w-3" />
-                    </Button>
-                  </div>
+                  {message.file_name && (
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs text-muted-foreground truncate flex-1">
+                        {message.file_name}
+                      </p>
+                      <Button 
+                        size="sm" 
+                        variant="ghost" 
+                        className="h-6 w-6 p-0 opacity-70 hover:opacity-100"
+                        onClick={() => window.open(message.file_url!, '_blank')}
+                      >
+                        <Download className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  )}
                 </div>
               )}
 
