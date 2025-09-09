@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Ticket } from "@/types/ticket";
 import { mockTickets, getTicketStats } from "@/data/mockData";
@@ -9,11 +10,16 @@ import { TicketDetailModal } from "@/components/TicketDetailModal";
 import { Headphones, TrendingUp } from "lucide-react";
 
 const Index = () => {
+  const navigate = useNavigate();
   const [tickets, setTickets] = useState<Ticket[]>(mockTickets);
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
   const stats = getTicketStats(tickets);
+
+  const handleStatClick = (filter: string) => {
+    navigate(`/tickets?filter=${filter}&view=table`);
+  };
 
   const handleCreateTicket = (newTicketData: Omit<Ticket, 'id' | 'createdAt' | 'updatedAt'>) => {
     const newTicket: Ticket = {
@@ -76,7 +82,7 @@ const Index = () => {
         </Card>
 
         {/* Estadísticas */}
-        <TicketStats stats={stats} />
+        <TicketStats stats={stats} onStatClick={handleStatClick} />
 
         {/* Tabla de Tickets */}
         <div>

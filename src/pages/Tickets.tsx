@@ -1,4 +1,5 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -29,10 +30,11 @@ import { TicketKanbanView } from '@/components/TicketKanbanView';
 type ViewMode = 'cards' | 'table' | 'inbox' | 'kanban';
 
 export default function Tickets() {
+  const [searchParams] = useSearchParams();
   const [tickets] = useState<Ticket[]>(mockTickets);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<TicketStatus | 'all'>('all');
-  const [viewMode, setViewMode] = useState<ViewMode>('cards');
+  const [viewMode, setViewMode] = useState<ViewMode>('table');
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
 
@@ -55,6 +57,20 @@ export default function Tickets() {
     ticket.status === 'open' || ticket.status === 'in_progress'
   );
 
+  // Handle URL parameters for filtering
+  useEffect(() => {
+    const filterParam = searchParams.get('filter');
+    const viewParam = searchParams.get('view');
+    
+    if (filterParam && filterParam !== 'all') {
+      setStatusFilter(filterParam as TicketStatus);
+    }
+    
+    if (viewParam) {
+      setViewMode(viewParam as ViewMode);
+    }
+  }, [searchParams]);
+
   const handleViewTicket = (ticket: Ticket) => {
     setSelectedTicket(ticket);
     setShowDetailModal(true);
@@ -66,10 +82,10 @@ export default function Tickets() {
         <div className="flex items-center justify-between mb-4">
           <div>
             <h1 className="text-3xl font-bold text-foreground mb-2">
-              {viewMode === 'kanban' ? 'Gestión de Tickets' : 'Todos los tickets sin resolver'}
+              Panel de Tickets
             </h1>
             <p className="text-muted-foreground">
-              {viewMode === 'kanban' ? 'Vista kanban de todos los tickets organizados por estado' : 'Gestiona y responde a todos los tickets pendientes'}
+              Gestión y respuesta de tickets
             </p>
           </div>
           
@@ -81,8 +97,6 @@ export default function Tickets() {
           />
         </div>
 
-        {/* Stats */}
-        <TicketStats stats={stats} />
       </div>
 
       {/* Filters and Search */}
