@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useLocation, NavLink } from "react-router-dom";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { 
   Home, 
   Ticket, 
@@ -37,7 +36,6 @@ const menuItems = [
 export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
-  const isMobile = useIsMobile();
   const location = useLocation();
   const currentPath = location.pathname;
 
@@ -50,17 +48,13 @@ export function AppSidebar() {
     }`;
 
   return (
-    <Sidebar 
-      className={collapsed && !isMobile ? "w-14" : "w-64"} 
-      collapsible={isMobile ? "offcanvas" : "icon"}
-      variant={isMobile ? "sidebar" : "sidebar"}
-    >
+    <Sidebar className={collapsed ? "w-14" : "w-64"} collapsible="icon">
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-2">
           <div className="flex items-center justify-center w-8 h-8 bg-gradient-primary rounded-lg">
             <Headphones className="h-5 w-5 text-primary-foreground" />
           </div>
-          {(!collapsed || isMobile) && (
+          {!collapsed && (
             <div>
               <h2 className="font-semibold text-sidebar-foreground">TicketDesk Pro</h2>
               <p className="text-xs text-sidebar-foreground/70">Sistema de Gestión</p>
@@ -81,10 +75,10 @@ export function AppSidebar() {
                       to={item.url} 
                       end={item.url === "/"}
                       className={getNavCls}
-                     >
-                       <item.icon className="h-4 w-4 shrink-0" />
-                       {(!collapsed || isMobile) && <span>{item.title}</span>}
-                     </NavLink>
+                    >
+                      <item.icon className="h-4 w-4 shrink-0" />
+                      {!collapsed && <span>{item.title}</span>}
+                    </NavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
