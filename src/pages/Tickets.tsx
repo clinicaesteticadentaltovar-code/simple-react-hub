@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
+import { isWithinInterval, startOfDay, endOfDay } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -26,6 +27,7 @@ import { TicketCardsView } from '@/components/TicketCardsView';
 import { TicketInboxView } from '@/components/TicketInboxView';
 import { TicketTableView } from '@/components/TicketTableView';
 import { TicketKanbanView } from '@/components/TicketKanbanView';
+import { DateFilter, DateRange, DateFilterType } from '@/components/DateFilter';
 
 type ViewMode = 'cards' | 'table' | 'inbox' | 'kanban';
 
@@ -37,6 +39,8 @@ export default function Tickets() {
   const [viewMode, setViewMode] = useState<ViewMode>('table');
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
+  const [dateFilter, setDateFilter] = useState<DateFilterType>('all');
+  const [dateRange, setDateRange] = useState<DateRange>({ from: undefined, to: undefined });
 
   const stats = useMemo(() => getTicketStats(tickets), [tickets]);
 
@@ -48,9 +52,26 @@ export default function Tickets() {
       
       const matchesStatus = statusFilter === 'all' || ticket.status === statusFilter;
       
-      return matchesSearch && matchesStatus;
+      // Date filter logic
+      let matchesDate = true;
+      if (dateFilter !== 'all' && dateRange.from && dateRange.to) {
+        const ticketDate = new Date(ticket.createdAt);
+        const fromDate = startOfDay(dateRange.from);
+        const toDate = endOfDay(dateRange.to);
+        matchesDate = isWithinInterval(ticketDate, { start: fromDate, end: toDate });
+      } else if (dateFilter !== 'all' && dateRange.from && !dateRange.to) {
+        const ticketDate = new Date(ticket.createdAt);
+        const fromDate = startOfDay(dateRange.from);
+        matchesDate = ticketDate >= fromDate;
+      } else if (dateFilter !== 'all' && !dateRange.from && dateRange.to) {
+        const ticketDate = new Date(ticket.createdAt);
+        const toDate = endOfDay(dateRange.to);
+        matchesDate = ticketDate <= toDate;
+      }
+      
+      return matchesSearch && matchesStatus && matchesDate;
     });
-  }, [tickets, searchTerm, statusFilter]);
+  }, [tickets, searchTerm, statusFilter, dateFilter, dateRange]);
 
   // For kanban view, show all tickets. For other views, show unresolved tickets
   const displayTickets = viewMode === 'kanban' ? filteredTickets : filteredTickets.filter(ticket => 
@@ -126,7 +147,7 @@ export default function Tickets() {
                      statusFilter === 'resolved' ? 'Resuelto' : 'Cerrado'}
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent>
+                <DropdownMenuContent className="bg-background border border-border shadow-lg">
                   <DropdownMenuItem onClick={() => setStatusFilter('all')}>
                     Todos
                   </DropdownMenuItem>
@@ -144,6 +165,14 @@ export default function Tickets() {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
+
+              {/* Date Filter */}
+              <DateFilter
+                value={dateFilter}
+                dateRange={dateRange}
+                onValueChange={setDateFilter}
+                onDateRangeChange={setDateRange}
+              />
             </div>
 
             {/* View Mode Toggles */}
