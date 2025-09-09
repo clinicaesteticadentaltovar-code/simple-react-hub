@@ -170,6 +170,7 @@ export type Database = {
           active: boolean
           area: string
           avatar_url: string | null
+          cargo: string | null
           created_at: string
           email: string
           full_name: string
@@ -185,6 +186,7 @@ export type Database = {
           active?: boolean
           area: string
           avatar_url?: string | null
+          cargo?: string | null
           created_at?: string
           email: string
           full_name: string
@@ -200,6 +202,7 @@ export type Database = {
           active?: boolean
           area?: string
           avatar_url?: string | null
+          cargo?: string | null
           created_at?: string
           email?: string
           full_name?: string

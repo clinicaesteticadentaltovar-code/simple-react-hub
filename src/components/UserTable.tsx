@@ -86,6 +86,7 @@ export function UserTable({ users, onEditUser, onToggleStatus }: UserTableProps)
               <TableHead>Usuario</TableHead>
               <TableHead>Email</TableHead>
               <TableHead>Área</TableHead>
+              <TableHead>Cargo</TableHead>
               <TableHead>Rol</TableHead>
               <TableHead>Estado</TableHead>
               <TableHead>Último Acceso</TableHead>
@@ -115,6 +116,9 @@ export function UserTable({ users, onEditUser, onToggleStatus }: UserTableProps)
                 </TableCell>
                 <TableCell>
                   <div className="text-sm text-foreground">{user.area}</div>
+                </TableCell>
+                <TableCell>
+                  <div className="text-sm text-foreground">{user.cargo || "Sin especificar"}</div>
                 </TableCell>
                 <TableCell>
                   <Badge variant={getRoleBadgeVariant(user.role)} className="gap-1">

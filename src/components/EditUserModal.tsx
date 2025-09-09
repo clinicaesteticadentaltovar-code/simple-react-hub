@@ -49,6 +49,7 @@ export function EditUserModal({ user, open, onClose, onUpdateUser }: EditUserMod
   const [formData, setFormData] = useState({
     full_name: "",
     area: "",
+    cargo: "",
     role: "usuario" as "usuario" | "gerencia" | "ti",
   });
 
@@ -57,6 +58,7 @@ export function EditUserModal({ user, open, onClose, onUpdateUser }: EditUserMod
       setFormData({
         full_name: user.full_name,
         area: user.area,
+        cargo: user.cargo || "",
         role: user.role,
       });
     }
@@ -76,6 +78,7 @@ export function EditUserModal({ user, open, onClose, onUpdateUser }: EditUserMod
       setFormData({
         full_name: "",
         area: "",
+        cargo: "",
         role: "usuario",
       });
     }, 150);
@@ -138,6 +141,16 @@ export function EditUserModal({ user, open, onClose, onUpdateUser }: EditUserMod
                 onChange={(e) => setFormData({ ...formData, area: e.target.value })}
                 placeholder="Ingrese el área de trabajo"
                 required
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="cargo">Cargo</Label>
+              <Input
+                id="cargo"
+                value={formData.cargo}
+                onChange={(e) => setFormData({ ...formData, cargo: e.target.value })}
+                placeholder="Ingrese el cargo"
               />
             </div>
 

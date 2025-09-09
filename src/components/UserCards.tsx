@@ -113,6 +113,11 @@ export function UserCards({ users, onEditUser, onToggleStatus }: UserCardsProps)
               </div>
               
               <div className="flex items-center justify-between">
+                <span className="text-xs text-muted-foreground">Cargo:</span>
+                <span className="text-xs font-medium text-foreground">{user.cargo || "Sin especificar"}</span>
+              </div>
+              
+              <div className="flex items-center justify-between">
                 <span className="text-xs text-muted-foreground">Rol:</span>
                 <Badge variant={getRoleBadgeVariant(user.role)} className="text-xs gap-1">
                   {getRoleIcon(user.role)}
