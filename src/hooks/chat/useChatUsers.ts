@@ -16,12 +16,37 @@ export const useChatUsers = () => {
     try {
       console.log('Loading users for chat, excluding current user:', currentUserId);
       
-      const { data, error } = await supabase
+      // Primero obtenemos el rol del usuario actual
+      const { data: currentUserData, error: currentUserError } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('user_id', currentUserId)
+        .single();
+
+      if (currentUserError) {
+        console.error('Error getting current user role:', currentUserError);
+        throw currentUserError;
+      }
+
+      const currentUserRole = currentUserData?.role;
+      console.log('Current user role:', currentUserRole);
+
+      let query = supabase
         .from('profiles')
         .select('*')
         .eq('active', true)
-        .neq('user_id', currentUserId)
-        .order('full_name', { ascending: true });
+        .neq('user_id', currentUserId);
+
+      // Si es usuario regular, solo mostrar administradores
+      if (currentUserRole === 'usuario') {
+        query = query.in('role', ['ti', 'gerencia']);
+      }
+      // Si es admin, mostrar solo usuarios regulares (no directorio)
+      else if (currentUserRole === 'ti' || currentUserRole === 'gerencia') {
+        query = query.eq('role', 'usuario');
+      }
+
+      const { data, error } = await query.order('full_name', { ascending: true });
 
       if (error) {
         console.error('Supabase error loading users:', error);
