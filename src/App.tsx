@@ -9,6 +9,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Users from "./pages/Users";
+import Tickets from "./pages/Tickets";
 import Support from "./pages/Support";
 import ChatSupport from "./pages/ChatSupport";
 import NotFound from "./pages/NotFound";
@@ -56,6 +57,14 @@ const App = () => (
                 element={
                   <ProtectedRoute>
                     <Users />
+                  </ProtectedRoute>
+                } 
+              />
+              <Route 
+                path="/tickets" 
+                element={
+                  <ProtectedRoute>
+                    <Tickets />
                   </ProtectedRoute>
                 } 
               />
