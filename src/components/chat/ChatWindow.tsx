@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { MessageContextMenu } from "./MessageContextMenu";
 import { ChatUser, ChatMessage, ChatConversation } from "@/hooks/chat/types";
 import { 
@@ -12,7 +13,8 @@ import {
   Image as ImageIcon, 
   FileText, 
   Download,
-  MessageSquare 
+  MessageSquare,
+  Eye
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -39,6 +41,7 @@ export const ChatWindow = ({
 }: ChatWindowProps) => {
   const [inputMessage, setInputMessage] = useState("");
   const [isDragging, setIsDragging] = useState(false);
+  const [lightboxImage, setLightboxImage] = useState<{src: string, alt: string, fileName?: string} | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -149,33 +152,74 @@ export const ChatWindow = ({
 
               {message.message_type === 'image' && message.file_url && (
                 <div className="space-y-2">
-                  <img 
-                    src={message.file_url} 
-                    alt={message.file_name || 'Imagen'} 
-                    className="max-w-xs rounded-lg shadow-md cursor-pointer hover:opacity-80 transition-opacity"
-                    onClick={() => window.open(message.file_url!, '_blank')}
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {message.file_name}
-                  </p>
+                  <div className="relative group">
+                    <img 
+                      src={message.file_url} 
+                      alt={message.file_name || 'Imagen'} 
+                      className="max-w-[280px] md:max-w-xs w-full rounded-lg shadow-md cursor-pointer hover:opacity-90 transition-opacity object-cover"
+                      style={{ maxHeight: '200px' }}
+                      onClick={() => setLightboxImage({
+                        src: message.file_url!,
+                        alt: message.file_name || 'Imagen',
+                        fileName: message.file_name || undefined
+                      })}
+                    />
+                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100">
+                      <Eye className="h-6 w-6 text-white" />
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs text-muted-foreground truncate flex-1">
+                      {message.file_name}
+                    </p>
+                    <Button 
+                      size="sm" 
+                      variant="ghost" 
+                      className="h-6 w-6 p-0 opacity-70 hover:opacity-100"
+                      onClick={() => window.open(message.file_url!, '_blank')}
+                    >
+                      <Download className="h-3 w-3" />
+                    </Button>
+                  </div>
                 </div>
               )}
 
               {message.message_type === 'file' && message.file_url && (
-                <div className="flex items-center gap-3 p-3 bg-background/50 rounded-lg border">
-                  <FileText className="h-8 w-8 text-muted-foreground" />
+                <div className="flex items-center gap-3 p-3 bg-background/50 rounded-lg border hover:bg-background/80 transition-colors">
+                  <div className="flex-shrink-0">
+                    {message.file_type?.startsWith('image/') ? (
+                      <ImageIcon className="h-8 w-8 text-blue-500" />
+                    ) : message.file_type?.includes('pdf') ? (
+                      <FileText className="h-8 w-8 text-red-500" />
+                    ) : message.file_type?.includes('video/') ? (
+                      <FileText className="h-8 w-8 text-purple-500" />
+                    ) : (
+                      <FileText className="h-8 w-8 text-muted-foreground" />
+                    )}
+                  </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">
                       {message.file_name}
                     </p>
-                    <p className="text-xs text-muted-foreground">
-                      {message.file_size ? `${(message.file_size / 1024 / 1024).toFixed(2)} MB` : 'Archivo'}
-                    </p>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <span>
+                        {message.file_size ? `${(message.file_size / 1024 / 1024).toFixed(2)} MB` : 'Archivo'}
+                      </span>
+                      {message.file_type && (
+                        <>
+                          <span>•</span>
+                          <span className="uppercase">
+                            {message.file_type.split('/')[1] || 'FILE'}
+                          </span>
+                        </>
+                      )}
+                    </div>
                   </div>
                   <Button 
                     size="sm" 
                     variant="outline"
                     onClick={() => window.open(message.file_url!, '_blank')}
+                    className="shrink-0"
                   >
                     <Download className="h-4 w-4" />
                   </Button>
@@ -315,6 +359,15 @@ export const ChatWindow = ({
           className="hidden"
         />
       </div>
+
+      {/* Image Lightbox */}
+      <ImageLightbox
+        src={lightboxImage?.src || ''}
+        alt={lightboxImage?.alt || ''}
+        fileName={lightboxImage?.fileName}
+        isOpen={!!lightboxImage}
+        onClose={() => setLightboxImage(null)}
+      />
     </div>
   );
 };
