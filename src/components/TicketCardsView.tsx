@@ -121,7 +121,7 @@ export function TicketCardsView({ tickets, onViewTicket }: TicketCardsViewProps)
                 
                 <h3 className="font-semibold text-foreground mb-1 cursor-pointer hover:underline"
                     onClick={() => onViewTicket(ticket)}>
-                  {ticket.subject} #{ticket.id}
+                  {ticket.subject} #{ticket.code}
                 </h3>
                 
                 <p className="text-sm text-muted-foreground mb-2">

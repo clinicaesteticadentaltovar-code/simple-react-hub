@@ -237,7 +237,7 @@ export function TicketInboxView({ tickets, onViewTicket }: TicketInboxViewProps)
                       {previewTicket.subject}
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                      Ticket #{previewTicket.id}
+                      Ticket {previewTicket.code}
                     </p>
                   </div>
                   

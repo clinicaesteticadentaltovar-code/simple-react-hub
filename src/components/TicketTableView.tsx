@@ -115,7 +115,7 @@ export function TicketTableView({ tickets, onViewTicket }: TicketTableViewProps)
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>ID</TableHead>
+              <TableHead>Código</TableHead>
               <SortableHeader field="subject">Asunto</SortableHeader>
               <SortableHeader field="requester">Solicitante</SortableHeader>
               <SortableHeader field="status">Estado</SortableHeader>
@@ -132,7 +132,7 @@ export function TicketTableView({ tickets, onViewTicket }: TicketTableViewProps)
                 onClick={() => onViewTicket(ticket)}
               >
                 <TableCell className="font-mono text-xs">
-                  #{ticket.id}
+                  {ticket.code}
                 </TableCell>
                 <TableCell>
                   <div>
