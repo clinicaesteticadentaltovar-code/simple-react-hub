@@ -220,14 +220,19 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
           <div className="bg-muted/50 rounded-lg p-3">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-sm font-medium text-muted-foreground">Código: </span>
+                <span className="text-sm font-medium text-muted-foreground">Código del Ticket: </span>
                 <span className="text-lg font-mono font-semibold text-foreground">
                   {formData.requesterSede && formData.requesterArea ? 
-                    `${formData.requesterSede.substring(0,3).toUpperCase()}-${formData.requesterArea.substring(0,3).toUpperCase()}-XXX` : 
-                    'TLA-CON-XXX'}
+                    `TL${formData.requesterSede === 'Lima' ? 'L' : 'A'}-${formData.requesterArea.substring(0,3).toUpperCase()}-XXXX` : 
+                    'TLA-CON-XXXX'}
                 </span>
               </div>
-              <span className="text-xs text-muted-foreground">Se genera automáticamente</span>
+              <span className="text-xs text-muted-foreground">Se asigna automáticamente al crear</span>
+            </div>
+            <div className="mt-2 text-xs text-muted-foreground">
+              <span className="font-medium">Formato:</span> TL[A/L] = Ticket Livigui + Sede (A=Arequipa, L=Lima) | 
+              Área: {formData.requesterArea ? formData.requesterArea.substring(0,3).toUpperCase() : 'COD'} | 
+              Correlativo: 4 dígitos
             </div>
           </div>
 
