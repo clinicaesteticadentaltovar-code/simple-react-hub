@@ -28,7 +28,7 @@ export const useTicketResponses = (ticketId?: string) => {
         .from('ticket_responses')
         .select(`
           *,
-          profiles:user_id (
+          user:user_id (
             full_name,
             email,
             role
@@ -41,7 +41,7 @@ export const useTicketResponses = (ticketId?: string) => {
 
       const transformedResponses = responsesData?.map((response: any) => ({
         ...response,
-        user: response.profiles
+        user: response.user
       })) || [];
 
       setResponses(transformedResponses);
