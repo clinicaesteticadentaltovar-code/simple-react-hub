@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { MessageContextMenu } from "./MessageContextMenu";
 import { ChatUser, ChatMessage, ChatConversation } from "@/hooks/chat/types";
+import { useSettings } from "@/hooks/useSettings";
 import { 
   Send, 
   Paperclip, 
@@ -45,6 +46,11 @@ export const ChatWindow = ({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
+  const { getSettingValue } = useSettings();
+
+  // Get chat settings
+  const allowFileAttachments = getSettingValue('chat_allow_file_attachments', true);
+  const allowImagePaste = getSettingValue('chat_allow_image_paste', true);
 
   // Scroll to bottom when new messages arrive
   useEffect(() => {
@@ -57,7 +63,7 @@ export const ChatWindow = ({
       const items = Array.from(e.clipboardData?.items || []);
       const imageItem = items.find(item => item.type.startsWith('image/'));
       
-      if (imageItem && selectedUser && conversation) {
+      if (imageItem && selectedUser && conversation && allowImagePaste) {
         e.preventDefault();
         const file = imageItem.getAsFile();
         if (file) {
@@ -74,7 +80,7 @@ export const ChatWindow = ({
       container.addEventListener('paste', handlePaste);
       return () => container.removeEventListener('paste', handlePaste);
     }
-  }, [selectedUser, conversation, onSendFile]);
+  }, [selectedUser, conversation, onSendFile, allowImagePaste]);
 
   const handleSendMessage = async () => {
     if (!inputMessage.trim() || !selectedUser || !conversation) return;
@@ -111,7 +117,7 @@ export const ChatWindow = ({
     e.preventDefault();
     e.stopPropagation();
     if (e.type === "dragenter" || e.type === "dragover") {
-      setIsDragging(true);
+      setIsDragging(allowFileAttachments || allowImagePaste);
     } else if (e.type === "dragleave") {
       setIsDragging(false);
     }
@@ -124,7 +130,13 @@ export const ChatWindow = ({
 
     const files = Array.from(e.dataTransfer.files);
     if (files.length > 0) {
-      handleFileUpload(files[0]);
+      const file = files[0];
+      const isImage = file.type.startsWith('image/');
+      
+      // Only allow if file attachments are enabled or if it's an image and image paste is enabled
+      if (allowFileAttachments || (isImage && allowImagePaste)) {
+        handleFileUpload(file);
+      }
     }
   };
 
@@ -395,16 +407,18 @@ export const ChatWindow = ({
                 className="flex-1"
               />
               
-              {/* File upload button */}
-              <Button 
-                type="button" 
-                size="icon" 
-                variant="outline"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isLoading}
-              >
-                <Paperclip className="h-4 w-4" />
-              </Button>
+              {/* File upload button - only show if file attachments are allowed */}
+              {allowFileAttachments && (
+                <Button 
+                  type="button" 
+                  size="icon" 
+                  variant="outline"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isLoading}
+                >
+                  <Paperclip className="h-4 w-4" />
+                </Button>
+              )}
               
               {/* Send button */}
               <Button 

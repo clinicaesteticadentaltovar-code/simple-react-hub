@@ -9,15 +9,21 @@ import { Send, Bot, User, Users, Circle, Paperclip, File, Download } from "lucid
 import { toast } from "sonner";
 import { useSupport, SupportMessage } from "@/hooks/useSupport";
 import { useAuth } from "@/hooks/useAuth";
+import { useSettings } from "@/hooks/useSettings";
 
 export default function Support() {
   const { user } = useAuth();
   const { messages, participants, allUsers, conversation, isLoading, userRole, selectedUser, sendMessage, sendFile, updatePresence, selectUser } = useSupport();
+  const { getSettingValue } = useSettings();
   const [newMessage, setNewMessage] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Get chat settings
+  const allowFileAttachments = getSettingValue('chat_allow_file_attachments', true);
+  const allowImagePaste = getSettingValue('chat_allow_image_paste', true);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -335,14 +341,17 @@ export default function Support() {
                   className="hidden"
                   accept="image/*,.pdf,.doc,.docx,.txt"
                 />
-                <Button
-                  size="icon"
-                  variant="outline"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={isLoading || (userRole === 'ti' && !selectedUser) || (!conversation && userRole !== 'ti')}
-                >
-                  <Paperclip className="h-4 w-4" />
-                </Button>
+                {/* File upload button - only show if file attachments are allowed */}
+                {allowFileAttachments && (
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isLoading || (userRole === 'ti' && !selectedUser) || (!conversation && userRole !== 'ti')}
+                  >
+                    <Paperclip className="h-4 w-4" />
+                  </Button>
+                )}
                 <Button 
                   onClick={handleSendMessage} 
                   disabled={!newMessage.trim() || isLoading || (userRole === 'ti' && !selectedUser) || (!conversation && userRole !== 'ti')}
