@@ -100,7 +100,7 @@ export const TicketGanttChart = ({ activities }: TicketGanttChartProps) => {
               </Badge>
             </div>
             <div className="space-y-2">
-              <Progress value={totalProgress} className="h-3" />
+              <Progress value={totalProgress} className="h-2" />
               <div className="flex justify-between text-xs text-muted-foreground">
                 <span>Total de actividades: {activities.length}</span>
                 <span>Completadas: {activities.filter(a => a.completed).length}</span>
@@ -126,7 +126,7 @@ export const TicketGanttChart = ({ activities }: TicketGanttChartProps) => {
               </Badge>
             </div>
             <div className="space-y-2">
-              <Progress value={0} className="h-3" />
+              <Progress value={0} className="h-2" />
               <div className="flex justify-between text-xs text-muted-foreground">
                 <span>No hay actividades asignadas aún</span>
               </div>
@@ -155,7 +155,7 @@ export const TicketGanttChart = ({ activities }: TicketGanttChartProps) => {
                     </div>
                   </div>
                   
-                  <div className="relative h-6 bg-muted rounded-md overflow-hidden">
+                  <div className="relative h-4 bg-muted rounded-md overflow-hidden">
                     {/* Timeline bar */}
                     <div 
                       className="absolute top-0 h-full bg-primary/20 rounded-md"
@@ -167,7 +167,7 @@ export const TicketGanttChart = ({ activities }: TicketGanttChartProps) => {
                     
                     {/* Activity marker */}
                     <div 
-                      className="absolute top-1 h-4 w-1 bg-primary rounded-sm"
+                      className="absolute top-0.5 h-3 w-1 bg-primary rounded-sm"
                       style={{ left: `${activity.position}%` }}
                     />
                     
@@ -182,7 +182,7 @@ export const TicketGanttChart = ({ activities }: TicketGanttChartProps) => {
                     
                     {/* Due date label */}
                     <div 
-                      className="absolute -bottom-5 text-xs text-muted-foreground transform -translate-x-1/2"
+                      className="absolute -bottom-4 text-xs text-muted-foreground transform -translate-x-1/2"
                       style={{ left: `${activity.position}%` }}
                     >
                       {format(activity.activityDate, "dd/MM")}

@@ -315,36 +315,6 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
             <TicketGanttChart activities={activities || []} />
           </div>
 
-          {/* Progreso General de Actividades */}
-          {ticket.activitiesProgressAvg !== undefined && (
-            <div>
-              <h4 className="font-medium mb-3 flex items-center gap-2">
-                <CheckSquare className="h-4 w-4" />
-                Progreso General de Actividades
-              </h4>
-              <div className="bg-muted/30 rounded-lg p-4">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-medium">Avance Total</span>
-                  <Badge variant={
-                    ticket.activitiesProgressAvg === 0 ? "secondary" :
-                    ticket.activitiesProgressAvg >= 1 && ticket.activitiesProgressAvg < 50 ? "outline" :
-                    ticket.activitiesProgressAvg >= 50 && ticket.activitiesProgressAvg < 85 ? "default" :
-                    "default"
-                  }>
-                    {ticket.activitiesProgressAvg === 0 ? "Pendiente" :
-                     ticket.activitiesProgressAvg >= 1 && ticket.activitiesProgressAvg < 50 ? "En Progreso" :
-                     ticket.activitiesProgressAvg >= 50 && ticket.activitiesProgressAvg < 85 ? "Por Terminar" :
-                     "Terminado"}
-                  </Badge>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Progress value={ticket.activitiesProgressAvg} className="h-3 flex-1" />
-                  <span className="text-lg font-semibold min-w-[50px]">{ticket.activitiesProgressAvg}%</span>
-                </div>
-              </div>
-            </div>
-          )}
-
           <Separator />
 
           {/* Hilo de Respuestas */}
