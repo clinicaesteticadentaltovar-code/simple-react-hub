@@ -320,7 +320,7 @@ export function TicketInboxView({ tickets, onViewTicket }: TicketInboxViewProps)
               </div>
 
               {/* Content */}
-              <div className="flex-1 overflow-y-auto">
+              <div className="flex-1 overflow-y-auto max-h-[calc(100vh-400px)]">
                 <div className="p-6 space-y-6">
                   {/* Description */}
                   <div>
