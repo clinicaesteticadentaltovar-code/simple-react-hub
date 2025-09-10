@@ -74,6 +74,15 @@ const Auth = () => {
           </div>
           <h1 className="text-3xl font-bold text-foreground">TicketDesk Pro</h1>
           <p className="text-muted-foreground">Sistema de Gestión de Tickets</p>
+          
+          {/* Livi.gui Logo */}
+          <div className="flex items-center justify-center mt-6 mb-4">
+            <img 
+              src="/lovable-uploads/0ad48902-f38c-4c48-8a2b-8ab374774068.png" 
+              alt="Livi.gui - Soluciones rápidas y duraderas" 
+              className="h-16 w-auto object-contain"
+            />
+          </div>
         </div>
 
         <Card className="shadow-large">
