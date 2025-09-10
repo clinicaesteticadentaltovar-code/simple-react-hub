@@ -210,21 +210,24 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
           Nuevo Ticket
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[900px] max-h-[80vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[900px] max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>Crear Nuevo Ticket</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="flex-1 overflow-y-auto">
+          <form onSubmit={handleSubmit} className="space-y-4">
           {/* Código del Ticket */}
-          <div className="bg-muted/50 rounded-lg p-4">
-            <div className="text-sm font-medium text-muted-foreground mb-2">Código del Ticket</div>
-            <div className="text-lg font-mono font-semibold text-foreground">
-              {formData.requesterSede && formData.requesterArea ? 
-                `${formData.requesterSede.substring(0,3).toUpperCase()}-${formData.requesterArea.substring(0,3).toUpperCase()}-XXX` : 
-                'TLA-CON-XXX'}
-            </div>
-            <div className="text-xs text-muted-foreground mt-1">
-              Se generará automáticamente al crear el ticket
+          <div className="bg-muted/50 rounded-lg p-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="text-sm font-medium text-muted-foreground">Código: </span>
+                <span className="text-lg font-mono font-semibold text-foreground">
+                  {formData.requesterSede && formData.requesterArea ? 
+                    `${formData.requesterSede.substring(0,3).toUpperCase()}-${formData.requesterArea.substring(0,3).toUpperCase()}-XXX` : 
+                    'TLA-CON-XXX'}
+                </span>
+              </div>
+              <span className="text-xs text-muted-foreground">Se genera automáticamente</span>
             </div>
           </div>
 
@@ -315,27 +318,28 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
             </div>
 
             {!showRequesterDetails ? (
-              <div className="bg-muted/50 rounded-lg p-4 space-y-2">
-                <div className="flex items-center gap-2 text-sm">
-                  <User className="h-4 w-4 text-muted-foreground" />
-                  <span className="font-medium">{formData.requester || "No especificado"}</span>
+              <div className="bg-muted/50 rounded-lg p-3">
+                <div className="flex items-center gap-4 text-sm flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <User className="h-4 w-4 text-muted-foreground" />
+                    <span className="font-medium">{formData.requester || "No especificado"}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <Mail className="h-4 w-4" />
+                    <span>{formData.requesterEmail || "No especificado"}</span>
+                  </div>
+                  {formData.requesterArea && (
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <Building className="h-4 w-4" />
+                      <span>{formData.requesterArea}{formData.requesterCargo && ` - ${formData.requesterCargo}`}</span>
+                    </div>
+                  )}
                   {formData.requesterSede && (
                     <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded">
                       {formData.requesterSede}
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Mail className="h-4 w-4" />
-                  <span>{formData.requesterEmail || "No especificado"}</span>
-                </div>
-                {formData.requesterArea && (
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Building className="h-4 w-4" />
-                    <span>{formData.requesterArea}</span>
-                    {formData.requesterCargo && <span> - {formData.requesterCargo}</span>}
-                  </div>
-                )}
               </div>
             ) : (
               <>
@@ -435,15 +439,21 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
             </div>
           </div>
 
-          <div className="flex justify-end space-x-2 pt-4">
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              Cancelar
-            </Button>
-            <Button type="submit" className="bg-gradient-primary hover:bg-primary-hover">
-              Crear Ticket
-            </Button>
-          </div>
-        </form>
+          </form>
+        </div>
+        
+        <div className="border-t pt-4 mt-4 flex justify-end space-x-2 bg-background">
+          <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+            Cancelar
+          </Button>
+          <Button 
+            type="submit" 
+            className="bg-gradient-primary hover:bg-primary-hover"
+            onClick={handleSubmit}
+          >
+            Crear Ticket
+          </Button>
+        </div>
       </DialogContent>
     </Dialog>
   );

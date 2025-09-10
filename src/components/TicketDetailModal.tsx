@@ -87,7 +87,7 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[900px] max-h-[80vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[900px] max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <span className="text-primary font-mono">{ticket.code}</span>
@@ -97,7 +97,8 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
           </DialogTitle>
         </DialogHeader>
         
-        <div className="space-y-6">
+        <div className="flex-1 overflow-y-auto">
+          <div className="space-y-6">
           {/* Asunto */}
           <div>
             <h3 className="text-xl font-semibold text-foreground mb-2">{ticket.subject}</h3>
@@ -128,28 +129,28 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
               </Button>
             </div>
 
-            <div className="bg-muted/50 rounded-lg p-4">
+            <div className="bg-muted/50 rounded-lg p-3">
               {!showRequesterDetails ? (
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm">
+                <div className="flex items-center gap-4 text-sm flex-wrap">
+                  <div className="flex items-center gap-2">
                     <User className="h-4 w-4 text-muted-foreground" />
                     <span className="font-medium">{ticket.requester}</span>
-                    {ticket.requesterSede && (
-                      <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded">
-                        {ticket.requesterSede}
-                      </span>
-                    )}
                   </div>
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <div className="flex items-center gap-2 text-muted-foreground">
                     <Mail className="h-4 w-4" />
                     <span>{ticket.requesterEmail}</span>
                   </div>
-                  <div className="flex items-center gap-2 text-sm">
+                  <div className="flex items-center gap-2">
                     <Tag className="h-4 w-4 text-muted-foreground" />
                     <Badge variant="outline" className="text-xs">
                       {ticket.category}
                     </Badge>
                   </div>
+                  {ticket.requesterSede && (
+                    <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded">
+                      {ticket.requesterSede}
+                    </span>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -271,18 +272,20 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
             </div>
           )}
 
-          {/* Acciones */}
-          <div className="flex justify-end space-x-2 pt-4">
-            <Button variant="outline" onClick={onClose}>
-              Cerrar
-            </Button>
-            <Button 
-              onClick={handleUpdateTicket}
-              className="bg-gradient-primary hover:bg-primary-hover"
-            >
-              Guardar Cambios
-            </Button>
           </div>
+        </div>
+
+        {/* Acciones */}
+        <div className="border-t pt-4 mt-4 flex justify-end space-x-2 bg-background">
+          <Button variant="outline" onClick={onClose}>
+            Cerrar
+          </Button>
+          <Button 
+            onClick={handleUpdateTicket}
+            className="bg-gradient-primary hover:bg-primary-hover"
+          >
+            Guardar Cambios
+          </Button>
         </div>
       </DialogContent>
     </Dialog>
