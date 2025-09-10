@@ -17,7 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Ticket, TicketPriority, TicketStatus } from "@/types/ticket";
+import { Ticket, TicketPriority, TicketStatus, TicketCategory } from "@/types/ticket";
 import { Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { generateTicketCode } from "@/utils/ticketUtils";
@@ -39,6 +39,7 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
     requesterCargo: "",
     requesterSede: "Arequipa",
     priority: "medium" as TicketPriority,
+    category: "Incidencia" as TicketCategory,
     assignee: "",
     tags: ""
   });
@@ -103,6 +104,7 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
       description: formData.description,
       status: "open" as TicketStatus,
       priority: formData.priority,
+      category: formData.category,
       requester: formData.requester,
       requesterEmail: formData.requesterEmail,
       requesterArea: formData.requesterArea,
@@ -121,6 +123,7 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
       subject: "",
       description: "",
       priority: "medium",
+      category: "Incidencia",
       assignee: "",
       tags: ""
     }));
@@ -181,6 +184,30 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
                   <SelectItem value="medium">Media</SelectItem>
                   <SelectItem value="high">Alta</SelectItem>
                   <SelectItem value="critical">Crítica</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="category">Categoría</Label>
+              <Select 
+                value={formData.category} 
+                onValueChange={(value: TicketCategory) => setFormData({ ...formData, category: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Incidencia">Incidencia</SelectItem>
+                  <SelectItem value="Soporte de Hardware">Soporte de Hardware</SelectItem>
+                  <SelectItem value="Soporte de Software">Soporte de Software</SelectItem>
+                  <SelectItem value="Soporte Remoto">Soporte Remoto</SelectItem>
+                  <SelectItem value="Mantenimiento Correctivo">Mantenimiento Correctivo</SelectItem>
+                  <SelectItem value="Suministros">Suministros</SelectItem>
+                  <SelectItem value="Circuito de Cámaras">Circuito de Cámaras</SelectItem>
+                  <SelectItem value="Análisis de Datos">Análisis de Datos</SelectItem>
+                  <SelectItem value="Desarrollo">Desarrollo</SelectItem>
+                  <SelectItem value="ERP">ERP</SelectItem>
+                  <SelectItem value="Otros">Otros</SelectItem>
                 </SelectContent>
               </Select>
             </div>
