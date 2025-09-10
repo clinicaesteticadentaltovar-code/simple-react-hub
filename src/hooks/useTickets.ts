@@ -53,7 +53,8 @@ export const useTickets = () => {
         tags: ticket.tags || [],
         createdAt: new Date(ticket.created_at),
         updatedAt: new Date(ticket.updated_at),
-        attachments: ticket.attachments || []
+        attachments: ticket.attachments || [],
+        activitiesProgressAvg: ticket.activities_progress_avg || 0
       })) || [];
 
       setTickets(formattedTickets);

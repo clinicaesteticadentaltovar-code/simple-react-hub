@@ -592,6 +592,7 @@ export type Database = {
       }
       tickets: {
         Row: {
+          activities_progress_avg: number | null
           assignee: string | null
           category: string
           code: string
@@ -611,6 +612,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          activities_progress_avg?: number | null
           assignee?: string | null
           category?: string
           code: string
@@ -630,6 +632,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          activities_progress_avg?: number | null
           assignee?: string | null
           category?: string
           code?: string

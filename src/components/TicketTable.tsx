@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
 import {
   Table,
   TableBody,
@@ -20,6 +21,13 @@ interface TicketTableProps {
   tickets: Ticket[];
   onViewTicket: (ticket: Ticket) => void;
 }
+
+const getActivityStatus = (progress: number) => {
+  if (progress === 0) return { status: "Pendiente", variant: "secondary" as const };
+  if (progress >= 1 && progress < 50) return { status: "En Progreso", variant: "outline" as const };
+  if (progress >= 50 && progress < 85) return { status: "Por Terminar", variant: "default" as const };
+  return { status: "Terminado", variant: "default" as const };
+};
 
 const statusColors: Record<TicketStatus, string> = {
   open: "bg-primary text-primary-foreground",
@@ -110,6 +118,7 @@ export const TicketTable = ({ tickets, onViewTicket }: TicketTableProps) => {
               <TableHead>Solicitante</TableHead>
               <TableHead>Estado</TableHead>
               <TableHead>Prioridad</TableHead>
+              <TableHead>Progreso</TableHead>
               <TableHead>Asignado a</TableHead>
               <TableHead>Creado</TableHead>
               <TableHead>Acciones</TableHead>
@@ -137,6 +146,17 @@ export const TicketTable = ({ tickets, onViewTicket }: TicketTableProps) => {
                   <Badge variant="outline" className={priorityColors[ticket.priority]}>
                     {priorityLabels[ticket.priority]}
                   </Badge>
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-2 min-w-[120px]">
+                    <Progress value={ticket.activitiesProgressAvg || 0} className="h-2 flex-1" />
+                    <span className="text-xs font-medium min-w-[35px]">{ticket.activitiesProgressAvg || 0}%</span>
+                  </div>
+                  <div className="mt-1">
+                    <Badge variant={getActivityStatus(ticket.activitiesProgressAvg || 0).variant} className="text-xs">
+                      {getActivityStatus(ticket.activitiesProgressAvg || 0).status}
+                    </Badge>
+                  </div>
                 </TableCell>
                 <TableCell>
                   {ticket.assignee ? (

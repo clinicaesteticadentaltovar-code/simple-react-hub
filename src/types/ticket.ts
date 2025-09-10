@@ -42,6 +42,7 @@ export interface Ticket {
   updatedAt: Date;
   tags: string[];
   attachments?: TicketAttachment[];
+  activitiesProgressAvg?: number;
 }
 
 export interface TicketStats {

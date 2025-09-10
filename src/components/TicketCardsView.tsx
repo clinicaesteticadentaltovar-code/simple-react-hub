@@ -2,6 +2,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
 import { 
   Calendar,
   MessageCircle,
@@ -23,6 +24,13 @@ interface TicketCardsViewProps {
 }
 
 export function TicketCardsView({ tickets, onViewTicket }: TicketCardsViewProps) {
+  const getActivityStatus = (progress: number) => {
+    if (progress === 0) return { status: "Pendiente", variant: "secondary" as const };
+    if (progress >= 1 && progress < 50) return { status: "En Progreso", variant: "outline" as const };
+    if (progress >= 50 && progress < 85) return { status: "Por Terminar", variant: "default" as const };
+    return { status: "Terminado", variant: "default" as const };
+  };
+
   const getStatusBadge = (status: TicketStatus) => {
     switch (status) {
       case 'open':
@@ -142,6 +150,20 @@ export function TicketCardsView({ tickets, onViewTicket }: TicketCardsViewProps)
                 <p className="text-sm text-foreground mb-4 line-clamp-2">
                   {stripHtmlAndImages(ticket.description)}
                 </p>
+                
+                {/* Activities Progress */}
+                <div className="mb-4 p-3 bg-muted/30 rounded-lg">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-sm font-medium text-muted-foreground">Progreso de Actividades</span>
+                    <Badge variant={getActivityStatus(ticket.activitiesProgressAvg || 0).variant} className="text-xs">
+                      {getActivityStatus(ticket.activitiesProgressAvg || 0).status}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Progress value={ticket.activitiesProgressAvg || 0} className="h-2 flex-1" />
+                    <span className="text-sm font-medium min-w-[35px]">{ticket.activitiesProgressAvg || 0}%</span>
+                  </div>
+                </div>
                 
                 <div className="flex items-center gap-2">
                   <Button variant="outline" size="sm" className="gap-2">
