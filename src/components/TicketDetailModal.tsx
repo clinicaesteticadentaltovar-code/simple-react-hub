@@ -86,7 +86,7 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[700px] max-h-[80vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[900px] max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <span className="text-primary font-mono">{ticket.code}</span>

@@ -209,7 +209,7 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
           Nuevo Ticket
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[600px] max-h-[80vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[900px] max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Crear Nuevo Ticket</DialogTitle>
         </DialogHeader>
