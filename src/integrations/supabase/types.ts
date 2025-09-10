@@ -340,6 +340,107 @@ export type Database = {
           },
         ]
       }
+      ticket_attachments: {
+        Row: {
+          file_name: string
+          file_size: number | null
+          file_type: string | null
+          file_url: string
+          id: string
+          ticket_id: string
+          uploaded_at: string
+          uploaded_by: string
+        }
+        Insert: {
+          file_name: string
+          file_size?: number | null
+          file_type?: string | null
+          file_url: string
+          id?: string
+          ticket_id: string
+          uploaded_at?: string
+          uploaded_by: string
+        }
+        Update: {
+          file_name?: string
+          file_size?: number | null
+          file_type?: string | null
+          file_url?: string
+          id?: string
+          ticket_id?: string
+          uploaded_at?: string
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_attachments_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tickets: {
+        Row: {
+          assignee: string | null
+          category: string
+          code: string
+          created_at: string
+          created_by: string
+          description: string | null
+          id: string
+          priority: Database["public"]["Enums"]["ticket_priority"]
+          requester: string
+          requester_area: string | null
+          requester_cargo: string | null
+          requester_email: string
+          requester_sede: string
+          status: Database["public"]["Enums"]["ticket_status"]
+          subject: string
+          tags: string[] | null
+          updated_at: string
+        }
+        Insert: {
+          assignee?: string | null
+          category?: string
+          code: string
+          created_at?: string
+          created_by: string
+          description?: string | null
+          id?: string
+          priority?: Database["public"]["Enums"]["ticket_priority"]
+          requester: string
+          requester_area?: string | null
+          requester_cargo?: string | null
+          requester_email: string
+          requester_sede?: string
+          status?: Database["public"]["Enums"]["ticket_status"]
+          subject: string
+          tags?: string[] | null
+          updated_at?: string
+        }
+        Update: {
+          assignee?: string | null
+          category?: string
+          code?: string
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          priority?: Database["public"]["Enums"]["ticket_priority"]
+          requester?: string
+          requester_area?: string | null
+          requester_cargo?: string | null
+          requester_email?: string
+          requester_sede?: string
+          status?: Database["public"]["Enums"]["ticket_status"]
+          subject?: string
+          tags?: string[] | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -359,6 +460,10 @@ export type Database = {
           next_id: string
           next_numero: number
         }[]
+      }
+      generate_ticket_code: {
+        Args: { area: string; sede: string }
+        Returns: string
       }
       get_user_area: {
         Args: { _user_id: string }
@@ -391,6 +496,8 @@ export type Database = {
     }
     Enums: {
       email_origin: "informado" | "recuperado_ti"
+      ticket_priority: "low" | "medium" | "high" | "critical"
+      ticket_status: "open" | "in_progress" | "resolved" | "closed"
       user_role: "usuario" | "gerencia" | "ti"
     }
     CompositeTypes: {
@@ -520,6 +627,8 @@ export const Constants = {
   public: {
     Enums: {
       email_origin: ["informado", "recuperado_ti"],
+      ticket_priority: ["low", "medium", "high", "critical"],
+      ticket_status: ["open", "in_progress", "resolved", "closed"],
       user_role: ["usuario", "gerencia", "ti"],
     },
   },

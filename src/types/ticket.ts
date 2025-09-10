@@ -13,6 +13,17 @@ export type TicketCategory =
   | 'ERP'
   | 'Otros';
 
+export interface TicketAttachment {
+  id: string;
+  ticket_id: string;
+  file_name: string;
+  file_type: string | null;
+  file_size: number | null;
+  file_url: string;
+  uploaded_by: string;
+  uploaded_at: string;
+}
+
 export interface Ticket {
   id: string;
   code: string;
@@ -30,6 +41,7 @@ export interface Ticket {
   createdAt: Date;
   updatedAt: Date;
   tags: string[];
+  attachments?: TicketAttachment[];
 }
 
 export interface TicketStats {

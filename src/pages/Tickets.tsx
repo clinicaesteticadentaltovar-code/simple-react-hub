@@ -18,7 +18,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { mockTickets, getTicketStats } from '@/data/mockData';
 import { Ticket, TicketStatus } from '@/types/ticket';
 import { CreateTicketModal } from '@/components/CreateTicketModal';
 import { TicketDetailModal } from '@/components/TicketDetailModal';
@@ -28,12 +27,13 @@ import { TicketInboxView } from '@/components/TicketInboxView';
 import { TicketTableView } from '@/components/TicketTableView';
 import { TicketKanbanView } from '@/components/TicketKanbanView';
 import { DateFilter, DateRange, DateFilterType } from '@/components/DateFilter';
+import { useTickets } from '@/hooks/useTickets';
 
 type ViewMode = 'cards' | 'table' | 'inbox' | 'kanban';
 
 export default function Tickets() {
   const [searchParams] = useSearchParams();
-  const [tickets] = useState<Ticket[]>(mockTickets);
+  const { tickets, loading, createTicket, updateTicket } = useTickets();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<TicketStatus | 'all'>('all');
   const [viewMode, setViewMode] = useState<ViewMode>('table');
@@ -42,7 +42,13 @@ export default function Tickets() {
   const [dateFilter, setDateFilter] = useState<DateFilterType>('all');
   const [dateRange, setDateRange] = useState<DateRange>({ from: undefined, to: undefined });
 
-  const stats = useMemo(() => getTicketStats(tickets), [tickets]);
+  const stats = useMemo(() => ({
+    total: tickets.length,
+    open: tickets.filter(t => t.status === 'open').length,
+    inProgress: tickets.filter(t => t.status === 'in_progress').length,
+    resolved: tickets.filter(t => t.status === 'resolved').length,
+    closed: tickets.filter(t => t.status === 'closed').length,
+  }), [tickets]);
 
   const filteredTickets = useMemo(() => {
     return tickets.filter(ticket => {
@@ -111,10 +117,7 @@ export default function Tickets() {
           </div>
           
           <CreateTicketModal 
-            onCreateTicket={(newTicket) => {
-              // Aquí se podría actualizar el estado local o hacer una llamada a la API
-              console.log('Nuevo ticket:', newTicket);
-            }}
+            onCreateTicket={createTicket}
           />
         </div>
 
@@ -268,8 +271,7 @@ export default function Tickets() {
           open={showDetailModal}
           onClose={() => setShowDetailModal(false)}
           onUpdateTicket={(updatedTicket) => {
-            // Aquí se podría actualizar el estado local o hacer una llamada a la API
-            console.log('Ticket actualizado:', updatedTicket);
+            updateTicket(updatedTicket.id, updatedTicket);
             setShowDetailModal(false);
           }}
         />

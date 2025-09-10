@@ -1,0 +1,246 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Ticket, TicketStatus, TicketPriority, TicketCategory } from "@/types/ticket";
+import { useToast } from "@/hooks/use-toast";
+
+export interface TicketAttachment {
+  id: string;
+  ticket_id: string;
+  file_name: string;
+  file_type: string | null;
+  file_size: number | null;
+  file_url: string;
+  uploaded_by: string;
+  uploaded_at: string;
+}
+
+export interface TicketWithAttachments extends Ticket {
+  attachments?: TicketAttachment[];
+}
+
+export const useTickets = () => {
+  const [tickets, setTickets] = useState<TicketWithAttachments[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
+
+  const fetchTickets = async () => {
+    try {
+      setLoading(true);
+      const { data: ticketsData, error: ticketsError } = await supabase
+        .from('tickets')
+        .select(`
+          *,
+          attachments:ticket_attachments(*)
+        `)
+        .order('created_at', { ascending: false });
+
+      if (ticketsError) throw ticketsError;
+
+      const formattedTickets = ticketsData?.map(ticket => ({
+        id: ticket.id,
+        code: ticket.code,
+        subject: ticket.subject,
+        description: ticket.description || "",
+        status: ticket.status as TicketStatus,
+        priority: ticket.priority as TicketPriority,
+        category: ticket.category as TicketCategory,
+        requester: ticket.requester,
+        requesterEmail: ticket.requester_email,
+        requesterArea: ticket.requester_area || "",
+        requesterCargo: ticket.requester_cargo || "",
+        requesterSede: ticket.requester_sede,
+        assignee: ticket.assignee || "",
+        tags: ticket.tags || [],
+        createdAt: new Date(ticket.created_at),
+        updatedAt: new Date(ticket.updated_at),
+        attachments: ticket.attachments || []
+      })) || [];
+
+      setTickets(formattedTickets);
+    } catch (error) {
+      console.error('Error fetching tickets:', error);
+      toast({
+        title: "Error",
+        description: "No se pudieron cargar los tickets.",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const createTicket = async (ticketData: Omit<Ticket, 'id' | 'createdAt' | 'updatedAt'>) => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Usuario no autenticado');
+
+      // Generate ticket code
+      const { data: codeData, error: codeError } = await supabase.rpc(
+        'generate_ticket_code', 
+        { sede: ticketData.requesterSede, area: ticketData.requesterArea }
+      );
+      
+      if (codeError) throw codeError;
+
+      const { data, error } = await supabase
+        .from('tickets')
+        .insert({
+          code: codeData,
+          subject: ticketData.subject,
+          description: ticketData.description,
+          status: ticketData.status,
+          priority: ticketData.priority,
+          category: ticketData.category,
+          requester: ticketData.requester,
+          requester_email: ticketData.requesterEmail,
+          requester_area: ticketData.requesterArea,
+          requester_cargo: ticketData.requesterCargo,
+          requester_sede: ticketData.requesterSede,
+          assignee: ticketData.assignee,
+          tags: ticketData.tags,
+          created_by: user.id
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      toast({
+        title: "¡Ticket creado!",
+        description: `El ticket ${codeData} ha sido creado exitosamente.`,
+      });
+
+      await fetchTickets();
+      return data;
+    } catch (error) {
+      console.error('Error creating ticket:', error);
+      toast({
+        title: "Error",
+        description: "No se pudo crear el ticket.",
+        variant: "destructive"
+      });
+      throw error;
+    }
+  };
+
+  const updateTicket = async (ticketId: string, updates: Partial<Ticket>) => {
+    try {
+      const { error } = await supabase
+        .from('tickets')
+        .update({
+          subject: updates.subject,
+          description: updates.description,
+          status: updates.status,
+          priority: updates.priority,
+          category: updates.category,
+          assignee: updates.assignee,
+          tags: updates.tags,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', ticketId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Ticket actualizado",
+        description: "Los cambios han sido guardados exitosamente.",
+      });
+
+      await fetchTickets();
+    } catch (error) {
+      console.error('Error updating ticket:', error);
+      toast({
+        title: "Error",
+        description: "No se pudo actualizar el ticket.",
+        variant: "destructive"
+      });
+      throw error;
+    }
+  };
+
+  const uploadAttachment = async (ticketId: string, file: File) => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Usuario no autenticado');
+
+      // Generate unique filename
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${ticketId}/${Date.now()}_${file.name}`;
+
+      // Upload file to storage
+      const { data: uploadData, error: uploadError } = await supabase.storage
+        .from('ticket-attachments')
+        .upload(fileName, file);
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('ticket-attachments')
+        .getPublicUrl(fileName);
+
+      // Save attachment record
+      const { error: attachmentError } = await supabase
+        .from('ticket_attachments')
+        .insert({
+          ticket_id: ticketId,
+          file_name: file.name,
+          file_type: file.type,
+          file_size: file.size,
+          file_url: publicUrl,
+          uploaded_by: user.id
+        });
+
+      if (attachmentError) throw attachmentError;
+
+      await fetchTickets();
+
+      toast({
+        title: "Archivo adjunto",
+        description: `El archivo ${file.name} se ha adjuntado exitosamente.`,
+      });
+
+    } catch (error) {
+      console.error('Error uploading attachment:', error);
+      toast({
+        title: "Error",
+        description: "No se pudo adjuntar el archivo.",
+        variant: "destructive"
+      });
+      throw error;
+    }
+  };
+
+  useEffect(() => {
+    fetchTickets();
+
+    // Subscribe to real-time updates
+    const subscription = supabase
+      .channel('tickets_changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'tickets'
+        },
+        () => {
+          fetchTickets();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  return {
+    tickets,
+    loading,
+    createTicket,
+    updateTicket,
+    uploadAttachment,
+    refreshTickets: fetchTickets
+  };
+};

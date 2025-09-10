@@ -21,15 +21,18 @@ import { useAreas } from "@/hooks/useAreas";
 import { Ticket, TicketPriority, TicketStatus, TicketCategory } from "@/types/ticket";
 import { Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { generateTicketCode } from "@/utils/ticketUtils";
 import { supabase } from "@/integrations/supabase/client";
+import { useTickets } from "@/hooks/useTickets";
 
 interface CreateTicketModalProps {
-  onCreateTicket: (ticket: Omit<Ticket, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  onCreateTicket: (ticket: Omit<Ticket, 'id' | 'createdAt' | 'updatedAt'>) => Promise<any>;
 }
 
 export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) => {
   const [open, setOpen] = useState(false);
+  const [attachments, setAttachments] = useState<Array<{ name: string; url: string; size: number; tempPath?: string }>>([]);
+  const [pendingTicketId, setPendingTicketId] = useState<string | null>(null);
+  const { uploadAttachment } = useTickets();
   const [formData, setFormData] = useState({
     code: "",
     subject: "",
@@ -81,12 +84,65 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
   };
 
   const generateNextTicketCode = () => {
-    // Simple correlative counter - in real app this would be from database
-    const correlativo = Math.floor(Math.random() * 999) + 1;
-    return generateTicketCode(formData.requesterSede, formData.requesterArea, correlativo);
+    // This will be handled by the database function
+    return "Generando...";
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleFileUpload = async (file: File) => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Usuario no autenticado');
+
+      // Generate unique filename
+      const fileExt = file.name.split('.').pop();
+      const fileName = `temp/${Date.now()}_${file.name}`;
+
+      // Upload file to storage
+      const { data: uploadData, error: uploadError } = await supabase.storage
+        .from('ticket-attachments')
+        .upload(fileName, file);
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('ticket-attachments')
+        .getPublicUrl(fileName);
+
+      // Add to temporary attachments list
+      const newAttachment = {
+        name: file.name,
+        url: publicUrl,
+        size: file.size,
+        tempPath: fileName
+      };
+
+      setAttachments(prev => [...prev, newAttachment]);
+      
+      return publicUrl;
+    } catch (error) {
+      console.error('Error uploading file:', error);
+      throw error;
+    }
+  };
+
+  const handleAttachmentRemove = async (index: number) => {
+    const attachment = attachments[index];
+    try {
+      // Remove from storage if it's a temp file
+      if (attachment.tempPath) {
+        await supabase.storage
+          .from('ticket-attachments')
+          .remove([attachment.tempPath]);
+      }
+      
+      setAttachments(prev => prev.filter((_, i) => i !== index));
+    } catch (error) {
+      console.error('Error removing attachment:', error);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!formData.subject || !formData.description || !formData.requester || !formData.requesterEmail) {
@@ -98,44 +154,51 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
       return;
     }
 
-    const ticketCode = generateNextTicketCode();
+    try {
+      const newTicket = {
+        subject: formData.subject,
+        description: formData.description,
+        status: "open" as TicketStatus,
+        priority: formData.priority,
+        category: formData.category,
+        requester: formData.requester,
+        requesterEmail: formData.requesterEmail,
+        requesterArea: formData.requesterArea,
+        requesterCargo: formData.requesterCargo,
+        requesterSede: formData.requesterSede,
+        assignee: formData.assignee || undefined,
+        tags: formData.tags.split(",").map(tag => tag.trim()).filter(Boolean)
+      };
 
-    const newTicket = {
-      code: ticketCode,
-      subject: formData.subject,
-      description: formData.description,
-      status: "open" as TicketStatus,
-      priority: formData.priority,
-      category: formData.category,
-      requester: formData.requester,
-      requesterEmail: formData.requesterEmail,
-      requesterArea: formData.requesterArea,
-      requesterCargo: formData.requesterCargo,
-      requesterSede: formData.requesterSede,
-      assignee: formData.assignee || undefined,
-      tags: formData.tags.split(",").map(tag => tag.trim()).filter(Boolean)
-    };
-
-    onCreateTicket(newTicket);
-    
-    // Reset form but keep user data and assignee
-    setFormData(prev => ({
-      ...prev,
-      code: "",
-      subject: "",
-      description: "",
-      priority: "medium",
-      category: "Incidencia",
-      assignee: "Ronald Meza, supervisorti@livigui.com",
-      tags: ""
-    }));
-    
-    setOpen(false);
-    
-    toast({
-      title: "¡Ticket creado!",
-      description: `El ticket ${ticketCode} ha sido creado exitosamente.`,
-    });
+      // Skip attachment handling for now - will be added later
+      const createdTicket = await onCreateTicket({
+        code: "", // Will be generated by database
+        ...newTicket
+      });
+      
+      // Reset form but keep user data and assignee
+      setFormData(prev => ({
+        ...prev,
+        code: "",
+        subject: "",
+        description: "",
+        priority: "medium",
+        category: "Incidencia",
+        assignee: "Ronald Meza, supervisorti@livigui.com",
+        tags: ""
+      }));
+      
+      setAttachments([]);
+      setOpen(false);
+      
+    } catch (error) {
+      console.error('Error creating ticket:', error);
+      toast({
+        title: "Error",
+        description: "No se pudo crear el ticket.",
+        variant: "destructive"
+      });
+    }
   };
 
   return (
@@ -156,8 +219,8 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
             <div className="text-sm font-medium text-muted-foreground mb-2">Código del Ticket</div>
             <div className="text-lg font-mono font-semibold text-foreground">
               {formData.requesterSede && formData.requesterArea ? 
-                generateTicketCode(formData.requesterSede, formData.requesterArea, 1).replace('-001', '-XXX') : 
-                'TL_-___-XXX'}
+                `${formData.requesterSede.substring(0,3).toUpperCase()}-${formData.requesterArea.substring(0,3).toUpperCase()}-XXX` : 
+                'TLA-CON-XXX'}
             </div>
             <div className="text-xs text-muted-foreground mt-1">
               Se generará automáticamente al crear el ticket
