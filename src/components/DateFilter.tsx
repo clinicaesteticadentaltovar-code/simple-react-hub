@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { CalendarIcon, Calendar as CalendarLucide } from "lucide-react";
@@ -33,7 +32,6 @@ interface DateFilterProps {
 }
 
 export const DateFilter = ({ value, dateRange, onValueChange, onDateRangeChange }: DateFilterProps) => {
-  const [isCustomOpen, setIsCustomOpen] = useState(false);
 
   const getThreeMonthsAgo = () => {
     const date = new Date();
@@ -80,7 +78,7 @@ export const DateFilter = ({ value, dateRange, onValueChange, onDateRangeChange 
         onDateRangeChange(getCurrentMonth());
         break;
       case 'custom':
-        setIsCustomOpen(true);
+        // Custom date range will be shown inline
         break;
     }
   };
@@ -110,7 +108,7 @@ export const DateFilter = ({ value, dateRange, onValueChange, onDateRangeChange 
   };
 
   return (
-    <>
+    <div className="flex items-center gap-2">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="outline" className="gap-2">
@@ -138,112 +136,83 @@ export const DateFilter = ({ value, dateRange, onValueChange, onDateRangeChange 
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {/* Custom Date Range Popover */}
-      <Popover open={isCustomOpen} onOpenChange={setIsCustomOpen}>
-        <PopoverTrigger asChild>
-          <div />
-        </PopoverTrigger>
-        <PopoverContent className="w-auto p-0 bg-background border border-border shadow-lg z-50 pointer-events-auto" align="start">
-          <div className="p-4">
-            <h4 className="font-medium mb-4">Seleccionar rango de fechas</h4>
-            <div className="space-y-4">
-              {/* From Date */}
-              <div>
-                <label className="text-sm font-medium text-muted-foreground block mb-2">
-                  Fecha de inicio
-                </label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className={cn(
-                        "w-[200px] justify-start text-left font-normal",
-                        !dateRange.from && "text-muted-foreground"
-                      )}
-                    >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {dateRange.from ? (
-                        format(dateRange.from, "dd/MM/yyyy", { locale: es })
-                      ) : (
-                        <span>Seleccionar fecha</span>
-                      )}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0 bg-background z-50 pointer-events-auto" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={dateRange.from}
-                      onSelect={(date) =>
-                        onDateRangeChange({ ...dateRange, from: date })
-                      }
-                      initialFocus
-                      className="p-3 pointer-events-auto"
-                    />
-                  </PopoverContent>
-                </Popover>
-              </div>
+      {/* Inline Custom Date Range */}
+      {value === 'custom' && (
+        <>
+          <div className="text-sm text-muted-foreground">desde</div>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                className={cn(
+                  "justify-start text-left font-normal",
+                  !dateRange.from && "text-muted-foreground"
+                )}
+              >
+                <CalendarIcon className="mr-2 h-4 w-4" />
+                {dateRange.from ? (
+                  format(dateRange.from, "dd/MM/yyyy", { locale: es })
+                ) : (
+                  <span>Fecha de inicio</span>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0 bg-background z-50 pointer-events-auto" align="start">
+              <Calendar
+                mode="single"
+                selected={dateRange.from}
+                onSelect={(date) =>
+                  onDateRangeChange({ ...dateRange, from: date })
+                }
+                initialFocus
+                className="p-3 pointer-events-auto"
+              />
+            </PopoverContent>
+          </Popover>
 
-              {/* To Date */}
-              <div>
-                <label className="text-sm font-medium text-muted-foreground block mb-2">
-                  Fecha de fin
-                </label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className={cn(
-                        "w-[200px] justify-start text-left font-normal",
-                        !dateRange.to && "text-muted-foreground"
-                      )}
-                    >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {dateRange.to ? (
-                        format(dateRange.to, "dd/MM/yyyy", { locale: es })
-                      ) : (
-                        <span>Seleccionar fecha</span>
-                      )}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0 bg-background z-50 pointer-events-auto" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={dateRange.to}
-                      onSelect={(date) =>
-                        onDateRangeChange({ ...dateRange, to: date })
-                      }
-                      initialFocus
-                      className="p-3 pointer-events-auto"
-                    />
-                  </PopoverContent>
-                </Popover>
-              </div>
+          <div className="text-sm text-muted-foreground">hasta</div>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                className={cn(
+                  "justify-start text-left font-normal",
+                  !dateRange.to && "text-muted-foreground"
+                )}
+              >
+                <CalendarIcon className="mr-2 h-4 w-4" />
+                {dateRange.to ? (
+                  format(dateRange.to, "dd/MM/yyyy", { locale: es })
+                ) : (
+                  <span>Fecha de fin</span>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0 bg-background z-50 pointer-events-auto" align="start">
+              <Calendar
+                mode="single"
+                selected={dateRange.to}
+                onSelect={(date) =>
+                  onDateRangeChange({ ...dateRange, to: date })
+                }
+                initialFocus
+                className="p-3 pointer-events-auto"
+              />
+            </PopoverContent>
+          </Popover>
 
-              <div className="flex gap-2 pt-2">
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    onValueChange('custom');
-                    setIsCustomOpen(false);
-                  }}
-                >
-                  Aplicar
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    onDateRangeChange({ from: undefined, to: undefined });
-                    setIsCustomOpen(false);
-                  }}
-                >
-                  Limpiar
-                </Button>
-              </div>
-            </div>
-          </div>
-        </PopoverContent>
-      </Popover>
-    </>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              onDateRangeChange({ from: undefined, to: undefined });
+              onValueChange('all');
+            }}
+          >
+            Limpiar
+          </Button>
+        </>
+      )}
+    </div>
   );
 };
