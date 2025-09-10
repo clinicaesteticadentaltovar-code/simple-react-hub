@@ -176,7 +176,21 @@ export function TicketKanbanView({ tickets, onViewTicket }: TicketKanbanViewProp
                             )}
                           </div>
                         </div>
-                        
+                         
+                         {/* Activities Progress */}
+                         <div className="mb-3 p-2 bg-muted/20 rounded-md">
+                           <div className="flex items-center justify-between mb-1">
+                             <span className="text-xs font-medium text-muted-foreground">Progreso</span>
+                             <span className="text-xs font-medium">{ticket.activitiesProgressAvg || 0}%</span>
+                           </div>
+                           <div className="h-1.5 bg-background rounded-full overflow-hidden">
+                             <div 
+                               className="h-full bg-primary rounded-full transition-all duration-300"
+                               style={{ width: `${ticket.activitiesProgressAvg || 0}%` }}
+                             />
+                           </div>
+                         </div>
+                         
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
                             <Avatar className="h-6 w-6">

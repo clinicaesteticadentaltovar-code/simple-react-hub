@@ -229,6 +229,17 @@ export const useTickets = () => {
           fetchTickets();
         }
       )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'ticket_activities'
+        },
+        () => {
+          fetchTickets();
+        }
+      )
       .subscribe();
 
     return () => {

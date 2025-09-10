@@ -317,6 +317,29 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
             </div>
           )}
 
+          {/* Show progress even if no activities yet */}
+          {(!activities || activities.length === 0) && ticket.activitiesProgressAvg !== undefined && (
+            <div>
+              <div className="bg-muted/50 rounded-lg p-4 text-center">
+                <h4 className="font-medium mb-2">Progreso de Actividades</h4>
+                <div className="flex items-center justify-center gap-2 mb-2">
+                  <div className="flex-1 max-w-xs">
+                    <div className="h-2 bg-background rounded-full overflow-hidden">
+                      <div 
+                        className="h-full bg-primary rounded-full transition-all duration-300"
+                        style={{ width: `${ticket.activitiesProgressAvg}%` }}
+                      />
+                    </div>
+                  </div>
+                  <span className="text-sm font-medium min-w-[35px]">{ticket.activitiesProgressAvg}%</span>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {ticket.activitiesProgressAvg === 0 ? 'No hay actividades asignadas aún' : 'Progreso promedio de actividades'}
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Progreso General de Actividades */}
           {ticket.activitiesProgressAvg !== undefined && (
             <div>
