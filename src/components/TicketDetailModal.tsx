@@ -19,8 +19,12 @@ import { Ticket, TicketStatus, TicketPriority } from "@/types/ticket";
 import { Calendar, User, Mail, Tag, Clock, UserCheck, ChevronDown, ChevronUp, Building } from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
+import { useTicketResponses } from "@/hooks/support/useTicketResponses";
+import { TicketResponseThread } from "./TicketResponseThread";
+import { supabase } from "@/integrations/supabase/client";
 
 interface TicketDetailModalProps {
   ticket: Ticket | null;
@@ -62,7 +66,41 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
   const [priority, setPriority] = useState<TicketPriority>(ticket?.priority || 'medium');
   const [description, setDescription] = useState<string>(ticket?.description || '');
   const [showRequesterDetails, setShowRequesterDetails] = useState(false);
+  const [userRole, setUserRole] = useState<string>('usuario');
   const { toast } = useToast();
+  const { user } = useAuth();
+  
+  const { 
+    responses, 
+    isLoading: responsesLoading, 
+    loadResponses, 
+    addResponse 
+  } = useTicketResponses();
+
+  // Load user role and responses when ticket changes
+  useEffect(() => {
+    if (!ticket || !user) return;
+
+    // Load responses
+    loadResponses(ticket.id);
+
+    // Load user role
+    const loadUserRole = async () => {
+      try {
+        const { data: profileData } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('user_id', user.id)
+          .single();
+        
+        setUserRole(profileData?.role || 'usuario');
+      } catch (error) {
+        console.error('Error loading user role:', error);
+      }
+    };
+
+    loadUserRole();
+  }, [ticket, user, loadResponses]);
 
   if (!ticket) return null;
 
@@ -269,6 +307,18 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
               </div>
             </div>
           )}
+
+          <Separator />
+
+          {/* Hilo de Respuestas */}
+          <TicketResponseThread
+            responses={responses}
+            onAddResponse={async (content, isInternal) => {
+              await addResponse(ticket.id, content, isInternal);
+            }}
+            isLoading={responsesLoading}
+            currentUserRole={userRole}
+          />
 
           </div>
         </div>
