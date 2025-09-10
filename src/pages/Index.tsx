@@ -2,16 +2,17 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Ticket } from "@/types/ticket";
-import { mockTickets, getTicketStats } from "@/data/mockData";
+import { getTicketStats } from "@/data/mockData";
 import { TicketStats } from "@/components/TicketStats";
 import { TicketTable } from "@/components/TicketTable";
 import { CreateTicketModal } from "@/components/CreateTicketModal";
 import { TicketDetailModal } from "@/components/TicketDetailModal";
+import { useTickets } from "@/hooks/useTickets";
 import { Headphones, TrendingUp } from "lucide-react";
 
 const Index = () => {
   const navigate = useNavigate();
-  const [tickets, setTickets] = useState<Ticket[]>(mockTickets);
+  const { tickets, createTicket, updateTicket } = useTickets();
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
@@ -21,15 +22,8 @@ const Index = () => {
     navigate(`/tickets?filter=${filter}&view=table`);
   };
 
-  const handleCreateTicket = (newTicketData: Omit<Ticket, 'id' | 'createdAt' | 'updatedAt'>) => {
-    const newTicket: Ticket = {
-      ...newTicketData,
-      id: `TK-${(tickets.length + 1).toString().padStart(3, '0')}`,
-      createdAt: new Date(),
-      updatedAt: new Date()
-    };
-    
-    setTickets([newTicket, ...tickets]);
+  const handleCreateTicket = async (newTicketData: Omit<Ticket, 'id' | 'createdAt' | 'updatedAt'>) => {
+    await createTicket(newTicketData);
   };
 
   const handleViewTicket = (ticket: Ticket) => {
@@ -37,10 +31,8 @@ const Index = () => {
     setIsDetailModalOpen(true);
   };
 
-  const handleUpdateTicket = (updatedTicket: Ticket) => {
-    setTickets(tickets.map(ticket => 
-      ticket.id === updatedTicket.id ? updatedTicket : ticket
-    ));
+  const handleUpdateTicket = async (updatedTicket: Ticket) => {
+    await updateTicket(updatedTicket.id, updatedTicket);
   };
 
   const handleCloseDetailModal = () => {
