@@ -41,7 +41,7 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
     requesterSede: "Arequipa",
     priority: "medium" as TicketPriority,
     category: "Incidencia" as TicketCategory,
-    assignee: "",
+    assignee: "Ronald Meza, supervisorti@livigui.com",
     tags: ""
   });
   const { toast } = useToast();
@@ -118,7 +118,7 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
 
     onCreateTicket(newTicket);
     
-    // Reset form but keep user data
+    // Reset form but keep user data and assignee
     setFormData(prev => ({
       ...prev,
       code: "",
@@ -126,7 +126,7 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
       description: "",
       priority: "medium",
       category: "Incidencia",
-      assignee: "",
+      assignee: "Ronald Meza, supervisorti@livigui.com",
       tags: ""
     }));
     
@@ -305,8 +305,9 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
               <Input
                 id="assignee"
                 value={formData.assignee}
-                onChange={(e) => setFormData({ ...formData, assignee: e.target.value })}
-                placeholder="Nombre del agente (opcional)"
+                placeholder="Ronald Meza, supervisorti@livigui.com"
+                readOnly
+                className="bg-muted/50 cursor-not-allowed"
               />
             </div>
             <div className="space-y-2">
@@ -315,7 +316,8 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
                 id="tags"
                 value={formData.tags}
                 onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
-                placeholder="bug, crítico, frontend (separadas por comas)"
+                placeholder="bug, crítico, frontend (separadas por comas) - Opcional"
+                title="Campo opcional: Agregue etiquetas separadas por comas"
               />
             </div>
           </div>

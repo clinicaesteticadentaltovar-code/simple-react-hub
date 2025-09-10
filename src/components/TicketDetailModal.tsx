@@ -169,7 +169,9 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
               <div className="flex items-center gap-2 text-sm">
                 <UserCheck className="h-4 w-4 text-muted-foreground" />
                 <span className="text-muted-foreground">Asignado a:</span>
-                <span className="font-medium">{ticket.assignee || 'Sin asignar'}</span>
+                <span className="font-medium bg-muted/50 px-2 py-1 rounded text-xs">
+                  {ticket.assignee || 'Ronald Meza, supervisorti@livigui.com'}
+                </span>
               </div>
 
               <div className="flex items-center gap-2 text-sm">
@@ -204,6 +206,7 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
               <h4 className="font-medium mb-3 flex items-center gap-2">
                 <Tag className="h-4 w-4" />
                 Etiquetas
+                <span className="text-xs text-muted-foreground font-normal">(Opcional)</span>
               </h4>
               <div className="flex flex-wrap gap-2">
                 {ticket.tags.map((tag, index) => (
