@@ -7,6 +7,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import {
   Select,
   SelectContent,
@@ -59,6 +60,7 @@ const priorityLabels: Record<TicketPriority, string> = {
 export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: TicketDetailModalProps) => {
   const [status, setStatus] = useState<TicketStatus>(ticket?.status || 'open');
   const [priority, setPriority] = useState<TicketPriority>(ticket?.priority || 'medium');
+  const [description, setDescription] = useState<string>(ticket?.description || '');
   const { toast } = useToast();
 
   if (!ticket) return null;
@@ -68,6 +70,7 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
       ...ticket,
       status,
       priority,
+      description,
       updatedAt: new Date()
     };
     
@@ -188,9 +191,11 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
           {/* Descripción */}
           <div>
             <h4 className="font-medium mb-3">Descripción</h4>
-            <div className="bg-muted/50 rounded-lg p-4">
-              <p className="text-sm leading-relaxed whitespace-pre-wrap">{ticket.description}</p>
-            </div>
+            <RichTextEditor
+              content={description}
+              onChange={setDescription}
+              className="min-h-[120px]"
+            />
           </div>
 
           {/* Etiquetas */}

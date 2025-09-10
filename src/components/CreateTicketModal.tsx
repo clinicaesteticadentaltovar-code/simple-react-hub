@@ -16,7 +16,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
+import { useAreas } from "@/hooks/useAreas";
 import { Ticket, TicketPriority, TicketStatus, TicketCategory } from "@/types/ticket";
 import { Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -44,6 +45,7 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
     tags: ""
   });
   const { toast } = useToast();
+  const { areas, loading: areasLoading } = useAreas();
 
   // Load current user data when modal opens
   useEffect(() => {
@@ -215,13 +217,11 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
 
           <div className="space-y-2">
             <Label htmlFor="description">Descripción *</Label>
-            <Textarea
-              id="description"
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+            <RichTextEditor
+              content={formData.description}
+              onChange={(content) => setFormData({ ...formData, description: content })}
               placeholder="Describe el problema en detalle..."
-              rows={4}
-              required
+              className="min-h-[120px]"
             />
           </div>
 
@@ -253,31 +253,25 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
-              <div className="space-y-2">
-                <Label htmlFor="requesterArea">Área *</Label>
-                <Select 
-                  value={formData.requesterArea} 
-                  onValueChange={(value) => setFormData({ ...formData, requesterArea: value })}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecciona área" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Contabilidad">Contabilidad</SelectItem>
-                    <SelectItem value="Recursos Humanos">Recursos Humanos</SelectItem>
-                    <SelectItem value="Tecnología">Tecnología</SelectItem>
-                    <SelectItem value="Ventas">Ventas</SelectItem>
-                    <SelectItem value="Marketing">Marketing</SelectItem>
-                    <SelectItem value="Administración">Administración</SelectItem>
-                    <SelectItem value="Gerencia">Gerencia</SelectItem>
-                    <SelectItem value="Finanzas">Finanzas</SelectItem>
-                    <SelectItem value="Operaciones">Operaciones</SelectItem>
-                    <SelectItem value="Logística">Logística</SelectItem>
-                    <SelectItem value="Soporte">Soporte</SelectItem>
-                    <SelectItem value="General">General</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+                <div className="space-y-2">
+                  <Label htmlFor="requesterArea">Área *</Label>
+                  <Select 
+                    value={formData.requesterArea} 
+                    onValueChange={(value) => setFormData({ ...formData, requesterArea: value })}
+                    disabled={areasLoading}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder={areasLoading ? "Cargando áreas..." : "Selecciona área"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {areas.map((area) => (
+                        <SelectItem key={area} value={area}>
+                          {area}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               <div className="space-y-2">
                 <Label htmlFor="requesterCargo">Cargo</Label>
                 <Input

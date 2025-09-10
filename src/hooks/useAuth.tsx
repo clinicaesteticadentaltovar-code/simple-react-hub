@@ -48,15 +48,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         
         // Handle auth events with deferred async operations to prevent deadlocks
         if (event === 'SIGNED_IN' && session?.user) {
-          const provider = session.user.app_metadata?.provider;
-          const welcomeMessage = provider === 'azure' 
-            ? "Has iniciado sesión correctamente con Microsoft."
-            : "Has iniciado sesión correctamente.";
-            
-          toast({
-            title: "¡Bienvenido!",
-            description: welcomeMessage,
-          });
           
           // Defer database operations to prevent callback deadlocks
           setTimeout(async () => {
@@ -183,11 +174,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         variant: "destructive",
         title: "Error de inicio de sesión",
         description: error.message,
-      });
-    } else {
-      toast({
-        title: "¡Bienvenido!",
-        description: "Has iniciado sesión correctamente.",
       });
     }
     
