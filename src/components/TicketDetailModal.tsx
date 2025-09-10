@@ -73,7 +73,7 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
   const [showActivitiesModal, setShowActivitiesModal] = useState(false);
   const { toast } = useToast();
   const { user } = useAuth();
-  const { activities } = useTicketActivities(ticket?.id);
+  const { activities, loadActivities } = useTicketActivities(ticket?.id);
   
   const { 
     responses, 
@@ -339,7 +339,7 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
             className="flex items-center gap-2"
           >
             <CheckSquare className="w-4 h-4" />
-            Asignar Actividades
+            Actividades
           </Button>
           
           <div className="flex space-x-2">
@@ -359,7 +359,13 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
         <TicketActivitiesModal
           ticket={ticket}
           open={showActivitiesModal}
-          onClose={() => setShowActivitiesModal(false)}
+          onClose={() => {
+            setShowActivitiesModal(false);
+            // Refresh activities when modal closes to reflect any changes
+            if (ticket?.id) {
+              loadActivities(ticket.id);
+            }
+          }}
         />
       </DialogContent>
     </Dialog>
