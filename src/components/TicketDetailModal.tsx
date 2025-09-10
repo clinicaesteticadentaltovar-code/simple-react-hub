@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Ticket, TicketStatus, TicketPriority } from "@/types/ticket";
-import { Calendar, User, Mail, Tag, Clock, UserCheck, ChevronDown, ChevronUp, Building } from "lucide-react";
+import { Calendar, User, Mail, Tag, Clock, UserCheck, ChevronDown, ChevronUp, Building, CheckSquare } from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { useState, useEffect } from "react";
@@ -24,6 +24,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useTicketResponses } from "@/hooks/support/useTicketResponses";
 import { TicketResponseThread } from "./TicketResponseThread";
+import { TicketActivitiesModal } from "./TicketActivitiesModal";
 import { supabase } from "@/integrations/supabase/client";
 
 interface TicketDetailModalProps {
@@ -67,6 +68,7 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
   const [description, setDescription] = useState<string>(ticket?.description || '');
   const [showRequesterDetails, setShowRequesterDetails] = useState(false);
   const [userRole, setUserRole] = useState<string>('usuario');
+  const [showActivitiesModal, setShowActivitiesModal] = useState(false);
   const { toast } = useToast();
   const { user } = useAuth();
   
@@ -320,17 +322,35 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
         </div>
 
         {/* Acciones */}
-        <div className="border-t pt-4 mt-4 flex justify-end space-x-2 bg-background">
-          <Button variant="outline" onClick={onClose}>
-            Cerrar
-          </Button>
+        <div className="border-t pt-4 mt-4 flex justify-between items-center space-x-2 bg-background">
           <Button 
-            onClick={handleUpdateTicket}
-            className="bg-gradient-primary hover:bg-primary-hover"
+            variant="outline" 
+            onClick={() => setShowActivitiesModal(true)}
+            className="flex items-center gap-2"
           >
-            Guardar Cambios
+            <CheckSquare className="w-4 h-4" />
+            Asignar Actividades
           </Button>
+          
+          <div className="flex space-x-2">
+            <Button variant="outline" onClick={onClose}>
+              Cerrar
+            </Button>
+            <Button 
+              onClick={handleUpdateTicket}
+              className="bg-gradient-primary hover:bg-primary-hover"
+            >
+              Guardar Cambios
+            </Button>
+          </div>
         </div>
+        
+        {/* Modal de Actividades */}
+        <TicketActivitiesModal
+          ticket={ticket}
+          open={showActivitiesModal}
+          onClose={() => setShowActivitiesModal(false)}
+        />
       </DialogContent>
     </Dialog>
   );

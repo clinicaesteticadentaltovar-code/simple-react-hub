@@ -1,0 +1,203 @@
+import { useState } from "react";
+import { Calendar, CheckSquare, Plus, Trash2, Edit } from "lucide-react";
+import { format } from "date-fns";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
+import { cn } from "@/lib/utils";
+import { useTicketActivities, TicketActivity } from "@/hooks/useTicketActivities";
+
+interface TicketActivitiesModalProps {
+  ticket: {
+    id: string;
+    code: string;
+    subject: string;
+  };
+  open: boolean;
+  onClose: () => void;
+}
+
+export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitiesModalProps) => {
+  const { activities, isLoading, addActivity, deleteActivity, toggleComplete } = useTicketActivities(ticket.id);
+  
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newDescription, setNewDescription] = useState("");
+  const [newDueDate, setNewDueDate] = useState<Date>();
+
+  const handleAddActivity = async () => {
+    if (!newDescription.trim() || !newDueDate) return;
+
+    await addActivity(
+      ticket.id,
+      newDescription,
+      format(newDueDate, "yyyy-MM-dd")
+    );
+
+    setNewDescription("");
+    setNewDueDate(undefined);
+    setShowAddForm(false);
+  };
+
+  const handleDeleteActivity = async (activityId: string) => {
+    await deleteActivity(activityId, ticket.id);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <CheckSquare className="w-5 h-5" />
+            Actividades del Ticket {ticket.code}
+          </DialogTitle>
+          <p className="text-muted-foreground">{ticket.subject}</p>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-medium">Lista de Actividades</h3>
+            <Button onClick={() => setShowAddForm(true)} className="flex items-center gap-2">
+              <Plus className="w-4 h-4" />
+              Agregar Actividad
+            </Button>
+          </div>
+
+          {showAddForm && (
+            <div className="border rounded-lg p-4 space-y-4 bg-muted/50">
+              <h4 className="font-medium">Nueva Actividad</h4>
+              
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Descripción</label>
+                <Textarea
+                  placeholder="Descripción de la actividad..."
+                  value={newDescription}
+                  onChange={(e) => setNewDescription(e.target.value)}
+                  rows={3}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Fecha de Término</label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className={cn(
+                        "w-full justify-start text-left font-normal",
+                        !newDueDate && "text-muted-foreground"
+                      )}
+                    >
+                      <Calendar className="mr-2 h-4 w-4" />
+                      {newDueDate ? format(newDueDate, "dd/MM/yyyy") : "Seleccionar fecha"}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <CalendarComponent
+                      mode="single"
+                      selected={newDueDate}
+                      onSelect={setNewDueDate}
+                      initialFocus
+                      className={cn("p-3 pointer-events-auto")}
+                    />
+                  </PopoverContent>
+                </Popover>
+              </div>
+
+              <div className="flex gap-2">
+                <Button onClick={handleAddActivity} disabled={!newDescription.trim() || !newDueDate}>
+                  Agregar
+                </Button>
+                <Button variant="outline" onClick={() => {
+                  setShowAddForm(false);
+                  setNewDescription("");
+                  setNewDueDate(undefined);
+                }}>
+                  Cancelar
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {isLoading ? (
+            <div className="text-center py-8">Cargando actividades...</div>
+          ) : activities.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              No hay actividades asignadas a este ticket
+            </div>
+          ) : (
+            <div className="border rounded-lg">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-12">Completado</TableHead>
+                    <TableHead className="w-24">Nro</TableHead>
+                    <TableHead>Descripción</TableHead>
+                    <TableHead className="w-32">Fecha Término</TableHead>
+                    <TableHead className="w-24">Estado</TableHead>
+                    <TableHead className="w-20">Acciones</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {activities.map((activity) => (
+                    <TableRow key={activity.id}>
+                      <TableCell>
+                        <Checkbox
+                          checked={activity.completed}
+                          onCheckedChange={() => toggleComplete(activity)}
+                        />
+                      </TableCell>
+                      <TableCell className="font-mono text-sm">
+                        {activity.activity_number.toString().padStart(3, '0')}
+                      </TableCell>
+                      <TableCell>{activity.description}</TableCell>
+                      <TableCell>{format(new Date(activity.due_date), "dd/MM/yyyy")}</TableCell>
+                      <TableCell>
+                        <Badge variant={activity.completed ? "default" : "secondary"}>
+                          {activity.completed ? "Completado" : "Pendiente"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleDeleteActivity(activity.id)}
+                          className="text-destructive hover:text-destructive"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+
+          <div className="flex justify-end">
+            <Button variant="outline" onClick={onClose}>
+              Cerrar
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};

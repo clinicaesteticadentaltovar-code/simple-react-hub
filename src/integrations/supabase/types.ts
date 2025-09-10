@@ -370,6 +370,45 @@ export type Database = {
           },
         ]
       }
+      ticket_activities: {
+        Row: {
+          activity_number: number
+          completed: boolean
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          description: string
+          due_date: string
+          id: string
+          ticket_id: string
+          updated_at: string
+        }
+        Insert: {
+          activity_number: number
+          completed?: boolean
+          completed_at?: string | null
+          created_at?: string
+          created_by: string
+          description: string
+          due_date: string
+          id?: string
+          ticket_id: string
+          updated_at?: string
+        }
+        Update: {
+          activity_number?: number
+          completed?: boolean
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string
+          due_date?: string
+          id?: string
+          ticket_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       ticket_attachments: {
         Row: {
           file_name: string
