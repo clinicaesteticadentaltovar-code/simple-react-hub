@@ -73,16 +73,12 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
   const { 
     responses, 
     isLoading: responsesLoading, 
-    loadResponses, 
     addResponse 
-  } = useTicketResponses();
+  } = useTicketResponses(ticket?.id);
 
-  // Load user role and responses when ticket changes
+  // Load user role when ticket changes
   useEffect(() => {
     if (!ticket || !user) return;
-
-    // Load responses
-    loadResponses(ticket.id);
 
     // Load user role
     const loadUserRole = async () => {
@@ -100,7 +96,7 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
     };
 
     loadUserRole();
-  }, [ticket, user, loadResponses]);
+  }, [ticket, user]);
 
   if (!ticket) return null;
 

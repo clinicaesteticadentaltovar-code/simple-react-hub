@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Send, MessageSquare } from "lucide-react";
@@ -106,9 +106,10 @@ export const TicketResponseThread: React.FC<TicketResponseThreadProps> = ({
                     {format(new Date(response.created_at), "dd/MM/yyyy 'a las' HH:mm", { locale: es })}
                   </span>
                 </div>
-                <div className="text-sm text-foreground whitespace-pre-wrap">
-                  {response.content}
-                </div>
+                <div 
+                  className="text-sm text-foreground prose prose-sm max-w-none dark:prose-invert"
+                  dangerouslySetInnerHTML={{ __html: response.content }}
+                />
               </div>
             </div>
           ))
@@ -117,13 +118,17 @@ export const TicketResponseThread: React.FC<TicketResponseThreadProps> = ({
 
       {/* New Response Form */}
       <form onSubmit={handleSubmit} className="space-y-3 border-t pt-4">
-        <Textarea
-          value={newResponse}
-          onChange={(e) => setNewResponse(e.target.value)}
-          placeholder="Escribe tu respuesta..."
-          rows={3}
-          disabled={isSending}
-        />
+        <div className="space-y-2">
+          <RichTextEditor
+            content={newResponse}
+            onChange={setNewResponse}
+            placeholder="Escribe tu respuesta..."
+            className="min-h-[120px]"
+          />
+          {isSending && (
+            <div className="text-xs text-muted-foreground">Enviando respuesta...</div>
+          )}
+        </div>
         
         <div className="flex items-center justify-between">
           {isTiOrGerencia && (

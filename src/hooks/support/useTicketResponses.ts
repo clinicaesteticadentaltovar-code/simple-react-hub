@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -17,7 +17,7 @@ export interface TicketResponse {
   };
 }
 
-export const useTicketResponses = () => {
+export const useTicketResponses = (ticketId?: string) => {
   const [responses, setResponses] = useState<TicketResponse[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -71,12 +71,43 @@ export const useTicketResponses = () => {
       if (error) throw error;
 
       toast.success('Respuesta agregada correctamente');
-      await loadResponses(ticketId); // Refresh responses
+      // Don't reload manually - let realtime handle it
     } catch (error) {
       console.error('Error adding response:', error);
       toast.error('Error al agregar la respuesta');
     }
-  }, [loadResponses]);
+  }, []);
+
+  // Set up realtime subscription for automatic updates
+  useEffect(() => {
+    if (!ticketId) return;
+
+    // Initial load
+    loadResponses(ticketId);
+
+    // Set up realtime subscription
+    const channel = supabase
+      .channel(`ticket_responses_${ticketId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'ticket_responses',
+          filter: `ticket_id=eq.${ticketId}`,
+        },
+        (payload) => {
+          console.log('Realtime response update:', payload);
+          // Reload responses when any change occurs
+          loadResponses(ticketId);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [ticketId, loadResponses]);
 
   return {
     responses,
