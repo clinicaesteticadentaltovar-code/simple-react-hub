@@ -13,6 +13,7 @@ export interface TicketActivity {
   created_by: string;
   created_at: string;
   updated_at: string;
+  progress: number;
 }
 
 export const useTicketActivities = (ticketId?: string) => {
@@ -48,7 +49,8 @@ export const useTicketActivities = (ticketId?: string) => {
   const addActivity = useCallback(async (
     ticketId: string, 
     description: string, 
-    dueDate: string
+    dueDate: string,
+    progress: number = 0
   ) => {
     try {
       const { data: user } = await supabase.auth.getUser();
@@ -73,6 +75,7 @@ export const useTicketActivities = (ticketId?: string) => {
           activity_number: nextNumber,
           description,
           due_date: dueDate,
+          progress,
           created_by: user.user.id
         });
 

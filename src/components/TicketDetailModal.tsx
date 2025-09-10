@@ -25,7 +25,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { useTicketResponses } from "@/hooks/support/useTicketResponses";
 import { TicketResponseThread } from "./TicketResponseThread";
 import { TicketActivitiesModal } from "./TicketActivitiesModal";
+import { TicketGanttChart } from "./TicketGanttChart";
 import { supabase } from "@/integrations/supabase/client";
+import { useTicketActivities } from "@/hooks/useTicketActivities";
 
 interface TicketDetailModalProps {
   ticket: Ticket | null;
@@ -71,6 +73,7 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
   const [showActivitiesModal, setShowActivitiesModal] = useState(false);
   const { toast } = useToast();
   const { user } = useAuth();
+  const { activities } = useTicketActivities(ticket?.id);
   
   const { 
     responses, 
@@ -303,6 +306,13 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
                   </Badge>
                 ))}
               </div>
+            </div>
+          )}
+
+          {/* Cronograma de Actividades */}
+          {activities && activities.length > 0 && (
+            <div>
+              <TicketGanttChart activities={activities} />
             </div>
           )}
 

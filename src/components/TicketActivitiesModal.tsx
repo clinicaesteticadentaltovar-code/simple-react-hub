@@ -24,6 +24,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { useTicketActivities, TicketActivity } from "@/hooks/useTicketActivities";
+import { useAuth } from "@/hooks/useAuth";
 
 interface TicketActivitiesModalProps {
   ticket: {
@@ -36,11 +37,18 @@ interface TicketActivitiesModalProps {
 }
 
 export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitiesModalProps) => {
-  const { activities, isLoading, addActivity, deleteActivity, toggleComplete } = useTicketActivities(ticket.id);
+  const { activities, isLoading, addActivity, deleteActivity, toggleComplete, updateActivity } = useTicketActivities(ticket.id);
+  const { user } = useAuth();
   
   const [showAddForm, setShowAddForm] = useState(false);
   const [newDescription, setNewDescription] = useState("");
   const [newDueDate, setNewDueDate] = useState<Date>();
+  const [newProgress, setNewProgress] = useState(0);
+  const [editingActivity, setEditingActivity] = useState<string | null>(null);
+  const [editProgress, setEditProgress] = useState<{ [key: string]: number }>({});
+
+  // Check if user is admin
+  const isAdmin = user?.email === 'supervisorti@livigui.com';
 
   const handleAddActivity = async () => {
     if (!newDescription.trim() || !newDueDate) return;
@@ -48,12 +56,20 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
     await addActivity(
       ticket.id,
       newDescription,
-      format(newDueDate, "yyyy-MM-dd")
+      format(newDueDate, "yyyy-MM-dd"),
+      newProgress
     );
 
     setNewDescription("");
     setNewDueDate(undefined);
+    setNewProgress(0);
     setShowAddForm(false);
+  };
+
+  const handleProgressUpdate = async (activityId: string, progress: number) => {
+    await updateActivity(activityId, { progress });
+    setEditingActivity(null);
+    setEditProgress(prev => ({ ...prev, [activityId]: progress }));
   };
 
   const handleDeleteActivity = async (activityId: string) => {
@@ -74,10 +90,12 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
         <div className="space-y-4">
           <div className="flex justify-between items-center">
             <h3 className="text-lg font-medium">Lista de Actividades</h3>
-            <Button onClick={() => setShowAddForm(true)} className="flex items-center gap-2">
-              <Plus className="w-4 h-4" />
-              Agregar Actividad
-            </Button>
+            {isAdmin && (
+              <Button onClick={() => setShowAddForm(true)} className="flex items-center gap-2">
+                <Plus className="w-4 h-4" />
+                Agregar Actividad
+              </Button>
+            )}
           </div>
 
           {showAddForm && (
@@ -94,31 +112,45 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
                 />
               </div>
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Fecha de Término</label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className={cn(
-                        "w-full justify-start text-left font-normal",
-                        !newDueDate && "text-muted-foreground"
-                      )}
-                    >
-                      <Calendar className="mr-2 h-4 w-4" />
-                      {newDueDate ? format(newDueDate, "dd/MM/yyyy") : "Seleccionar fecha"}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <CalendarComponent
-                      mode="single"
-                      selected={newDueDate}
-                      onSelect={setNewDueDate}
-                      initialFocus
-                      className={cn("p-3 pointer-events-auto")}
-                    />
-                  </PopoverContent>
-                </Popover>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Fecha de Término</label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "w-full justify-start text-left font-normal",
+                          !newDueDate && "text-muted-foreground"
+                        )}
+                      >
+                        <Calendar className="mr-2 h-4 w-4" />
+                        {newDueDate ? format(newDueDate, "dd/MM/yyyy") : "Seleccionar fecha"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <CalendarComponent
+                        mode="single"
+                        selected={newDueDate}
+                        onSelect={setNewDueDate}
+                        initialFocus
+                        className={cn("p-3 pointer-events-auto")}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Progreso (%)</label>
+                  <Input
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={newProgress}
+                    onChange={(e) => setNewProgress(Number(e.target.value))}
+                    placeholder="0"
+                  />
+                </div>
               </div>
 
               <div className="flex gap-2">
@@ -129,6 +161,7 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
                   setShowAddForm(false);
                   setNewDescription("");
                   setNewDueDate(undefined);
+                  setNewProgress(0);
                 }}>
                   Cancelar
                 </Button>
@@ -148,11 +181,13 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-12">Completado</TableHead>
-                    <TableHead className="w-24">Nro</TableHead>
+                    <TableHead className="w-20">Nro</TableHead>
                     <TableHead>Descripción</TableHead>
                     <TableHead className="w-32">Fecha Término</TableHead>
+                    <TableHead className="w-32">Fecha Creación</TableHead>
+                    <TableHead className="w-28">Progreso</TableHead>
                     <TableHead className="w-24">Estado</TableHead>
-                    <TableHead className="w-20">Acciones</TableHead>
+                    {isAdmin && <TableHead className="w-20">Acciones</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -161,7 +196,8 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
                       <TableCell>
                         <Checkbox
                           checked={activity.completed}
-                          onCheckedChange={() => toggleComplete(activity)}
+                          onCheckedChange={() => isAdmin && toggleComplete(activity)}
+                          disabled={!isAdmin}
                         />
                       </TableCell>
                       <TableCell className="font-mono text-sm">
@@ -169,21 +205,62 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
                       </TableCell>
                       <TableCell>{activity.description}</TableCell>
                       <TableCell>{format(new Date(activity.due_date), "dd/MM/yyyy")}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {format(new Date(activity.created_at), "dd/MM/yyyy HH:mm")}
+                      </TableCell>
+                      <TableCell>
+                        {isAdmin && editingActivity === activity.id ? (
+                          <div className="flex items-center gap-1">
+                            <Input
+                              type="number"
+                              min="0"
+                              max="100"
+                              value={editProgress[activity.id] ?? activity.progress}
+                              onChange={(e) => setEditProgress(prev => ({ 
+                                ...prev, 
+                                [activity.id]: Number(e.target.value) 
+                              }))}
+                              className="w-16 h-7"
+                            />
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleProgressUpdate(activity.id, editProgress[activity.id] ?? activity.progress)}
+                              className="h-7 px-1"
+                            >
+                              ✓
+                            </Button>
+                          </div>
+                        ) : (
+                          <div 
+                            className={cn(
+                              "flex items-center gap-1",
+                              isAdmin && "cursor-pointer hover:bg-muted rounded px-1"
+                            )}
+                            onClick={() => isAdmin && setEditingActivity(activity.id)}
+                          >
+                            <span className="text-sm">{activity.progress}%</span>
+                            {isAdmin && <Edit className="w-3 h-3 opacity-50" />}
+                          </div>
+                        )}
+                      </TableCell>
                       <TableCell>
                         <Badge variant={activity.completed ? "default" : "secondary"}>
                           {activity.completed ? "Completado" : "Pendiente"}
                         </Badge>
                       </TableCell>
-                      <TableCell>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => handleDeleteActivity(activity.id)}
-                          className="text-destructive hover:text-destructive"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </TableCell>
+                      {isAdmin && (
+                        <TableCell>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleDeleteActivity(activity.id)}
+                            className="text-destructive hover:text-destructive"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </TableCell>
+                      )}
                     </TableRow>
                   ))}
                 </TableBody>

@@ -380,6 +380,7 @@ export type Database = {
           description: string
           due_date: string
           id: string
+          progress: number
           ticket_id: string
           updated_at: string
         }
@@ -392,6 +393,7 @@ export type Database = {
           description: string
           due_date: string
           id?: string
+          progress?: number
           ticket_id: string
           updated_at?: string
         }
@@ -404,6 +406,7 @@ export type Database = {
           description?: string
           due_date?: string
           id?: string
+          progress?: number
           ticket_id?: string
           updated_at?: string
         }
