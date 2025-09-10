@@ -45,13 +45,23 @@ const Index = () => {
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <div className="flex items-center justify-center w-10 h-10 bg-gradient-primary rounded-lg">
-              <Headphones className="h-6 w-6 text-primary-foreground" />
+          <div className="flex items-center space-x-4">
+            <div className="flex items-center justify-center w-12 h-12 bg-primary rounded-lg shadow-lg">
+              <div className="text-primary-foreground font-bold text-2xl">🐂</div>
             </div>
-            <div>
-              <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
-              <p className="text-sm text-muted-foreground">Sistema de Gestión de Tickets</p>
+            <div className="flex items-center space-x-6">
+              <div>
+                <h1 className="text-3xl font-bold">
+                  <span className="text-primary">Livi</span>
+                  <span className="text-accent">.</span>
+                  <span className="text-secondary">gui</span>
+                </h1>
+                <p className="text-sm text-muted-foreground font-medium">soluciones rápidas y duraderas</p>
+              </div>
+              <div className="border-l border-border pl-4">
+                <h2 className="text-xl font-semibold text-foreground">Dashboard</h2>
+                <p className="text-sm text-muted-foreground">Sistema de Gestión de Tickets</p>
+              </div>
             </div>
           </div>
           <CreateTicketModal onCreateTicket={handleCreateTicket} />
@@ -64,7 +74,7 @@ const Index = () => {
         <Card className="p-6 bg-gradient-primary text-primary-foreground shadow-large">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-2xl font-bold mb-2">¡Bienvenido a TicketDesk Pro!</h2>
+              <h2 className="text-2xl font-bold mb-2">¡Bienvenido a Livi.gui!</h2>
               <p className="opacity-90">
                 Gestiona eficientemente todos los tickets de soporte de tu equipo desde un solo lugar.
               </p>
