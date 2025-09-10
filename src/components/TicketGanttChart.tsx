@@ -1,15 +1,25 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { format, differenceInDays, min, max } from "date-fns";
 import { TicketActivity } from "@/hooks/useTicketActivities";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { BarChart } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { BarChart, ChevronUp, ChevronDown } from "lucide-react";
 
 interface TicketGanttChartProps {
   activities: TicketActivity[];
 }
 
+const getActivityStatus = (progress: number) => {
+  if (progress === 0) return { status: "Pendiente", variant: "secondary" as const, color: "bg-gray-500" };
+  if (progress >= 1 && progress < 50) return { status: "En Progreso", variant: "outline" as const, color: "bg-blue-500" };
+  if (progress >= 50 && progress < 85) return { status: "Por Terminar", variant: "default" as const, color: "bg-yellow-500" };
+  return { status: "Terminado", variant: "default" as const, color: "bg-green-500" };
+};
+
 export const TicketGanttChart = ({ activities }: TicketGanttChartProps) => {
+  const [isExpanded, setIsExpanded] = useState(false);
   const chartData = useMemo(() => {
     if (activities.length === 0) return null;
 
@@ -36,6 +46,14 @@ export const TicketGanttChart = ({ activities }: TicketGanttChartProps) => {
     };
   }, [activities]);
 
+  const totalProgress = useMemo(() => {
+    if (activities.length === 0) return 0;
+    const sum = activities.reduce((acc, activity) => acc + activity.progress, 0);
+    return Math.round(sum / activities.length);
+  }, [activities]);
+
+  const totalStatus = getActivityStatus(totalProgress);
+
   if (!chartData || activities.length === 0) {
     return (
       <Card>
@@ -57,76 +75,117 @@ export const TicketGanttChart = ({ activities }: TicketGanttChartProps) => {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <BarChart className="w-5 h-5" />
-          Cronograma de Actividades
-        </CardTitle>
-        <div className="flex justify-between text-sm text-muted-foreground">
-          <span>{format(chartData.startDate, "dd/MM/yyyy")}</span>
-          <span>{format(chartData.endDate, "dd/MM/yyyy")}</span>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-4">
-          {chartData.activities.map((activity) => (
-            <div key={activity.id} className="space-y-2">
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-sm min-w-[3rem]">
-                  {activity.activity_number.toString().padStart(3, '0')}
-                </span>
-                <span className="flex-1 text-sm truncate">{activity.description}</span>
-                <Badge variant={activity.completed ? "default" : "secondary"}>
-                  {activity.progress}%
-                </Badge>
-              </div>
-              
-              <div className="relative h-6 bg-muted rounded-md overflow-hidden">
-                {/* Timeline bar */}
-                <div 
-                  className="absolute top-0 h-full bg-primary/20 rounded-md"
-                  style={{ 
-                    left: '0%', 
-                    width: '100%' 
-                  }}
-                />
-                
-                {/* Activity marker */}
-                <div 
-                  className="absolute top-1 h-4 w-1 bg-primary rounded-sm"
-                  style={{ left: `${activity.position}%` }}
-                />
-                
-                {/* Progress bar */}
-                <div 
-                  className="absolute top-0 h-full bg-primary/60 rounded-md transition-all duration-300"
-                  style={{ 
-                    left: '0%', 
-                    width: `${Math.min(activity.progress, 100)}%` 
-                  }}
-                />
-                
-                {/* Due date label */}
-                <div 
-                  className="absolute -bottom-5 text-xs text-muted-foreground transform -translate-x-1/2"
-                  style={{ left: `${activity.position}%` }}
-                >
-                  {format(activity.activityDate, "dd/MM")}
-                </div>
-              </div>
-            </div>
-          ))}
+        <div className="flex items-center justify-between">
+          <CardTitle className="flex items-center gap-2">
+            <BarChart className="w-5 h-5" />
+            Cronograma de Actividades
+          </CardTitle>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setIsExpanded(!isExpanded)}
+            className="flex items-center gap-2"
+          >
+            {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            {isExpanded ? "Ocultar" : "Mostrar"}
+          </Button>
         </div>
         
-        <div className="mt-6 pt-4 border-t">
-          <div className="flex items-center justify-between text-sm text-muted-foreground">
-            <span>Total de actividades: {activities.length}</span>
-            <span>
-              Completadas: {activities.filter(a => a.completed).length} 
-              ({Math.round((activities.filter(a => a.completed).length / activities.length) * 100)}%)
-            </span>
+        {!isExpanded && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between text-sm">
+              <span>Progreso Total: {totalProgress}%</span>
+              <Badge variant={totalStatus.variant}>
+                {totalStatus.status}
+              </Badge>
+            </div>
+            <div className="space-y-2">
+              <Progress value={totalProgress} className="h-3" />
+              <div className="flex justify-between text-xs text-muted-foreground">
+                <span>Total de actividades: {activities.length}</span>
+                <span>Completadas: {activities.filter(a => a.completed).length}</span>
+              </div>
+            </div>
           </div>
-        </div>
-      </CardContent>
+        )}
+
+        {isExpanded && (
+          <div className="flex justify-between text-sm text-muted-foreground">
+            <span>{format(chartData.startDate, "dd/MM/yyyy")}</span>
+            <span>{format(chartData.endDate, "dd/MM/yyyy")}</span>
+          </div>
+        )}
+      </CardHeader>
+      
+      {isExpanded && (
+        <CardContent>
+          <div className="space-y-4">
+            {chartData.activities.map((activity) => {
+              const activityStatus = getActivityStatus(activity.progress);
+              return (
+                <div key={activity.id} className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-sm min-w-[3rem]">
+                      {activity.activity_number.toString().padStart(3, '0')}
+                    </span>
+                    <span className="flex-1 text-sm truncate">{activity.description}</span>
+                    <div className="flex items-center gap-2">
+                      <Badge variant={activityStatus.variant}>
+                        {activityStatus.status}
+                      </Badge>
+                      <span className="text-sm font-medium">{activity.progress}%</span>
+                    </div>
+                  </div>
+                  
+                  <div className="relative h-6 bg-muted rounded-md overflow-hidden">
+                    {/* Timeline bar */}
+                    <div 
+                      className="absolute top-0 h-full bg-primary/20 rounded-md"
+                      style={{ 
+                        left: '0%', 
+                        width: '100%' 
+                      }}
+                    />
+                    
+                    {/* Activity marker */}
+                    <div 
+                      className="absolute top-1 h-4 w-1 bg-primary rounded-sm"
+                      style={{ left: `${activity.position}%` }}
+                    />
+                    
+                    {/* Progress bar */}
+                    <div 
+                      className={`absolute top-0 h-full rounded-md transition-all duration-300 ${activityStatus.color}`}
+                      style={{ 
+                        left: '0%', 
+                        width: `${Math.min(activity.progress, 100)}%` 
+                      }}
+                    />
+                    
+                    {/* Due date label */}
+                    <div 
+                      className="absolute -bottom-5 text-xs text-muted-foreground transform -translate-x-1/2"
+                      style={{ left: `${activity.position}%` }}
+                    >
+                      {format(activity.activityDate, "dd/MM")}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          
+          <div className="mt-6 pt-4 border-t">
+            <div className="flex items-center justify-between text-sm text-muted-foreground">
+              <span>Total de actividades: {activities.length}</span>
+              <span>
+                Completadas: {activities.filter(a => a.completed).length} 
+                ({Math.round((activities.filter(a => a.completed).length / activities.length) * 100)}%)
+              </span>
+            </div>
+          </div>
+        </CardContent>
+      )}
     </Card>
   );
 };

@@ -26,6 +26,13 @@ import { cn } from "@/lib/utils";
 import { useTicketActivities, TicketActivity } from "@/hooks/useTicketActivities";
 import { useAuth } from "@/hooks/useAuth";
 
+const getActivityStatus = (progress: number) => {
+  if (progress === 0) return { status: "Pendiente", variant: "secondary" as const };
+  if (progress >= 1 && progress < 50) return { status: "En Progreso", variant: "outline" as const };
+  if (progress >= 50 && progress < 85) return { status: "Por Terminar", variant: "default" as const };
+  return { status: "Terminado", variant: "default" as const };
+};
+
 interface TicketActivitiesModalProps {
   ticket: {
     id: string;
@@ -244,11 +251,11 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
                           </div>
                         )}
                       </TableCell>
-                      <TableCell>
-                        <Badge variant={activity.completed ? "default" : "secondary"}>
-                          {activity.completed ? "Completado" : "Pendiente"}
-                        </Badge>
-                      </TableCell>
+                       <TableCell>
+                         <Badge variant={getActivityStatus(activity.progress).variant}>
+                           {getActivityStatus(activity.progress).status}
+                         </Badge>
+                       </TableCell>
                       {isAdmin && (
                         <TableCell>
                           <Button
