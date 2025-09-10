@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Ticket, TicketStatus } from '@/types/ticket';
 import { useState } from 'react';
+import { stripHtmlAndImages } from '@/utils/htmlUtils';
 
 interface TicketInboxViewProps {
   tickets: Ticket[];
@@ -182,9 +183,9 @@ export function TicketInboxView({ tickets, onViewTicket }: TicketInboxViewProps)
                     <h3 className="font-semibold text-foreground mb-1 truncate">
                       {ticket.subject}
                     </h3>
-                    <div className="text-sm text-muted-foreground truncate prose prose-sm max-w-none">
-                      <div dangerouslySetInnerHTML={{ __html: ticket.description || '' }} />
-                    </div>
+                    <p className="text-sm text-muted-foreground truncate">
+                      {stripHtmlAndImages(ticket.description)}
+                    </p>
                   </div>
                   
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">

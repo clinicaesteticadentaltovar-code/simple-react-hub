@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Ticket, TicketStatus } from '@/types/ticket';
 import { useState } from 'react';
+import { stripHtmlAndImages } from '@/utils/htmlUtils';
 
 interface TicketTableViewProps {
   tickets: Ticket[];
@@ -136,8 +137,8 @@ export function TicketTableView({ tickets, onViewTicket }: TicketTableViewProps)
                 <TableCell>
                   <div>
                     <div className="font-medium">{ticket.subject}</div>
-                    <div className="text-sm text-muted-foreground truncate max-w-xs prose prose-sm">
-                      <div dangerouslySetInnerHTML={{ __html: ticket.description || '' }} />
+                    <div className="text-sm text-muted-foreground truncate max-w-xs">
+                      {stripHtmlAndImages(ticket.description)}
                     </div>
                   </div>
                 </TableCell>

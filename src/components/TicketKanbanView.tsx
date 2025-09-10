@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Ticket, TicketStatus } from '@/types/ticket';
 import { useMemo } from 'react';
+import { extractFirstImage, stripHtmlAndImages } from '@/utils/htmlUtils';
 
 interface TicketKanbanViewProps {
   tickets: Ticket[];
@@ -154,12 +155,25 @@ export function TicketKanbanView({ tickets, onViewTicket }: TicketKanbanViewProp
                           </DropdownMenu>
                         </div>
                         
-                        <div>
-                          <h3 className="font-semibold text-sm text-foreground mb-1 line-clamp-2">
-                            {ticket.subject}
-                          </h3>
-                          <div className="text-xs text-muted-foreground line-clamp-2 prose prose-sm max-w-none">
-                            <div dangerouslySetInnerHTML={{ __html: ticket.description || '' }} />
+                        <div className="flex-1">
+                          <div className="flex gap-2">
+                            <div className="flex-1">
+                              <h3 className="font-semibold text-sm text-foreground mb-1 line-clamp-2">
+                                {ticket.subject}
+                              </h3>
+                              <p className="text-xs text-muted-foreground line-clamp-2">
+                                {stripHtmlAndImages(ticket.description)}
+                              </p>
+                            </div>
+                            {extractFirstImage(ticket.description) && (
+                              <div className="w-12 h-12 flex-shrink-0">
+                                <img 
+                                  src={extractFirstImage(ticket.description)!} 
+                                  alt="Preview" 
+                                  className="w-full h-full object-cover rounded border"
+                                />
+                              </div>
+                            )}
                           </div>
                         </div>
                         

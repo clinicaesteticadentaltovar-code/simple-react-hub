@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Ticket, TicketStatus } from '@/types/ticket';
+import { stripHtmlAndImages } from '@/utils/htmlUtils';
 
 interface TicketCardsViewProps {
   tickets: Ticket[];
@@ -138,9 +139,9 @@ export function TicketCardsView({ tickets, onViewTicket }: TicketCardsViewProps)
                   })}
                 </p>
                 
-                <div className="text-sm text-foreground mb-4 line-clamp-2 prose prose-sm max-w-none">
-                  <div dangerouslySetInnerHTML={{ __html: ticket.description || '' }} />
-                </div>
+                <p className="text-sm text-foreground mb-4 line-clamp-2">
+                  {stripHtmlAndImages(ticket.description)}
+                </p>
                 
                 <div className="flex items-center gap-2">
                   <Button variant="outline" size="sm" className="gap-2">
