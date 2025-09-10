@@ -104,6 +104,8 @@ export function useSettings() {
           key,
           value: JSON.stringify(value),
           module: key.startsWith('chat_') ? 'chat' : 'general'
+        }, {
+          onConflict: 'key'
         });
 
       if (error) throw error;
