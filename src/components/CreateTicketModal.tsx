@@ -19,7 +19,7 @@ import {
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { useAreas } from "@/hooks/useAreas";
 import { Ticket, TicketPriority, TicketStatus, TicketCategory } from "@/types/ticket";
-import { Plus } from "lucide-react";
+import { Plus, ChevronDown, ChevronUp, User, Mail, MapPin, Briefcase, Building } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useTickets } from "@/hooks/useTickets";
@@ -32,6 +32,7 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
   const [open, setOpen] = useState(false);
   const [attachments, setAttachments] = useState<Array<{ name: string; url: string; size: number; tempPath?: string }>>([]);
   const [pendingTicketId, setPendingTicketId] = useState<string | null>(null);
+  const [showRequesterDetails, setShowRequesterDetails] = useState(false);
   const { uploadAttachment } = useTickets();
   const [formData, setFormData] = useState({
     code: "",
@@ -290,76 +291,125 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
 
           {/* Datos del Solicitante */}
           <div className="border-t pt-4">
-            <h4 className="font-medium mb-3 text-foreground">Datos del Solicitante</h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="requester">Nombre Completo *</Label>
-                <Input
-                  id="requester"
-                  value={formData.requester}
-                  onChange={(e) => setFormData({ ...formData, requester: e.target.value })}
-                  placeholder="Nombre del solicitante"
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="requesterEmail">Email *</Label>
-                <Input
-                  id="requesterEmail"
-                  type="email"
-                  value={formData.requesterEmail}
-                  onChange={(e) => setFormData({ ...formData, requesterEmail: e.target.value })}
-                  placeholder="email@ejemplo.com"
-                  required
-                />
-              </div>
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="font-medium text-foreground">Datos del Solicitante</h4>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowRequesterDetails(!showRequesterDetails)}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                {showRequesterDetails ? (
+                  <>
+                    <ChevronUp className="h-4 w-4 mr-1" />
+                    Ocultar
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="h-4 w-4 mr-1" />
+                    Mostrar
+                  </>
+                )}
+              </Button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
-                <div className="space-y-2">
-                  <Label htmlFor="requesterArea">Área *</Label>
-                  <Select 
-                    value={formData.requesterArea} 
-                    onValueChange={(value) => setFormData({ ...formData, requesterArea: value })}
-                    disabled={areasLoading}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder={areasLoading ? "Cargando áreas..." : "Selecciona área"} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {areas.map((area) => (
-                        <SelectItem key={area} value={area}>
-                          {area}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+            {!showRequesterDetails ? (
+              <div className="bg-muted/50 rounded-lg p-4 space-y-2">
+                <div className="flex items-center gap-2 text-sm">
+                  <User className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-medium">{formData.requester || "No especificado"}</span>
+                  {formData.requesterSede && (
+                    <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded">
+                      {formData.requesterSede}
+                    </span>
+                  )}
                 </div>
-              <div className="space-y-2">
-                <Label htmlFor="requesterCargo">Cargo</Label>
-                <Input
-                  id="requesterCargo"
-                  value={formData.requesterCargo}
-                  onChange={(e) => setFormData({ ...formData, requesterCargo: e.target.value })}
-                  placeholder="Cargo del solicitante"
-                />
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Mail className="h-4 w-4" />
+                  <span>{formData.requesterEmail || "No especificado"}</span>
+                </div>
+                {formData.requesterArea && (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Building className="h-4 w-4" />
+                    <span>{formData.requesterArea}</span>
+                    {formData.requesterCargo && <span> - {formData.requesterCargo}</span>}
+                  </div>
+                )}
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="requesterSede">Sede *</Label>
-                <Select 
-                  value={formData.requesterSede} 
-                  onValueChange={(value) => setFormData({ ...formData, requesterSede: value })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Arequipa">Arequipa</SelectItem>
-                    <SelectItem value="Lima">Lima</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="requester">Nombre Completo *</Label>
+                    <Input
+                      id="requester"
+                      value={formData.requester}
+                      onChange={(e) => setFormData({ ...formData, requester: e.target.value })}
+                      placeholder="Nombre del solicitante"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="requesterEmail">Email *</Label>
+                    <Input
+                      id="requesterEmail"
+                      type="email"
+                      value={formData.requesterEmail}
+                      onChange={(e) => setFormData({ ...formData, requesterEmail: e.target.value })}
+                      placeholder="email@ejemplo.com"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="requesterArea">Área *</Label>
+                    <Select 
+                      value={formData.requesterArea} 
+                      onValueChange={(value) => setFormData({ ...formData, requesterArea: value })}
+                      disabled={areasLoading}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder={areasLoading ? "Cargando áreas..." : "Selecciona área"} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {areas.map((area) => (
+                          <SelectItem key={area} value={area}>
+                            {area}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="requesterCargo">Cargo</Label>
+                    <Input
+                      id="requesterCargo"
+                      value={formData.requesterCargo}
+                      onChange={(e) => setFormData({ ...formData, requesterCargo: e.target.value })}
+                      placeholder="Cargo del solicitante"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="requesterSede">Sede *</Label>
+                    <Select 
+                      value={formData.requesterSede} 
+                      onValueChange={(value) => setFormData({ ...formData, requesterSede: value })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Arequipa">Arequipa</SelectItem>
+                        <SelectItem value="Lima">Lima</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

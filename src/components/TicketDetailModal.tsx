@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Ticket, TicketStatus, TicketPriority } from "@/types/ticket";
-import { Calendar, User, Mail, Tag, Clock, UserCheck } from "lucide-react";
+import { Calendar, User, Mail, Tag, Clock, UserCheck, ChevronDown, ChevronUp, Building } from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { useState } from "react";
@@ -61,6 +61,7 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
   const [status, setStatus] = useState<TicketStatus>(ticket?.status || 'open');
   const [priority, setPriority] = useState<TicketPriority>(ticket?.priority || 'medium');
   const [description, setDescription] = useState<string>(ticket?.description || '');
+  const [showRequesterDetails, setShowRequesterDetails] = useState(false);
   const { toast } = useToast();
 
   if (!ticket) return null;
@@ -103,31 +104,83 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
           </div>
 
           {/* Información del solicitante */}
-          <div className="bg-muted/50 rounded-lg p-4 space-y-3">
-            <div className="flex items-center gap-2 text-sm">
-              <User className="h-4 w-4 text-muted-foreground" />
-              <span className="font-medium">{ticket.requester}</span>
-              {ticket.requesterSede && (
-                <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded">
-                  {ticket.requesterSede}
-                </span>
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="font-medium text-foreground">Información del Solicitante</h4>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowRequesterDetails(!showRequesterDetails)}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                {showRequesterDetails ? (
+                  <>
+                    <ChevronUp className="h-4 w-4 mr-1" />
+                    Ocultar
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="h-4 w-4 mr-1" />
+                    Mostrar
+                  </>
+                )}
+              </Button>
+            </div>
+
+            <div className="bg-muted/50 rounded-lg p-4">
+              {!showRequesterDetails ? (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-sm">
+                    <User className="h-4 w-4 text-muted-foreground" />
+                    <span className="font-medium">{ticket.requester}</span>
+                    {ticket.requesterSede && (
+                      <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded">
+                        {ticket.requesterSede}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Mail className="h-4 w-4" />
+                    <span>{ticket.requesterEmail}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm">
+                    <Tag className="h-4 w-4 text-muted-foreground" />
+                    <Badge variant="outline" className="text-xs">
+                      {ticket.category}
+                    </Badge>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2 text-sm">
+                    <User className="h-4 w-4 text-muted-foreground" />
+                    <span className="font-medium">{ticket.requester}</span>
+                    {ticket.requesterSede && (
+                      <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded">
+                        {ticket.requesterSede}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Mail className="h-4 w-4" />
+                    <span>{ticket.requesterEmail}</span>
+                  </div>
+                  {ticket.requesterArea && (
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Building className="h-4 w-4" />
+                      <span><span className="font-medium">Área:</span> {ticket.requesterArea}</span>
+                      {ticket.requesterCargo && <span> - {ticket.requesterCargo}</span>}
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2 text-sm">
+                    <Tag className="h-4 w-4 text-muted-foreground" />
+                    <Badge variant="outline" className="text-xs">
+                      {ticket.category}
+                    </Badge>
+                  </div>
+                </div>
               )}
-            </div>
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Mail className="h-4 w-4" />
-              <span>{ticket.requesterEmail}</span>
-            </div>
-            {ticket.requesterArea && (
-              <div className="text-sm text-muted-foreground">
-                <span className="font-medium">Área:</span> {ticket.requesterArea}
-                {ticket.requesterCargo && <span> - {ticket.requesterCargo}</span>}
-              </div>
-            )}
-            <div className="flex items-center gap-2 text-sm">
-              <Tag className="h-4 w-4 text-muted-foreground" />
-              <Badge variant="outline" className="text-xs">
-                {ticket.category}
-              </Badge>
             </div>
           </div>
 
