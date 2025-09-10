@@ -121,10 +121,11 @@ export const useTicketActivities = (ticketId?: string) => {
           .eq('ticket_id', ticketId);
 
         if (allActivities && allActivities.length > 0) {
-          const avgProgress = Math.round(allActivities.reduce((acc, activity) => acc + activity.progress, 0) / allActivities.length);
+          // Check if ALL activities are at 100% progress (not just average)
+          const allCompleted = allActivities.every(activity => activity.progress === 100);
           
-          if (avgProgress === 100) {
-            // Auto-resolve ticket when all activities reach 100%
+          if (allCompleted) {
+            // Auto-resolve ticket when ALL activities reach 100%
             const { error: ticketError } = await supabase
               .from('tickets')
               .update({ status: 'resolved' })
@@ -180,9 +181,13 @@ export const useTicketActivities = (ticketId?: string) => {
   }, [loadActivities, toast]);
 
   const toggleComplete = useCallback(async (activity: TicketActivity) => {
+    const newCompleted = !activity.completed;
+    const newProgress = newCompleted ? 100 : 0;
+    
     const updates: Partial<TicketActivity> = {
-      completed: !activity.completed,
-      completed_at: !activity.completed ? new Date().toISOString() : undefined
+      completed: newCompleted,
+      completed_at: newCompleted ? new Date().toISOString() : undefined,
+      progress: newProgress
     };
 
     await updateActivity(activity.id, updates);
