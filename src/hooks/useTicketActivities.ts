@@ -97,6 +97,62 @@ export const useTicketActivities = (ticketId?: string) => {
     }
   }, [loadActivities, toast]);
 
+  const checkAndUpdateTicketStatus = useCallback(async (ticketId: string) => {
+    try {
+      // Get all activities for this ticket
+      const { data: allActivities, error: fetchError } = await supabase
+        .from('ticket_activities')
+        .select('progress, completed')
+        .eq('ticket_id', ticketId);
+
+      if (fetchError) {
+        console.error('Error fetching activities:', fetchError);
+        return;
+      }
+
+      if (allActivities && allActivities.length > 0) {
+        // Check if ALL activities are at 100% progress
+        const allCompleted = allActivities.every(activity => activity.progress === 100);
+        
+        console.log('Checking ticket status:', {
+          ticketId,
+          totalActivities: allActivities.length,
+          allCompleted,
+          activities: allActivities
+        });
+        
+        if (allCompleted) {
+          // Get current ticket status first
+          const { data: currentTicket } = await supabase
+            .from('tickets')
+            .select('status')
+            .eq('id', ticketId)
+            .single();
+
+          if (currentTicket && currentTicket.status !== 'resolved') {
+            // Auto-resolve ticket when ALL activities reach 100%
+            const { error: ticketError } = await supabase
+              .from('tickets')
+              .update({ status: 'resolved' })
+              .eq('id', ticketId);
+
+            if (ticketError) {
+              console.error('Error updating ticket status:', ticketError);
+            } else {
+              console.log('Ticket auto-resolved:', ticketId);
+              toast({
+                title: "Ticket Resuelto",
+                description: "El ticket se ha marcado como resuelto automáticamente al completar todas las actividades",
+              });
+            }
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error checking ticket status:', error);
+    }
+  }, [toast]);
+
   const updateActivity = useCallback(async (
     activityId: string,
     updates: Partial<TicketActivity>
@@ -113,32 +169,12 @@ export const useTicketActivities = (ticketId?: string) => {
         activity.id === activityId ? { ...activity, ...updates } : activity
       ));
 
-      // After updating activity, check if all activities are completed and update ticket status
+      // After updating activity, check ticket status
       if (ticketId) {
-        const { data: allActivities } = await supabase
-          .from('ticket_activities')
-          .select('progress')
-          .eq('ticket_id', ticketId);
-
-        if (allActivities && allActivities.length > 0) {
-          // Check if ALL activities are at 100% progress (not just average)
-          const allCompleted = allActivities.every(activity => activity.progress === 100);
-          
-          if (allCompleted) {
-            // Auto-resolve ticket when ALL activities reach 100%
-            const { error: ticketError } = await supabase
-              .from('tickets')
-              .update({ status: 'resolved' })
-              .eq('id', ticketId);
-
-            if (!ticketError) {
-              toast({
-                title: "Ticket Resuelto",
-                description: "El ticket se ha marcado como resuelto automáticamente al completar todas las actividades",
-              });
-            }
-          }
-        }
+        // Wait a bit to ensure the update is committed
+        setTimeout(() => {
+          checkAndUpdateTicketStatus(ticketId);
+        }, 500);
       }
 
       toast({
@@ -153,7 +189,7 @@ export const useTicketActivities = (ticketId?: string) => {
         variant: "destructive",
       });
     }
-  }, [toast, ticketId]);
+  }, [toast, ticketId, checkAndUpdateTicketStatus]);
 
   const deleteActivity = useCallback(async (activityId: string, ticketId: string) => {
     try {
@@ -206,6 +242,7 @@ export const useTicketActivities = (ticketId?: string) => {
     addActivity,
     updateActivity,
     deleteActivity,
-    toggleComplete
+    toggleComplete,
+    checkAndUpdateTicketStatus
   };
 };
