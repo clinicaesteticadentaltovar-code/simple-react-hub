@@ -79,10 +79,8 @@ export default function Tickets() {
     });
   }, [tickets, searchTerm, statusFilter, dateFilter, dateRange]);
 
-  // For kanban view, show all tickets. For other views, show unresolved tickets
-  const displayTickets = viewMode === 'kanban' ? filteredTickets : filteredTickets.filter(ticket => 
-    ticket.status === 'open' || ticket.status === 'in_progress'
-  );
+  // Show all filtered tickets in all views
+  const displayTickets = filteredTickets;
 
   // Handle URL parameters for filtering
   useEffect(() => {
