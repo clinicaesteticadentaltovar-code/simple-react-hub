@@ -118,7 +118,7 @@ export const DateFilter = ({ value, dateRange, onValueChange, onDateRangeChange 
             {getFilterLabel()}
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent className="bg-background border border-border shadow-lg">
+        <DropdownMenuContent className="bg-background border border-border shadow-lg z-50">
           <DropdownMenuItem onClick={() => handleFilterSelect('all')}>
             Todas las fechas
           </DropdownMenuItem>
@@ -143,7 +143,7 @@ export const DateFilter = ({ value, dateRange, onValueChange, onDateRangeChange 
         <PopoverTrigger asChild>
           <div />
         </PopoverTrigger>
-        <PopoverContent className="w-auto p-0 bg-background border border-border shadow-lg" align="start">
+        <PopoverContent className="w-auto p-0 bg-background border border-border shadow-lg z-50 pointer-events-auto" align="start">
           <div className="p-4">
             <h4 className="font-medium mb-4">Seleccionar rango de fechas</h4>
             <div className="space-y-4">
@@ -169,7 +169,7 @@ export const DateFilter = ({ value, dateRange, onValueChange, onDateRangeChange 
                       )}
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0 bg-background" align="start">
+                  <PopoverContent className="w-auto p-0 bg-background z-50 pointer-events-auto" align="start">
                     <Calendar
                       mode="single"
                       selected={dateRange.from}
@@ -205,7 +205,7 @@ export const DateFilter = ({ value, dateRange, onValueChange, onDateRangeChange 
                       )}
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0 bg-background" align="start">
+                  <PopoverContent className="w-auto p-0 bg-background z-50 pointer-events-auto" align="start">
                     <Calendar
                       mode="single"
                       selected={dateRange.to}
