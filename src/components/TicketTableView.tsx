@@ -136,8 +136,8 @@ export function TicketTableView({ tickets, onViewTicket }: TicketTableViewProps)
                 <TableCell>
                   <div>
                     <div className="font-medium">{ticket.subject}</div>
-                    <div className="text-sm text-muted-foreground truncate max-w-xs">
-                      {ticket.description}
+                    <div className="text-sm text-muted-foreground truncate max-w-xs prose prose-sm">
+                      <div dangerouslySetInnerHTML={{ __html: ticket.description || '' }} />
                     </div>
                   </div>
                 </TableCell>

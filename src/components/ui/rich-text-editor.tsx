@@ -16,6 +16,8 @@ import {
   Link as LinkIcon 
 } from 'lucide-react';
 import { useState, useRef } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
 
 interface RichTextEditorProps {
   content: string;
@@ -28,6 +30,8 @@ export const RichTextEditor = ({ content, onChange, placeholder, className }: Ri
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [imageUrl, setImageUrl] = useState('');
   const [showImageDialog, setShowImageDialog] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const { toast } = useToast();
 
   const editor = useEditor({
     extensions: [
@@ -58,12 +62,7 @@ export const RichTextEditor = ({ content, onChange, placeholder, className }: Ri
             event.preventDefault();
             const file = item.getAsFile();
             if (file) {
-              const reader = new FileReader();
-              reader.onload = (e) => {
-                const src = e.target?.result as string;
-                editor?.commands.setImage({ src });
-              };
-              reader.readAsDataURL(file);
+              uploadImageFile(file);
             }
             return true;
           }
@@ -85,21 +84,61 @@ export const RichTextEditor = ({ content, onChange, placeholder, className }: Ri
     fileInputRef.current?.click();
   };
 
+  const uploadImageFile = async (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Error",
+        description: "Solo se permiten archivos de imagen.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      setUploading(true);
+      
+      // Generate unique filename
+      const fileExt = file.name.split('.').pop();
+      const fileName = `editor-images/${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
+      
+      // Upload to Supabase Storage
+      const { data, error } = await supabase.storage
+        .from('ticket-attachments')
+        .upload(fileName, file);
+        
+      if (error) throw error;
+      
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('ticket-attachments')
+        .getPublicUrl(fileName);
+        
+      // Insert image into editor
+      editor?.commands.setImage({ src: publicUrl });
+      
+      toast({
+        title: "Imagen subida",
+        description: "La imagen se ha agregado correctamente.",
+      });
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      toast({
+        title: "Error",
+        description: "No se pudo subir la imagen.",
+        variant: "destructive"
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const src = e.target?.result as string;
-        if (file.type.startsWith('image/')) {
-          editor?.commands.setImage({ src });
-        } else {
-          // For non-image files, insert as a link
-          editor?.commands.insertContent(`<p><a href="${src}" download="${file.name}">${file.name}</a></p>`);
-        }
-      };
-      reader.readAsDataURL(file);
+    if (file && file.type.startsWith('image/')) {
+      uploadImageFile(file);
     }
+    // Reset input
+    event.target.value = '';
   };
 
   if (!editor) {
@@ -158,6 +197,7 @@ export const RichTextEditor = ({ content, onChange, placeholder, className }: Ri
           variant="ghost"
           size="sm"
           onClick={handleFileAttachment}
+          disabled={uploading}
         >
           <Paperclip className="h-4 w-4" />
         </Button>
@@ -189,7 +229,7 @@ export const RichTextEditor = ({ content, onChange, placeholder, className }: Ri
         ref={fileInputRef}
         onChange={handleFileChange}
         style={{ display: 'none' }}
-        accept="image/*,.pdf,.doc,.docx,.txt"
+        accept="image/*"
       />
     </div>
   );

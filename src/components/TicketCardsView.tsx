@@ -138,9 +138,9 @@ export function TicketCardsView({ tickets, onViewTicket }: TicketCardsViewProps)
                   })}
                 </p>
                 
-                <p className="text-sm text-foreground mb-4 line-clamp-2">
-                  {ticket.description}
-                </p>
+                <div className="text-sm text-foreground mb-4 line-clamp-2 prose prose-sm max-w-none">
+                  <div dangerouslySetInnerHTML={{ __html: ticket.description || '' }} />
+                </div>
                 
                 <div className="flex items-center gap-2">
                   <Button variant="outline" size="sm" className="gap-2">

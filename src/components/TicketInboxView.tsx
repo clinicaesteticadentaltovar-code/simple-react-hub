@@ -182,9 +182,9 @@ export function TicketInboxView({ tickets, onViewTicket }: TicketInboxViewProps)
                     <h3 className="font-semibold text-foreground mb-1 truncate">
                       {ticket.subject}
                     </h3>
-                    <p className="text-sm text-muted-foreground truncate">
-                      {ticket.description}
-                    </p>
+                    <div className="text-sm text-muted-foreground truncate prose prose-sm max-w-none">
+                      <div dangerouslySetInnerHTML={{ __html: ticket.description || '' }} />
+                    </div>
                   </div>
                   
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -281,9 +281,7 @@ export function TicketInboxView({ tickets, onViewTicket }: TicketInboxViewProps)
               {/* Content */}
               <div className="flex-1 p-6 overflow-y-auto">
                 <div className="prose prose-sm max-w-none">
-                  <p className="text-foreground whitespace-pre-wrap">
-                    {previewTicket.description}
-                  </p>
+                  <div dangerouslySetInnerHTML={{ __html: previewTicket.description || '' }} />
                 </div>
               </div>
 

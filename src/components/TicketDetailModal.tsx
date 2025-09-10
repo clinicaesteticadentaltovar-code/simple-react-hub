@@ -247,11 +247,9 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
           {/* Descripción */}
           <div>
             <h4 className="font-medium mb-3">Descripción</h4>
-            <RichTextEditor
-              content={description}
-              onChange={setDescription}
-              className="min-h-[120px]"
-            />
+            <div className="min-h-[120px] prose prose-sm max-w-none border rounded-md p-3">
+              <div dangerouslySetInnerHTML={{ __html: description || '' }} />
+            </div>
           </div>
 
           {/* Etiquetas */}

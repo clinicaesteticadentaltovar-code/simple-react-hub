@@ -158,9 +158,9 @@ export function TicketKanbanView({ tickets, onViewTicket }: TicketKanbanViewProp
                           <h3 className="font-semibold text-sm text-foreground mb-1 line-clamp-2">
                             {ticket.subject}
                           </h3>
-                          <p className="text-xs text-muted-foreground line-clamp-2">
-                            {ticket.description}
-                          </p>
+                          <div className="text-xs text-muted-foreground line-clamp-2 prose prose-sm max-w-none">
+                            <div dangerouslySetInnerHTML={{ __html: ticket.description || '' }} />
+                          </div>
                         </div>
                         
                         <div className="flex items-center justify-between">
