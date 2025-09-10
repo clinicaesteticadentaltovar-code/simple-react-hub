@@ -1,0 +1,434 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+
+export interface AppSetting {
+  id: string;
+  key: string;
+  value: any;
+  description?: string;
+  module: string;
+}
+
+export interface TicketCategory {
+  id: string;
+  name: string;
+  color: string;
+  description?: string;
+  is_active: boolean;
+}
+
+export interface TicketPriority {
+  id: string;
+  name: string;
+  level: number;
+  color: string;
+  description?: string;
+  is_active: boolean;
+}
+
+export interface TicketStatus {
+  id: string;
+  name: string;
+  slug: string;
+  color: string;
+  description?: string;
+  is_active: boolean;
+  order_index: number;
+}
+
+export interface UserPermission {
+  id: string;
+  user_id: string;
+  page_slug: string;
+  can_access: boolean;
+}
+
+export function useSettings() {
+  const [appSettings, setAppSettings] = useState<AppSetting[]>([]);
+  const [ticketCategories, setTicketCategories] = useState<TicketCategory[]>([]);
+  const [ticketPriorities, setTicketPriorities] = useState<TicketPriority[]>([]);
+  const [ticketStatuses, setTicketStatuses] = useState<TicketStatus[]>([]);
+  const [userPermissions, setUserPermissions] = useState<UserPermission[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
+
+  // Fetch all settings
+  const fetchSettings = async () => {
+    try {
+      setLoading(true);
+
+      const [
+        { data: settings, error: settingsError },
+        { data: categories, error: categoriesError },
+        { data: priorities, error: prioritiesError },
+        { data: statuses, error: statusesError },
+        { data: permissions, error: permissionsError }
+      ] = await Promise.all([
+        supabase.from('app_settings').select('*').order('module, key'),
+        supabase.from('ticket_categories').select('*').order('name'),
+        supabase.from('ticket_priorities').select('*').order('level'),
+        supabase.from('ticket_statuses').select('*').order('order_index'),
+        supabase.from('user_permissions').select('*')
+      ]);
+
+      if (settingsError) throw settingsError;
+      if (categoriesError) throw categoriesError;
+      if (prioritiesError) throw prioritiesError;
+      if (statusesError) throw statusesError;
+      if (permissionsError) throw permissionsError;
+
+      setAppSettings(settings || []);
+      setTicketCategories(categories || []);
+      setTicketPriorities(priorities || []);
+      setTicketStatuses(statuses || []);
+      setUserPermissions(permissions || []);
+    } catch (error) {
+      console.error('Error fetching settings:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudieron cargar las configuraciones"
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Update app setting
+  const updateAppSetting = async (key: string, value: any) => {
+    try {
+      const { error } = await supabase
+        .from('app_settings')
+        .upsert({
+          key,
+          value: JSON.stringify(value),
+          module: key.startsWith('chat_') ? 'chat' : 'general'
+        });
+
+      if (error) throw error;
+      
+      toast({
+        title: "Configuración actualizada",
+        description: "Los cambios se han guardado correctamente"
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error updating setting:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo actualizar la configuración"
+      });
+    }
+  };
+
+  // CRUD for ticket categories
+  const createCategory = async (category: Omit<TicketCategory, 'id'>) => {
+    try {
+      const { error } = await supabase
+        .from('ticket_categories')
+        .insert(category);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Categoría creada",
+        description: `La categoría "${category.name}" se ha creado correctamente`
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error creating category:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo crear la categoría"
+      });
+    }
+  };
+
+  const updateCategory = async (id: string, updates: Partial<TicketCategory>) => {
+    try {
+      const { error } = await supabase
+        .from('ticket_categories')
+        .update(updates)
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Categoría actualizada",
+        description: "Los cambios se han guardado correctamente"
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error updating category:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo actualizar la categoría"
+      });
+    }
+  };
+
+  const deleteCategory = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from('ticket_categories')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Categoría eliminada",
+        description: "La categoría se ha eliminado correctamente"
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error deleting category:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo eliminar la categoría"
+      });
+    }
+  };
+
+  // CRUD for ticket priorities
+  const createPriority = async (priority: Omit<TicketPriority, 'id'>) => {
+    try {
+      const { error } = await supabase
+        .from('ticket_priorities')
+        .insert(priority);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Prioridad creada",
+        description: `La prioridad "${priority.name}" se ha creado correctamente`
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error creating priority:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo crear la prioridad"
+      });
+    }
+  };
+
+  const updatePriority = async (id: string, updates: Partial<TicketPriority>) => {
+    try {
+      const { error } = await supabase
+        .from('ticket_priorities')
+        .update(updates)
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Prioridad actualizada",
+        description: "Los cambios se han guardado correctamente"
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error updating priority:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo actualizar la prioridad"
+      });
+    }
+  };
+
+  const deletePriority = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from('ticket_priorities')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Prioridad eliminada",
+        description: "La prioridad se ha eliminado correctamente"
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error deleting priority:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo eliminar la prioridad"
+      });
+    }
+  };
+
+  // CRUD for ticket statuses
+  const createStatus = async (status: Omit<TicketStatus, 'id'>) => {
+    try {
+      const { error } = await supabase
+        .from('ticket_statuses')
+        .insert(status);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Estado creado",
+        description: `El estado "${status.name}" se ha creado correctamente`
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error creating status:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo crear el estado"
+      });
+    }
+  };
+
+  const updateStatus = async (id: string, updates: Partial<TicketStatus>) => {
+    try {
+      const { error } = await supabase
+        .from('ticket_statuses')
+        .update(updates)
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Estado actualizado",
+        description: "Los cambios se han guardado correctamente"
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error updating status:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo actualizar el estado"
+      });
+    }
+  };
+
+  const deleteStatus = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from('ticket_statuses')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Estado eliminado",
+        description: "El estado se ha eliminado correctamente"
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error deleting status:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo eliminar el estado"
+      });
+    }
+  };
+
+  // User permissions management
+  const updateUserPermissions = async (userId: string, permissions: { page_slug: string; can_access: boolean }[]) => {
+    try {
+      // Delete existing permissions for this user
+      await supabase
+        .from('user_permissions')
+        .delete()
+        .eq('user_id', userId);
+
+      // Insert new permissions
+      const permissionsToInsert = permissions
+        .filter(p => p.can_access)
+        .map(p => ({
+          user_id: userId,
+          page_slug: p.page_slug,
+          can_access: p.can_access
+        }));
+
+      if (permissionsToInsert.length > 0) {
+        const { error } = await supabase
+          .from('user_permissions')
+          .insert(permissionsToInsert);
+
+        if (error) throw error;
+      }
+      
+      toast({
+        title: "Permisos actualizados",
+        description: "Los permisos del usuario se han actualizado correctamente"
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error updating user permissions:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudieron actualizar los permisos"
+      });
+    }
+  };
+
+  // Get setting value helper
+  const getSettingValue = (key: string, defaultValue: any = null) => {
+    const setting = appSettings.find(s => s.key === key);
+    if (!setting) return defaultValue;
+    
+    try {
+      return JSON.parse(setting.value);
+    } catch {
+      return setting.value;
+    }
+  };
+
+  useEffect(() => {
+    fetchSettings();
+  }, []);
+
+  return {
+    // Data
+    appSettings,
+    ticketCategories,
+    ticketPriorities,
+    ticketStatuses,
+    userPermissions,
+    loading,
+    
+    // Actions
+    updateAppSetting,
+    createCategory,
+    updateCategory,
+    deleteCategory,
+    createPriority,
+    updatePriority,
+    deletePriority,
+    createStatus,
+    updateStatus,
+    deleteStatus,
+    updateUserPermissions,
+    getSettingValue,
+    refreshSettings: fetchSettings
+  };
+}
