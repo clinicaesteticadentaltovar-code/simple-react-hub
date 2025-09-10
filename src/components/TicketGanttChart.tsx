@@ -54,7 +54,7 @@ export const TicketGanttChart = ({ activities }: TicketGanttChartProps) => {
 
   const totalStatus = getActivityStatus(totalProgress);
 
-  if (!chartData || activities.length === 0) {
+  if (!chartData && activities.length === 0) {
     return (
       <Card>
         <CardHeader>
@@ -109,15 +109,33 @@ export const TicketGanttChart = ({ activities }: TicketGanttChartProps) => {
           </div>
         )}
 
-        {isExpanded && (
+        {isExpanded && chartData && (
           <div className="flex justify-between text-sm text-muted-foreground">
             <span>{format(chartData.startDate, "dd/MM/yyyy")}</span>
             <span>{format(chartData.endDate, "dd/MM/yyyy")}</span>
           </div>
         )}
+
+        {/* Show general progress when no activities but collapsed */}
+        {!isExpanded && activities.length === 0 && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between text-sm">
+              <span>Progreso Total: 0%</span>
+              <Badge variant="secondary">
+                Pendiente
+              </Badge>
+            </div>
+            <div className="space-y-2">
+              <Progress value={0} className="h-3" />
+              <div className="flex justify-between text-xs text-muted-foreground">
+                <span>No hay actividades asignadas aún</span>
+              </div>
+            </div>
+          </div>
+        )}
       </CardHeader>
       
-      {isExpanded && (
+      {isExpanded && chartData && (
         <CardContent>
           <div className="space-y-4">
             {chartData.activities.map((activity) => {
@@ -183,6 +201,24 @@ export const TicketGanttChart = ({ activities }: TicketGanttChartProps) => {
                 ({Math.round((activities.filter(a => a.completed).length / activities.length) * 100)}%)
               </span>
             </div>
+          </div>
+        </CardContent>
+      )}
+
+      {/* Show expanded view for no activities case */}
+      {isExpanded && activities.length === 0 && (
+        <CardContent>
+          <div className="bg-muted/50 rounded-lg p-4 text-center">
+            <h4 className="font-medium mb-2">Progreso de Actividades</h4>
+            <div className="flex items-center justify-center gap-2 mb-2">
+              <div className="flex-1 max-w-xs">
+                <Progress value={0} className="h-2" />
+              </div>
+              <span className="text-sm font-medium min-w-[35px]">0%</span>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              No hay actividades asignadas aún
+            </p>
           </div>
         </CardContent>
       )}
