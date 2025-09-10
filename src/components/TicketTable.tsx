@@ -65,7 +65,7 @@ export const TicketTable = ({ tickets, onViewTicket }: TicketTableProps) => {
     const matchesSearch = 
       ticket.subject.toLowerCase().includes(searchTerm.toLowerCase()) ||
       ticket.requester.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      ticket.id.toLowerCase().includes(searchTerm.toLowerCase());
+      ticket.code.toLowerCase().includes(searchTerm.toLowerCase());
     
     const matchesStatus = statusFilter === "all" || ticket.status === statusFilter;
     
@@ -78,7 +78,7 @@ export const TicketTable = ({ tickets, onViewTicket }: TicketTableProps) => {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Buscar tickets por ID, asunto o solicitante..."
+            placeholder="Buscar tickets por código, asunto o solicitante..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10"
@@ -113,7 +113,7 @@ export const TicketTable = ({ tickets, onViewTicket }: TicketTableProps) => {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>ID</TableHead>
+              <TableHead>Código</TableHead>
               <TableHead>Asunto</TableHead>
               <TableHead>Solicitante</TableHead>
               <TableHead>Estado</TableHead>
@@ -127,7 +127,7 @@ export const TicketTable = ({ tickets, onViewTicket }: TicketTableProps) => {
           <TableBody>
             {filteredTickets.map((ticket) => (
               <TableRow key={ticket.id} className="hover:bg-muted/50 transition-colors">
-                <TableCell className="font-medium text-primary">{ticket.id}</TableCell>
+                <TableCell className="font-medium text-primary">{ticket.code}</TableCell>
                 <TableCell className="max-w-xs">
                   <div className="truncate font-medium">{ticket.subject}</div>
                 </TableCell>

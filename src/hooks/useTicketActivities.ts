@@ -113,6 +113,33 @@ export const useTicketActivities = (ticketId?: string) => {
         activity.id === activityId ? { ...activity, ...updates } : activity
       ));
 
+      // After updating activity, check if all activities are completed and update ticket status
+      if (ticketId) {
+        const { data: allActivities } = await supabase
+          .from('ticket_activities')
+          .select('progress')
+          .eq('ticket_id', ticketId);
+
+        if (allActivities && allActivities.length > 0) {
+          const avgProgress = Math.round(allActivities.reduce((acc, activity) => acc + activity.progress, 0) / allActivities.length);
+          
+          if (avgProgress === 100) {
+            // Auto-resolve ticket when all activities reach 100%
+            const { error: ticketError } = await supabase
+              .from('tickets')
+              .update({ status: 'resolved' })
+              .eq('id', ticketId);
+
+            if (!ticketError) {
+              toast({
+                title: "Ticket Resuelto",
+                description: "El ticket se ha marcado como resuelto automáticamente al completar todas las actividades",
+              });
+            }
+          }
+        }
+      }
+
       toast({
         title: "Éxito",
         description: "Actividad actualizada correctamente",
@@ -125,7 +152,7 @@ export const useTicketActivities = (ticketId?: string) => {
         variant: "destructive",
       });
     }
-  }, [toast]);
+  }, [toast, ticketId]);
 
   const deleteActivity = useCallback(async (activityId: string, ticketId: string) => {
     try {

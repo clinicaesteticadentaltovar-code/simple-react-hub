@@ -24,6 +24,13 @@ import {
 import { Ticket, TicketStatus } from '@/types/ticket';
 import { useState } from 'react';
 import { stripHtmlAndImages } from '@/utils/htmlUtils';
+import { TicketResponseThread } from '@/components/TicketResponseThread';
+import { TicketGanttChart } from '@/components/TicketGanttChart';
+import { useTicketResponses } from '@/hooks/support/useTicketResponses';
+import { useTicketActivities } from '@/hooks/useTicketActivities';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import { useEffect } from 'react';
 
 interface TicketInboxViewProps {
   tickets: Ticket[];
@@ -33,6 +40,39 @@ interface TicketInboxViewProps {
 export function TicketInboxView({ tickets, onViewTicket }: TicketInboxViewProps) {
   const [selectedTickets, setSelectedTickets] = useState<string[]>([]);
   const [previewTicket, setPreviewTicket] = useState<Ticket | null>(tickets[0] || null);
+  const [userRole, setUserRole] = useState<string>('usuario');
+  const { user } = useAuth();
+
+  // Hooks for ticket data
+  const { activities } = useTicketActivities(previewTicket?.id);
+  const { 
+    responses, 
+    isLoading: responsesLoading, 
+    addResponse 
+  } = useTicketResponses(previewTicket?.id);
+
+  // Load user role when preview ticket changes
+  useEffect(() => {
+    if (!previewTicket || !user) return;
+
+    const loadUserRole = async () => {
+      try {
+        const { data: profileData } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('user_id', user.id)
+          .single();
+
+        if (profileData) {
+          setUserRole(profileData.role);
+        }
+      } catch (error) {
+        console.error('Error loading user role:', error);
+      }
+    };
+
+    loadUserRole();
+  }, [previewTicket, user]);
 
   const getStatusBadge = (status: TicketStatus) => {
     switch (status) {
@@ -280,27 +320,36 @@ export function TicketInboxView({ tickets, onViewTicket }: TicketInboxViewProps)
               </div>
 
               {/* Content */}
-              <div className="flex-1 p-6 overflow-y-auto">
-                <div className="prose prose-sm max-w-none">
-                  <div dangerouslySetInnerHTML={{ __html: previewTicket.description || '' }} />
-                </div>
-              </div>
-
-              {/* Actions */}
-              <div className="p-6 border-t bg-muted/20">
-                <div className="flex items-center gap-3">
-                  <Button className="gap-2">
-                    <MessageCircle className="h-4 w-4" />
-                    Responder
-                  </Button>
-                  <Button variant="outline" className="gap-2">
-                    <NotebookPen className="h-4 w-4" />
-                    Añadir nota
-                  </Button>
-                  <Button variant="outline" className="gap-2">
-                    <Archive className="h-4 w-4" />
-                    Archivar
-                  </Button>
+              <div className="flex-1 overflow-y-auto">
+                <div className="p-6 space-y-6">
+                  {/* Description */}
+                  <div>
+                    <h4 className="font-medium text-foreground mb-3">Descripción</h4>
+                    <div className="prose prose-sm max-w-none">
+                      <div dangerouslySetInnerHTML={{ __html: previewTicket.description || '' }} />
+                    </div>
+                  </div>
+                  
+                  {/* Response Thread */}
+                  <div>
+                    <h4 className="font-medium text-foreground mb-3">Hilo de Respuestas</h4>
+                    <TicketResponseThread
+                      responses={responses || []}
+                      onAddResponse={async (content, isInternal) => {
+                        if (previewTicket?.id) {
+                          await addResponse(previewTicket.id, content, isInternal);
+                        }
+                      }}
+                      isLoading={responsesLoading}
+                      currentUserRole={userRole}
+                    />
+                  </div>
+                  
+                  {/* Activities & Progress */}
+                  <div>
+                    <h4 className="font-medium text-foreground mb-3">Actividades y Progreso</h4>
+                    <TicketGanttChart activities={activities || []} />
+                  </div>
                 </div>
               </div>
             </CardContent>
