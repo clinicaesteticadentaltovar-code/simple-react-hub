@@ -50,18 +50,14 @@ export function AppSidebar() {
   return (
     <Sidebar className={collapsed ? "w-14" : "w-64"} collapsible="icon">
       <SidebarHeader className="p-4">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center justify-center w-10 h-10 bg-primary rounded-lg shadow-md">
-            <div className="text-primary-foreground font-bold text-lg">🐂</div>
+        <div className="flex items-center gap-2">
+          <div className="flex items-center justify-center w-8 h-8 bg-gradient-primary rounded-lg">
+            <Headphones className="h-5 w-5 text-primary-foreground" />
           </div>
           {!collapsed && (
             <div>
-              <h2 className="font-bold text-lg text-sidebar-foreground">
-                <span className="text-primary">Livi</span>
-                <span className="text-accent">.</span>
-                <span className="text-secondary">gui</span>
-              </h2>
-              <p className="text-xs text-sidebar-foreground/70 font-medium">soluciones rápidas y duraderas</p>
+              <h2 className="font-semibold text-sidebar-foreground">TicketDesk Pro</h2>
+              <p className="text-xs text-sidebar-foreground/70">Sistema de Gestión</p>
             </div>
           )}
         </div>
