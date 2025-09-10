@@ -21,7 +21,9 @@ export const useTicketResponses = (ticketId?: string) => {
   const [responses, setResponses] = useState<TicketResponse[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
-  const loadResponses = useCallback(async (ticketId: string) => {
+  const loadResponses = useCallback(async (id: string) => {
+    if (!id) return;
+    
     setIsLoading(true);
     try {
       const { data: responsesData, error } = await supabase
@@ -34,7 +36,7 @@ export const useTicketResponses = (ticketId?: string) => {
             role
           )
         `)
-        .eq('ticket_id', ticketId)
+        .eq('ticket_id', id)
         .order('created_at', { ascending: true });
 
       if (error) throw error;
@@ -110,7 +112,11 @@ export const useTicketResponses = (ticketId?: string) => {
 
   // Set up realtime subscription for automatic updates
   useEffect(() => {
-    if (!ticketId) return;
+    if (!ticketId) {
+      setResponses([]);
+      setIsLoading(false);
+      return;
+    }
 
     // Initial load
     loadResponses(ticketId);

@@ -144,6 +144,11 @@ export const useTicketActivities = (ticketId?: string) => {
                 title: "Ticket Resuelto",
                 description: "El ticket se ha marcado como resuelto automáticamente al completar todas las actividades",
               });
+              
+              // Force immediate refresh of activities to trigger UI updates
+              setTimeout(() => {
+                loadActivities(ticketId);
+              }, 100);
             }
           }
         }
@@ -151,7 +156,7 @@ export const useTicketActivities = (ticketId?: string) => {
     } catch (error) {
       console.error('Error checking ticket status:', error);
     }
-  }, [toast]);
+  }, [toast, loadActivities]);
 
   const updateActivity = useCallback(async (
     activityId: string,
@@ -232,8 +237,61 @@ export const useTicketActivities = (ticketId?: string) => {
   useEffect(() => {
     if (ticketId) {
       loadActivities(ticketId);
+      // Also check ticket status when component mounts
+      setTimeout(() => {
+        checkAndUpdateTicketStatus(ticketId);
+      }, 1000);
     }
-  }, [ticketId, loadActivities]);
+  }, [ticketId, loadActivities, checkAndUpdateTicketStatus]);
+
+  // Function to manually check and update all ticket statuses
+  const checkAllTicketStatuses = useCallback(async () => {
+    try {
+      // Get all tickets first
+      const { data: tickets, error: ticketsError } = await supabase
+        .from('tickets')
+        .select('id, status');
+
+      if (ticketsError) throw ticketsError;
+
+      for (const ticket of tickets || []) {
+        // Get activities for each ticket separately
+        const { data: activities, error: activitiesError } = await supabase
+          .from('ticket_activities')
+          .select('progress')
+          .eq('ticket_id', ticket.id);
+
+        if (activitiesError) {
+          console.error(`Error fetching activities for ticket ${ticket.id}:`, activitiesError);
+          continue;
+        }
+
+        if (activities && activities.length > 0) {
+          const allCompleted = activities.every(activity => activity.progress === 100);
+          
+          if (allCompleted && ticket.status !== 'resolved') {
+            console.log(`Auto-resolving ticket ${ticket.id} - all activities at 100%`);
+            
+            const { error: updateError } = await supabase
+              .from('tickets')
+              .update({ status: 'resolved' })
+              .eq('id', ticket.id);
+
+            if (!updateError) {
+              toast({
+                title: "Ticket Resuelto",
+                description: `Ticket ${ticket.id} marcado como resuelto automáticamente`,
+              });
+            } else {
+              console.error(`Error updating ticket ${ticket.id}:`, updateError);
+            }
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error checking all ticket statuses:', error);
+    }
+  }, [toast]);
 
   return {
     activities,
@@ -243,6 +301,7 @@ export const useTicketActivities = (ticketId?: string) => {
     updateActivity,
     deleteActivity,
     toggleComplete,
-    checkAndUpdateTicketStatus
+    checkAndUpdateTicketStatus,
+    checkAllTicketStatuses
   };
 };
