@@ -59,6 +59,21 @@ export const useTicketResponses = (ticketId?: string) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Usuario no autenticado');
 
+      // Get user profile to check if they are the admin
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('email')
+        .eq('user_id', user.id)
+        .single();
+
+      // Get current ticket status
+      const { data: ticket } = await supabase
+        .from('tickets')
+        .select('status')
+        .eq('id', ticketId)
+        .single();
+
+      // Insert the response
       const { error } = await supabase
         .from('ticket_responses')
         .insert({
@@ -70,7 +85,22 @@ export const useTicketResponses = (ticketId?: string) => {
 
       if (error) throw error;
 
-      toast.success('Respuesta agregada correctamente');
+      // If admin responds and ticket is open, change status to in_progress
+      if (profile?.email === 'supervisorti@livigui.com' && ticket?.status === 'open') {
+        const { error: updateError } = await supabase
+          .from('tickets')
+          .update({ status: 'in_progress' })
+          .eq('id', ticketId);
+
+        if (updateError) {
+          console.error('Error updating ticket status:', updateError);
+        } else {
+          toast.success('Respuesta agregada y ticket marcado en progreso');
+        }
+      } else {
+        toast.success('Respuesta agregada correctamente');
+      }
+      
       // Don't reload manually - let realtime handle it
     } catch (error) {
       console.error('Error adding response:', error);
