@@ -105,7 +105,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Send email to requester
     const requesterEmailResponse = await resend.emails.send({
-      from: "Livi.gui Support <support@livigui.com>",
+      from: "Soporte Livigui <support@livigui.com>",
       to: [requesterFinalEmail],
       subject: requesterContent.subject,
       html: requesterContent.html,
@@ -115,7 +115,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Send notification to TI team
     const tiEmailResponse = await resend.emails.send({
-      from: "Livi.gui Support <support@livigui.com>", 
+      from: "Soporte Livigui <support@livigui.com>", 
       to: finalRecipients,
       subject: tiContent.subject,
       html: tiContent.html,
@@ -152,58 +152,120 @@ const handler = async (req: Request): Promise<Response> => {
 
 function generateEmailContent(type: string, data: any): { requesterContent: any, tiContent: any } {
   const baseStyle = "font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;";
+  
+  // Status colors mapping
+  const statusColors = {
+    open: { bg: '#dc2626', text: '#ffffff', label: 'Abierto' },
+    in_progress: { bg: '#2563eb', text: '#ffffff', label: 'En Progreso' },
+    resolved: { bg: '#16a34a', text: '#ffffff', label: 'Resuelto' },
+    closed: { bg: '#6b7280', text: '#ffffff', label: 'Cerrado' }
+  };
+
+  // Priority colors mapping
+  const priorityColors = {
+    low: { bg: '#6b7280', text: '#ffffff', label: 'Baja' },
+    medium: { bg: '#2563eb', text: '#ffffff', label: 'Media' },
+    high: { bg: '#ea580c', text: '#ffffff', label: 'Alta' },
+    critical: { bg: '#dc2626', text: '#ffffff', label: 'Crítica' }
+  };
+
+  const reviewButtonHtml = `
+    <div style="text-align: center; margin: 30px 0;">
+      <a href="https://ticketdesk.livigui.com/auth" 
+         style="display: inline-block; background-color: #2563eb; color: #ffffff; padding: 12px 24px; 
+                text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 14px;">
+        📋 Revisar Ticket
+      </a>
+    </div>
+  `;
+  
   const footerHtml = `
     <hr style="margin: 30px 0; border: none; border-top: 1px solid #e2e8f0;">
     <p style="font-size: 12px; color: #64748b;">
-      Sistema de Tickets - Livi.gui<br>
+      Sistema de Tickets - LIVIGUI<br>
       Este es un email automático, por favor no responder directamente.
     </p>
   `;
 
   switch (type) {
     case 'ticket_created':
+      const statusColor = statusColors[data.newStatus] || statusColors.open;
+      const priorityColor = priorityColors[data.priority] || priorityColors.medium;
+      
       return {
         requesterContent: {
-          subject: `Ticket Creado: ${data.ticketCode} - ${data.subject}`,
+          subject: `✅ Ticket Creado: ${data.ticketCode} - ${data.subject}`,
           html: `
             <div style="${baseStyle}">
-              <h2 style="color: #1e40af;">Ticket Creado Exitosamente</h2>
-              <p>Hola <strong>${data.requester}</strong>,</p>
-              <p>Tu ticket ha sido creado exitosamente y será procesado por nuestro equipo de TI.</p>
-              
-              <div style="background: #f8fafc; padding: 15px; border-radius: 8px; margin: 20px 0;">
-                <h3 style="margin: 0 0 10px 0; color: #1e40af;">Detalles del Ticket</h3>
-                <p><strong>Código:</strong> ${data.ticketCode}</p>
-                <p><strong>Asunto:</strong> ${data.subject}</p>
-                <p><strong>Prioridad:</strong> ${data.priority}</p>
-                <p><strong>Categoría:</strong> ${data.category}</p>
-                ${data.assignee ? `<p><strong>Asignado a:</strong> ${data.assignee}</p>` : ''}
+              <div style="text-align: center; margin-bottom: 20px;">
+                <h1 style="color: #16a34a; margin: 0; font-size: 24px;">✅ Ticket Creado Exitosamente</h1>
               </div>
               
-              <p>Recibirás actualizaciones sobre el progreso de tu ticket por email.</p>
-              <p>Gracias por contactar a <strong>Livi.gui</strong> - soluciones rápidas y duraderas.</p>
+              <p style="font-size: 16px;">Hola <strong>${data.requester}</strong>,</p>
+              <p>Tu ticket ha sido creado exitosamente y será procesado por nuestro equipo de TI.</p>
+              
+              <div style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); padding: 20px; border-radius: 12px; margin: 25px 0; border-left: 5px solid #16a34a;">
+                <h3 style="margin: 0 0 15px 0; color: #0f172a; font-size: 18px;">📋 Detalles del Ticket</h3>
+                <div style="display: grid; gap: 8px;">
+                  <p style="margin: 5px 0;"><strong>Código:</strong> <span style="font-family: monospace; background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">${data.ticketCode}</span></p>
+                  <p style="margin: 5px 0;"><strong>Asunto:</strong> ${data.subject}</p>
+                  <p style="margin: 5px 0;"><strong>Estado:</strong> 
+                    <span style="background: ${statusColor.bg}; color: ${statusColor.text}; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">
+                      ${statusColor.label}
+                    </span>
+                  </p>
+                  <p style="margin: 5px 0;"><strong>Prioridad:</strong> 
+                    <span style="background: ${priorityColor.bg}; color: ${priorityColor.text}; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">
+                      ${priorityColor.label}
+                    </span>
+                  </p>
+                  <p style="margin: 5px 0;"><strong>Categoría:</strong> ${data.category}</p>
+                  ${data.assignee ? `<p style="margin: 5px 0;"><strong>Asignado a:</strong> ${data.assignee}</p>` : '<p style="margin: 5px 0;"><strong>Estado:</strong> <span style="color: #64748b;">Pendiente de asignación</span></p>'}
+                </div>
+              </div>
+              
+              ${reviewButtonHtml}
+              
+              <p style="color: #475569;">Recibirás actualizaciones sobre el progreso de tu ticket por email.</p>
+              <p>Gracias por contactar a <strong>LIVIGUI</strong> - soluciones rápidas y duraderas.</p>
               ${footerHtml}
             </div>
           `
         },
         tiContent: {
-          subject: `Nuevo Ticket: ${data.ticketCode} - ${data.subject}`,
+          subject: `🔔 Nuevo Ticket: ${data.ticketCode} - ${data.subject}`,
           html: `
             <div style="${baseStyle}">
-              <h2 style="color: #dc2626;">Nuevo Ticket Creado</h2>
-              <p>Se ha creado un nuevo ticket que requiere atención.</p>
-              
-              <div style="background: #fef2f2; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #dc2626;">
-                <h3 style="margin: 0 0 10px 0; color: #dc2626;">Detalles del Ticket</h3>
-                <p><strong>Código:</strong> ${data.ticketCode}</p>
-                <p><strong>Asunto:</strong> ${data.subject}</p>
-                <p><strong>Solicitante:</strong> ${data.requester} (${data.requesterEmail})</p>
-                <p><strong>Prioridad:</strong> ${data.priority}</p>
-                <p><strong>Categoría:</strong> ${data.category}</p>
-                ${data.assignee ? `<p><strong>Asignado a:</strong> ${data.assignee}</p>` : ''}
+              <div style="text-align: center; margin-bottom: 20px;">
+                <h1 style="color: #dc2626; margin: 0; font-size: 24px;">🔔 Nuevo Ticket Creado</h1>
               </div>
               
-              <p>Por favor, revisa y asigna este ticket lo antes posible.</p>
+              <p style="font-size: 16px;">Se ha creado un nuevo ticket que requiere atención.</p>
+              
+              <div style="background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%); padding: 20px; border-radius: 12px; margin: 25px 0; border-left: 5px solid #dc2626;">
+                <h3 style="margin: 0 0 15px 0; color: #0f172a; font-size: 18px;">🎫 Detalles del Ticket</h3>
+                <div style="display: grid; gap: 8px;">
+                  <p style="margin: 5px 0;"><strong>Código:</strong> <span style="font-family: monospace; background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">${data.ticketCode}</span></p>
+                  <p style="margin: 5px 0;"><strong>Asunto:</strong> ${data.subject}</p>
+                  <p style="margin: 5px 0;"><strong>Solicitante:</strong> ${data.requester} <span style="color: #64748b;">(${data.requesterEmail})</span></p>
+                  <p style="margin: 5px 0;"><strong>Estado:</strong> 
+                    <span style="background: ${statusColor.bg}; color: ${statusColor.text}; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">
+                      ${statusColor.label}
+                    </span>
+                  </p>
+                  <p style="margin: 5px 0;"><strong>Prioridad:</strong> 
+                    <span style="background: ${priorityColor.bg}; color: ${priorityColor.text}; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">
+                      ${priorityColor.label}
+                    </span>
+                  </p>
+                  <p style="margin: 5px 0;"><strong>Categoría:</strong> ${data.category}</p>
+                  ${data.assignee ? `<p style="margin: 5px 0;"><strong>Asignado a:</strong> ${data.assignee}</p>` : '<p style="margin: 5px 0;"><strong>Estado:</strong> <span style="color: #dc2626; font-weight: 600;">⚠️ Pendiente de asignación</span></p>'}
+                </div>
+              </div>
+              
+              ${reviewButtonHtml}
+              
+              <p style="color: #dc2626; font-weight: 600;">⏰ Por favor, revisa y asigna este ticket lo antes posible.</p>
               ${footerHtml}
             </div>
           `
@@ -289,32 +351,49 @@ function generateEmailContent(type: string, data: any): { requesterContent: any,
     case 'activity_added':
       return {
         requesterContent: {
-          subject: `Nueva Actividad - Ticket: ${data.ticketCode}`,
+          subject: `🔧 Nueva Actividad - Ticket: ${data.ticketCode}`,
           html: `
             <div style="${baseStyle}">
-              <h2 style="color: #0891b2;">Nueva Actividad Agregada</h2>
-              <p>Hola <strong>${data.requester}</strong>,</p>
+              <div style="text-align: center; margin-bottom: 20px;">
+                <h1 style="color: #0891b2; margin: 0; font-size: 24px;">🔧 Nueva Actividad Agregada</h1>
+              </div>
+              
+              <p style="font-size: 16px;">Hola <strong>${data.requester}</strong>,</p>
               <p>Se ha agregado una nueva actividad a tu ticket <strong>${data.ticketCode}</strong>.</p>
               
-              <div style="background: #f0f9ff; padding: 15px; border-radius: 8px; margin: 20px 0;">
-                <h3 style="margin: 0 0 10px 0; color: #0891b2;">Nueva Actividad</h3>
-                <p><strong>Descripción:</strong> ${data.activityDescription}</p>
+              <div style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); padding: 20px; border-radius: 12px; margin: 25px 0; border-left: 5px solid #0891b2;">
+                <h3 style="margin: 0 0 15px 0; color: #0f172a; font-size: 18px;">✅ Nueva Actividad</h3>
+                <p style="margin: 5px 0;"><strong>Ticket:</strong> <span style="font-family: monospace; background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">${data.ticketCode}</span></p>
+                <p style="margin: 5px 0;"><strong>Asunto:</strong> ${data.subject}</p>
+                <p style="margin: 10px 0; padding: 12px; background: #ffffff; border-radius: 6px; border-left: 3px solid #0891b2;"><strong>Actividad:</strong> ${data.activityDescription}</p>
               </div>
+              
+              ${reviewButtonHtml}
+              
+              <p style="color: #475569;">Te notificaremos sobre el progreso de esta actividad.</p>
               ${footerHtml}
             </div>
           `
         },
         tiContent: {
-          subject: `Actividad Agregada - Ticket: ${data.ticketCode}`,
+          subject: `🔧 Actividad Agregada - Ticket: ${data.ticketCode}`,
           html: `
             <div style="${baseStyle}">
-              <h2 style="color: #0891b2;">Nueva Actividad Agregada</h2>
-              <p>Se ha agregado una nueva actividad al ticket <strong>${data.ticketCode}</strong>.</p>
-              
-              <div style="background: #f0f9ff; padding: 15px; border-radius: 8px; margin: 20px 0;">
-                <p><strong>Solicitante:</strong> ${data.requester} (${data.requesterEmail})</p>
-                <p><strong>Actividad:</strong> ${data.activityDescription}</p>
+              <div style="text-align: center; margin-bottom: 20px;">
+                <h1 style="color: #0891b2; margin: 0; font-size: 24px;">🔧 Nueva Actividad Agregada</h1>
               </div>
+              
+              <p style="font-size: 16px;">Se ha agregado una nueva actividad al ticket <strong>${data.ticketCode}</strong>.</p>
+              
+              <div style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); padding: 20px; border-radius: 12px; margin: 25px 0; border-left: 5px solid #0891b2;">
+                <h3 style="margin: 0 0 15px 0; color: #0f172a; font-size: 18px;">✅ Detalles de la Actividad</h3>
+                <p style="margin: 5px 0;"><strong>Ticket:</strong> <span style="font-family: monospace; background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">${data.ticketCode}</span></p>
+                <p style="margin: 5px 0;"><strong>Solicitante:</strong> ${data.requester} <span style="color: #64748b;">(${data.requesterEmail})</span></p>
+                <p style="margin: 5px 0;"><strong>Asunto:</strong> ${data.subject}</p>
+                <p style="margin: 10px 0; padding: 12px; background: #ffffff; border-radius: 6px; border-left: 3px solid #0891b2;"><strong>Nueva Actividad:</strong> ${data.activityDescription}</p>
+              </div>
+              
+              ${reviewButtonHtml}
               ${footerHtml}
             </div>
           `
@@ -433,32 +512,53 @@ function generateEmailContent(type: string, data: any): { requesterContent: any,
     case 'message_added':
       return {
         requesterContent: {
-          subject: `Nuevo Mensaje - Ticket: ${data.ticketCode}`,
+          subject: `💬 Nuevo Mensaje - Ticket: ${data.ticketCode}`,
           html: `
             <div style="${baseStyle}">
-              <h2 style="color: #6366f1;">Nuevo Mensaje en tu Ticket</h2>
-              <p>Hola <strong>${data.requester}</strong>,</p>
+              <div style="text-align: center; margin-bottom: 20px;">
+                <h1 style="color: #6366f1; margin: 0; font-size: 24px;">💬 Nuevo Mensaje en tu Ticket</h1>
+              </div>
+              
+              <p style="font-size: 16px;">Hola <strong>${data.requester}</strong>,</p>
               <p>Se ha agregado un nuevo mensaje a tu ticket <strong>${data.ticketCode}</strong>.</p>
               
-              <div style="background: #f8fafc; padding: 15px; border-radius: 8px; margin: 20px 0;">
-                <h3 style="margin: 0 0 10px 0; color: #6366f1;">Nuevo Mensaje</h3>
-                <p>${data.messageContent}</p>
+              <div style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); padding: 20px; border-radius: 12px; margin: 25px 0; border-left: 5px solid #6366f1;">
+                <h3 style="margin: 0 0 15px 0; color: #0f172a; font-size: 18px;">💬 Nuevo Mensaje</h3>
+                <p style="margin: 5px 0;"><strong>Ticket:</strong> <span style="font-family: monospace; background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">${data.ticketCode}</span></p>
+                <p style="margin: 5px 0;"><strong>Asunto:</strong> ${data.subject}</p>
+                <div style="margin: 15px 0; padding: 15px; background: #ffffff; border-radius: 8px; border-left: 3px solid #6366f1; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+                  <p style="margin: 0; line-height: 1.6; color: #334155;">${data.messageContent}</p>
+                </div>
               </div>
+              
+              ${reviewButtonHtml}
+              
+              <p style="color: #475569;">Puedes responder directamente desde el panel de tickets.</p>
               ${footerHtml}
             </div>
           `
         },
         tiContent: {
-          subject: `Nuevo Mensaje - Ticket: ${data.ticketCode}`,
+          subject: `💬 Nuevo Mensaje - Ticket: ${data.ticketCode}`,
           html: `
             <div style="${baseStyle}">
-              <h2 style="color: #6366f1;">Nuevo Mensaje Agregado</h2>
-              <p>Se ha agregado un nuevo mensaje al ticket <strong>${data.ticketCode}</strong>.</p>
-              
-              <div style="background: #f8fafc; padding: 15px; border-radius: 8px; margin: 20px 0;">
-                <p><strong>Solicitante:</strong> ${data.requester} (${data.requesterEmail})</p>
-                <p><strong>Mensaje:</strong> ${data.messageContent}</p>
+              <div style="text-align: center; margin-bottom: 20px;">
+                <h1 style="color: #6366f1; margin: 0; font-size: 24px;">💬 Nuevo Mensaje Agregado</h1>
               </div>
+              
+              <p style="font-size: 16px;">Se ha agregado un nuevo mensaje al ticket <strong>${data.ticketCode}</strong>.</p>
+              
+              <div style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); padding: 20px; border-radius: 12px; margin: 25px 0; border-left: 5px solid #6366f1;">
+                <h3 style="margin: 0 0 15px 0; color: #0f172a; font-size: 18px;">💬 Detalles del Mensaje</h3>
+                <p style="margin: 5px 0;"><strong>Ticket:</strong> <span style="font-family: monospace; background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">${data.ticketCode}</span></p>
+                <p style="margin: 5px 0;"><strong>Solicitante:</strong> ${data.requester} <span style="color: #64748b;">(${data.requesterEmail})</span></p>
+                <p style="margin: 5px 0;"><strong>Asunto:</strong> ${data.subject}</p>
+                <div style="margin: 15px 0; padding: 15px; background: #ffffff; border-radius: 8px; border-left: 3px solid #6366f1; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+                  <p style="margin: 0; line-height: 1.6; color: #334155;"><strong>Mensaje:</strong> ${data.messageContent}</p>
+                </div>
+              </div>
+              
+              ${reviewButtonHtml}
               ${footerHtml}
             </div>
           `
