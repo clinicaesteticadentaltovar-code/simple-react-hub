@@ -143,7 +143,7 @@ export default function Tickets() {
                   <Button variant="outline" className="gap-2">
                     <Filter className="h-4 w-4" />
                     {statusFilter === 'all' ? 'Todos' : 
-                     statusFilter === 'open' ? 'Abierto' :
+                     statusFilter === 'open' ? 'Ingresado' :
                      statusFilter === 'in_progress' ? 'En Progreso' :
                      statusFilter === 'resolved' ? 'Resuelto' : 'Cerrado'}
                   </Button>
@@ -153,7 +153,7 @@ export default function Tickets() {
                     Todos
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setStatusFilter('open')}>
-                    Abierto
+                    Ingresado
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setStatusFilter('in_progress')}>
                     En Progreso

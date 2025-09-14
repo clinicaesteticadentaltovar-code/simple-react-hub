@@ -37,7 +37,7 @@ const statusColors: Record<TicketStatus, string> = {
 };
 
 const statusLabels: Record<TicketStatus, string> = {
-  open: "Abierto",
+  open: "Ingresado",
   in_progress: "En Progreso",
   resolved: "Resuelto", 
   closed: "Cerrado"
@@ -97,7 +97,7 @@ export const TicketTable = ({ tickets, onViewTicket }: TicketTableProps) => {
             onClick={() => setStatusFilter("open")}
             size="sm"
           >
-            Abiertos
+            Ingresados
           </Button>
           <Button
             variant={statusFilter === "in_progress" ? "default" : "outline"}

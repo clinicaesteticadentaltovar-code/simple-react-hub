@@ -45,7 +45,7 @@ const statusColors: Record<TicketStatus, string> = {
 };
 
 const statusLabels: Record<TicketStatus, string> = {
-  open: "Abierto",
+  open: "Ingresado",
   in_progress: "En Progreso",
   resolved: "Resuelto", 
   closed: "Cerrado"
@@ -235,7 +235,7 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="open">Abierto</SelectItem>
+                    <SelectItem value="open">Ingresado</SelectItem>
                     <SelectItem value="in_progress">En Progreso</SelectItem>
                     <SelectItem value="resolved">Resuelto</SelectItem>
                     <SelectItem value="closed">Cerrado</SelectItem>

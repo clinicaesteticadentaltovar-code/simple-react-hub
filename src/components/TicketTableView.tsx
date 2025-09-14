@@ -39,7 +39,7 @@ export function TicketTableView({ tickets, onViewTicket }: TicketTableViewProps)
   const getStatusBadge = (status: TicketStatus) => {
     switch (status) {
       case 'open':
-        return <Badge variant="destructive">Abierto</Badge>;
+        return <Badge variant="destructive">Ingresado</Badge>;
       case 'in_progress':
         return <Badge variant="default">En Progreso</Badge>;
       case 'resolved':

@@ -77,7 +77,7 @@ export function TicketInboxView({ tickets, onViewTicket }: TicketInboxViewProps)
   const getStatusBadge = (status: TicketStatus) => {
     switch (status) {
       case 'open':
-        return <Badge variant="destructive" className="text-xs">Abierto</Badge>;
+        return <Badge variant="destructive" className="text-xs">Ingresado</Badge>;
       case 'in_progress':
         return <Badge variant="default" className="text-xs">Progreso</Badge>;
       case 'resolved':

@@ -17,7 +17,7 @@ export const TicketStats = ({ stats, onStatClick }: TicketStatsProps) => {
       filter: "all"
     },
     {
-      title: "Abiertos",
+      title: "Ingresados",
       value: stats.open,
       icon: Ticket,
       className: "bg-card text-card-foreground shadow-medium border border-border",

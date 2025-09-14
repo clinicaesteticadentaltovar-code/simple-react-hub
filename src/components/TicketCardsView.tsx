@@ -34,7 +34,7 @@ export function TicketCardsView({ tickets, onViewTicket }: TicketCardsViewProps)
   const getStatusBadge = (status: TicketStatus) => {
     switch (status) {
       case 'open':
-        return <Badge variant="destructive" className="font-medium">Abierto</Badge>;
+        return <Badge variant="destructive" className="font-medium">Ingresado</Badge>;
       case 'in_progress':
         return <Badge variant="default" className="font-medium">En Progreso</Badge>;
       case 'resolved':

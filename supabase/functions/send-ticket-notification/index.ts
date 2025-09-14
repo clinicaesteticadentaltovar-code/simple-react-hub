@@ -155,7 +155,7 @@ function generateEmailContent(type: string, data: any): { requesterContent: any,
   
   // Status colors mapping
   const statusColors = {
-    open: { bg: '#dc2626', text: '#ffffff', label: 'Abierto' },
+    open: { bg: '#dc2626', text: '#ffffff', label: 'Ingresado' },
     in_progress: { bg: '#2563eb', text: '#ffffff', label: 'En Progreso' },
     resolved: { bg: '#16a34a', text: '#ffffff', label: 'Resuelto' },
     closed: { bg: '#6b7280', text: '#ffffff', label: 'Cerrado' }

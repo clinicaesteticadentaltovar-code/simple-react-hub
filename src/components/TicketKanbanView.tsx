@@ -27,7 +27,7 @@ export function TicketKanbanView({ tickets, onViewTicket }: TicketKanbanViewProp
   const columns = useMemo(() => [
     {
       id: 'open',
-      title: 'Abierto',
+      title: 'Ingresado',
       status: 'open' as TicketStatus,
       bgColor: 'bg-red-50 dark:bg-red-950/20',
       borderColor: 'border-red-200 dark:border-red-800',
