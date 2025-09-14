@@ -56,6 +56,13 @@ export const useTicketActivities = (ticketId?: string) => {
       const { data: user } = await supabase.auth.getUser();
       if (!user.user) throw new Error('Usuario no autenticado');
 
+      // Get ticket info for notifications
+      const { data: ticket } = await supabase
+        .from('tickets')
+        .select('code, subject, requester, requester_email')
+        .eq('id', ticketId)
+        .single();
+
       // Get next activity number
       const { data: existingActivities } = await supabase
         .from('ticket_activities')
@@ -80,6 +87,25 @@ export const useTicketActivities = (ticketId?: string) => {
         });
 
       if (error) throw error;
+
+      // Send email notification
+      if (ticket) {
+        try {
+          await supabase.functions.invoke('send-ticket-notification', {
+            body: {
+              type: 'activity_added',
+              ticketId,
+              ticketCode: ticket.code,
+              subject: ticket.subject,
+              requester: ticket.requester,
+              requesterEmail: ticket.requester_email,
+              activityDescription: description
+            }
+          });
+        } catch (emailError) {
+          console.error('Error sending activity added notification:', emailError);
+        }
+      }
 
       await loadActivities(ticketId);
       
@@ -122,10 +148,10 @@ export const useTicketActivities = (ticketId?: string) => {
         });
         
         if (allCompleted) {
-          // Get current ticket status first
+          // Get current ticket status and info first
           const { data: currentTicket } = await supabase
             .from('tickets')
-            .select('status')
+            .select('status, code, subject, requester, requester_email')
             .eq('id', ticketId)
             .single();
 
@@ -140,6 +166,23 @@ export const useTicketActivities = (ticketId?: string) => {
               console.error('Error updating ticket status:', ticketError);
             } else {
               console.log('Ticket auto-resolved:', ticketId);
+              
+              // Send email notification for all activities completed
+              try {
+                await supabase.functions.invoke('send-ticket-notification', {
+                  body: {
+                    type: 'all_activities_completed',
+                    ticketId,
+                    ticketCode: currentTicket.code,
+                    subject: currentTicket.subject,
+                    requester: currentTicket.requester,
+                    requesterEmail: currentTicket.requester_email
+                  }
+                });
+              } catch (emailError) {
+                console.error('Error sending all activities completed notification:', emailError);
+              }
+
               toast({
                 title: "Ticket Resuelto",
                 description: "El ticket se ha marcado como resuelto automáticamente al completar todas las actividades",
@@ -163,6 +206,13 @@ export const useTicketActivities = (ticketId?: string) => {
     updates: Partial<TicketActivity>
   ) => {
     try {
+      // Get current activity info first
+      const { data: currentActivity } = await supabase
+        .from('ticket_activities')
+        .select('*')
+        .eq('id', activityId)
+        .single();
+
       const { error } = await supabase
         .from('ticket_activities')
         .update(updates)
@@ -173,6 +223,51 @@ export const useTicketActivities = (ticketId?: string) => {
       setActivities(prev => prev.map(activity => 
         activity.id === activityId ? { ...activity, ...updates } : activity
       ));
+
+      // Send email notifications based on update type
+      if (currentActivity) {
+        // Get ticket info separately
+        const { data: ticket } = await supabase
+          .from('tickets')
+          .select('code, subject, requester, requester_email')
+          .eq('id', currentActivity.ticket_id)
+          .single();
+        
+        if (ticket) {
+          try {
+            // Check if activity was completed (progress went to 100%)
+            if (updates.progress === 100 && currentActivity.progress !== 100) {
+              await supabase.functions.invoke('send-ticket-notification', {
+                body: {
+                  type: 'activity_completed',
+                  ticketId: currentActivity.ticket_id,
+                  ticketCode: ticket.code,
+                  subject: ticket.subject,
+                  requester: ticket.requester,
+                  requesterEmail: ticket.requester_email,
+                  activityDescription: currentActivity.description
+                }
+              });
+            } else if (updates.progress !== undefined && updates.progress !== currentActivity.progress) {
+              // Progress updated but not completed
+              await supabase.functions.invoke('send-ticket-notification', {
+                body: {
+                  type: 'activity_updated',
+                  ticketId: currentActivity.ticket_id,
+                  ticketCode: ticket.code,
+                  subject: ticket.subject,
+                  requester: ticket.requester,
+                  requesterEmail: ticket.requester_email,
+                  activityDescription: currentActivity.description,
+                  progress: updates.progress
+                }
+              });
+            }
+          } catch (emailError) {
+            console.error('Error sending activity update notification:', emailError);
+          }
+        }
+      }
 
       // After updating activity, check ticket status
       if (ticketId) {

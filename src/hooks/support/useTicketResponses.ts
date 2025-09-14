@@ -68,10 +68,10 @@ export const useTicketResponses = (ticketId?: string) => {
         .eq('user_id', user.id)
         .single();
 
-      // Get current ticket status
+      // Get current ticket info for notifications
       const { data: ticket } = await supabase
         .from('tickets')
-        .select('status')
+        .select('status, code, subject, requester, requester_email')
         .eq('id', ticketId)
         .single();
 
@@ -87,6 +87,25 @@ export const useTicketResponses = (ticketId?: string) => {
 
       if (error) throw error;
 
+      // Send email notification for new message (only if not internal)
+      if (ticket && !isInternal) {
+        try {
+          await supabase.functions.invoke('send-ticket-notification', {
+            body: {
+              type: 'message_added',
+              ticketId,
+              ticketCode: ticket.code,
+              subject: ticket.subject,
+              requester: ticket.requester,
+              requesterEmail: ticket.requester_email,
+              messageContent: content.trim()
+            }
+          });
+        } catch (emailError) {
+          console.error('Error sending message notification:', emailError);
+        }
+      }
+
       // If admin responds and ticket is open, change status to in_progress
       if (profile?.email === 'supervisorti@livigui.com' && ticket?.status === 'open') {
         const { error: updateError } = await supabase
@@ -97,6 +116,24 @@ export const useTicketResponses = (ticketId?: string) => {
         if (updateError) {
           console.error('Error updating ticket status:', updateError);
         } else {
+          // Send status change notification
+          try {
+            await supabase.functions.invoke('send-ticket-notification', {
+              body: {
+                type: 'status_changed',
+                ticketId,
+                ticketCode: ticket.code,
+                subject: ticket.subject,
+                requester: ticket.requester,
+                requesterEmail: ticket.requester_email,
+                oldStatus: 'open',
+                newStatus: 'in_progress'
+              }
+            });
+          } catch (emailError) {
+            console.error('Error sending status change notification:', emailError);
+          }
+
           toast.success('Respuesta agregada y ticket marcado en progreso');
         }
       } else {

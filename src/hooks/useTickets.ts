@@ -110,6 +110,7 @@ export const useTickets = () => {
       try {
         const { error: emailError } = await supabase.functions.invoke('send-ticket-notification', {
           body: {
+            type: 'ticket_created',
             ticketId: data.id,
             ticketCode: codeData,
             subject: ticketData.subject,
@@ -123,7 +124,6 @@ export const useTickets = () => {
 
         if (emailError) {
           console.error('Error sending email notification:', emailError);
-          // Don't fail ticket creation if email fails
           toast({
             title: "¡Ticket creado!",
             description: `El ticket ${codeData} ha sido creado exitosamente. Nota: No se pudo enviar la notificación por email.`,
@@ -158,6 +158,13 @@ export const useTickets = () => {
 
   const updateTicket = async (ticketId: string, updates: Partial<Ticket>) => {
     try {
+      // Get current ticket data before update for comparison
+      const { data: currentTicket } = await supabase
+        .from('tickets')
+        .select('*, requester, requester_email, code, subject, status')
+        .eq('id', ticketId)
+        .single();
+
       const { error } = await supabase
         .from('tickets')
         .update({
@@ -173,6 +180,45 @@ export const useTickets = () => {
         .eq('id', ticketId);
 
       if (error) throw error;
+
+      // Send email notifications
+      if (currentTicket) {
+        try {
+          // Check if status changed
+          if (updates.status && updates.status !== currentTicket.status) {
+            await supabase.functions.invoke('send-ticket-notification', {
+              body: {
+                type: 'status_changed',
+                ticketId,
+                ticketCode: currentTicket.code,
+                subject: currentTicket.subject,
+                requester: currentTicket.requester,
+                requesterEmail: currentTicket.requester_email,
+                assignee: updates.assignee || currentTicket.assignee,
+                oldStatus: currentTicket.status,
+                newStatus: updates.status
+              }
+            });
+          } else {
+            // General update notification
+            await supabase.functions.invoke('send-ticket-notification', {
+              body: {
+                type: 'ticket_updated',
+                ticketId,
+                ticketCode: currentTicket.code,
+                subject: updates.subject || currentTicket.subject,
+                requester: currentTicket.requester,
+                requesterEmail: currentTicket.requester_email,
+                assignee: updates.assignee || currentTicket.assignee,
+                priority: updates.priority || currentTicket.priority,
+                category: updates.category || currentTicket.category
+              }
+            });
+          }
+        } catch (emailError) {
+          console.error('Error sending update notification:', emailError);
+        }
+      }
 
       toast({
         title: "Ticket actualizado",
