@@ -25,6 +25,8 @@ interface NotificationRequest {
   activityDescription?: string;
   messageContent?: string;
   progress?: number;
+  activityDueDate?: string;
+  activityEndTime?: string;
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -49,7 +51,9 @@ const handler = async (req: Request): Promise<Response> => {
       newStatus,
       activityDescription,
       messageContent,
-      progress
+      progress,
+      activityDueDate,
+      activityEndTime
     } = notificationData;
 
     console.log(`Sending ${type} notification for ticket:`, ticketId);
@@ -100,7 +104,9 @@ const handler = async (req: Request): Promise<Response> => {
       newStatus,
       activityDescription,
       messageContent,
-      progress
+      progress,
+      activityDueDate,
+      activityEndTime
     });
 
     // Send email to requester
@@ -364,8 +370,10 @@ function generateEmailContent(type: string, data: any): { requesterContent: any,
               <div style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); padding: 20px; border-radius: 12px; margin: 25px 0; border-left: 5px solid #0891b2;">
                 <h3 style="margin: 0 0 15px 0; color: #0f172a; font-size: 18px;">✅ Nueva Actividad</h3>
                 <p style="margin: 5px 0;"><strong>Ticket:</strong> <span style="font-family: monospace; background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">${data.ticketCode}</span></p>
-                <p style="margin: 5px 0;"><strong>Asunto:</strong> ${data.subject}</p>
-                <p style="margin: 10px 0; padding: 12px; background: #ffffff; border-radius: 6px; border-left: 3px solid #0891b2;"><strong>Actividad:</strong> ${data.activityDescription}</p>
+                 <p style="margin: 5px 0;"><strong>Asunto:</strong> ${data.subject}</p>
+                 <p style="margin: 10px 0; padding: 12px; background: #ffffff; border-radius: 6px; border-left: 3px solid #0891b2;"><strong>Actividad:</strong> ${data.activityDescription}</p>
+                 ${data.activityDueDate ? `<p style="margin: 5px 0;"><strong>📅 Fecha límite:</strong> ${new Date(data.activityDueDate).toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>` : ''}
+                 ${data.activityEndTime ? `<p style="margin: 5px 0;"><strong>⏰ Hora de término:</strong> ${data.activityEndTime}</p>` : ''}
               </div>
               
               ${reviewButtonHtml}
@@ -389,8 +397,10 @@ function generateEmailContent(type: string, data: any): { requesterContent: any,
                 <h3 style="margin: 0 0 15px 0; color: #0f172a; font-size: 18px;">✅ Detalles de la Actividad</h3>
                 <p style="margin: 5px 0;"><strong>Ticket:</strong> <span style="font-family: monospace; background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">${data.ticketCode}</span></p>
                 <p style="margin: 5px 0;"><strong>Solicitante:</strong> ${data.requester} <span style="color: #64748b;">(${data.requesterEmail})</span></p>
-                <p style="margin: 5px 0;"><strong>Asunto:</strong> ${data.subject}</p>
-                <p style="margin: 10px 0; padding: 12px; background: #ffffff; border-radius: 6px; border-left: 3px solid #0891b2;"><strong>Nueva Actividad:</strong> ${data.activityDescription}</p>
+                 <p style="margin: 5px 0;"><strong>Asunto:</strong> ${data.subject}</p>
+                 <p style="margin: 10px 0; padding: 12px; background: #ffffff; border-radius: 6px; border-left: 3px solid #0891b2;"><strong>Nueva Actividad:</strong> ${data.activityDescription}</p>
+                 ${data.activityDueDate ? `<p style="margin: 5px 0;"><strong>📅 Fecha límite:</strong> ${new Date(data.activityDueDate).toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>` : ''}
+                 ${data.activityEndTime ? `<p style="margin: 5px 0;"><strong>⏰ Hora de término:</strong> ${data.activityEndTime}</p>` : ''}
               </div>
               
               ${reviewButtonHtml}
@@ -410,11 +420,13 @@ function generateEmailContent(type: string, data: any): { requesterContent: any,
               <p>Hola <strong>${data.requester}</strong>,</p>
               <p>El progreso de una actividad en tu ticket <strong>${data.ticketCode}</strong> ha sido actualizado.</p>
               
-              <div style="background: #fff7ed; padding: 15px; border-radius: 8px; margin: 20px 0;">
-                <h3 style="margin: 0 0 10px 0; color: #ea580c;">Progreso Actualizado</h3>
-                <p><strong>Actividad:</strong> ${data.activityDescription}</p>
-                <p><strong>Progreso:</strong> ${data.progress}%</p>
-              </div>
+               <div style="background: #fff7ed; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                 <h3 style="margin: 0 0 10px 0; color: #ea580c;">Progreso Actualizado</h3>
+                 <p><strong>Actividad:</strong> ${data.activityDescription}</p>
+                 <p><strong>Progreso:</strong> ${data.progress}%</p>
+                 ${data.activityDueDate ? `<p><strong>📅 Fecha límite:</strong> ${new Date(data.activityDueDate).toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>` : ''}
+                 ${data.activityEndTime ? `<p><strong>⏰ Hora de término:</strong> ${data.activityEndTime}</p>` : ''}
+               </div>
               ${footerHtml}
             </div>
           `
@@ -426,11 +438,13 @@ function generateEmailContent(type: string, data: any): { requesterContent: any,
               <h2 style="color: #ea580c;">Progreso de Actividad Actualizado</h2>
               <p>El progreso de una actividad del ticket <strong>${data.ticketCode}</strong> ha sido actualizado.</p>
               
-              <div style="background: #fff7ed; padding: 15px; border-radius: 8px; margin: 20px 0;">
-                <p><strong>Solicitante:</strong> ${data.requester} (${data.requesterEmail})</p>
-                <p><strong>Actividad:</strong> ${data.activityDescription}</p>
-                <p><strong>Progreso:</strong> ${data.progress}%</p>
-              </div>
+               <div style="background: #fff7ed; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                 <p><strong>Solicitante:</strong> ${data.requester} (${data.requesterEmail})</p>
+                 <p><strong>Actividad:</strong> ${data.activityDescription}</p>
+                 <p><strong>Progreso:</strong> ${data.progress}%</p>
+                 ${data.activityDueDate ? `<p><strong>📅 Fecha límite:</strong> ${new Date(data.activityDueDate).toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>` : ''}
+                 ${data.activityEndTime ? `<p><strong>⏰ Hora de término:</strong> ${data.activityEndTime}</p>` : ''}
+               </div>
               ${footerHtml}
             </div>
           `
@@ -447,10 +461,12 @@ function generateEmailContent(type: string, data: any): { requesterContent: any,
               <p>Hola <strong>${data.requester}</strong>,</p>
               <p>¡Excelente noticia! Una actividad de tu ticket <strong>${data.ticketCode}</strong> ha sido completada.</p>
               
-              <div style="background: #f0fdf4; padding: 15px; border-radius: 8px; margin: 20px 0;">
-                <h3 style="margin: 0 0 10px 0; color: #16a34a;">Actividad Completada</h3>
-                <p><strong>Descripción:</strong> ${data.activityDescription}</p>
-              </div>
+               <div style="background: #f0fdf4; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                 <h3 style="margin: 0 0 10px 0; color: #16a34a;">Actividad Completada</h3>
+                 <p><strong>Descripción:</strong> ${data.activityDescription}</p>
+                 ${data.activityDueDate ? `<p><strong>📅 Fecha límite:</strong> ${new Date(data.activityDueDate).toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>` : ''}
+                 ${data.activityEndTime ? `<p><strong>⏰ Hora de término:</strong> ${data.activityEndTime}</p>` : ''}
+               </div>
               ${footerHtml}
             </div>
           `
@@ -462,10 +478,12 @@ function generateEmailContent(type: string, data: any): { requesterContent: any,
               <h2 style="color: #16a34a;">Actividad Completada</h2>
               <p>Una actividad del ticket <strong>${data.ticketCode}</strong> ha sido completada.</p>
               
-              <div style="background: #f0fdf4; padding: 15px; border-radius: 8px; margin: 20px 0;">
-                <p><strong>Solicitante:</strong> ${data.requester} (${data.requesterEmail})</p>
-                <p><strong>Actividad:</strong> ${data.activityDescription}</p>
-              </div>
+               <div style="background: #f0fdf4; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                 <p><strong>Solicitante:</strong> ${data.requester} (${data.requesterEmail})</p>
+                 <p><strong>Actividad:</strong> ${data.activityDescription}</p>
+                 ${data.activityDueDate ? `<p><strong>📅 Fecha límite:</strong> ${new Date(data.activityDueDate).toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>` : ''}
+                 ${data.activityEndTime ? `<p><strong>⏰ Hora de término:</strong> ${data.activityEndTime}</p>` : ''}
+               </div>
               ${footerHtml}
             </div>
           `
