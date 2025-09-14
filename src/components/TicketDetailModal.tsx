@@ -191,22 +191,26 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
       const newConformidadStatus = !conformidadStatus;
       const conformidadDate = newConformidadStatus ? new Date().toISOString() : null;
       const conformidadUserId = newConformidadStatus ? user.id : null;
+      const newStatus = newConformidadStatus ? 'closed' : 'resolved';
 
       const { error } = await supabase
         .from('tickets')
         .update({
           conformidad_status: newConformidadStatus,
           conformidad_date: conformidadDate,
-          conformidad_user_id: conformidadUserId
+          conformidad_user_id: conformidadUserId,
+          status: newStatus
         })
         .eq('id', ticket.id);
 
       if (error) throw error;
 
       setConformidadStatus(newConformidadStatus);
+      setStatus(newStatus as TicketStatus);
       
       const updatedTicket: Ticket = {
         ...ticket,
+        status: newStatus as TicketStatus,
         conformidadStatus: newConformidadStatus,
         conformidadDate: conformidadDate ? new Date(conformidadDate) : undefined,
         conformidadUserId: conformidadUserId || undefined
@@ -217,8 +221,8 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
       toast({
         title: newConformidadStatus ? "Conformidad registrada" : "Conformidad retirada",
         description: newConformidadStatus 
-          ? "Se ha registrado su conformidad con la solución del ticket."
-          : "Se ha retirado la conformidad del ticket.",
+          ? "Se ha registrado su conformidad y el ticket se ha cerrado."
+          : "Se ha retirado la conformidad y el ticket vuelve a estado resuelto.",
       });
     } catch (error) {
       console.error('Error updating conformidad:', error);
@@ -364,8 +368,8 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
               </div>
             </div>
 
-            {/* Conformidad Section - Only show for resolved tickets */}
-            {ticket.status === 'resolved' && (
+            {/* Conformidad Section - Only show for resolved or closed tickets */}
+            {(ticket.status === 'resolved' || ticket.status === 'closed') && (
               <div className="space-y-4 p-4 bg-success/5 border border-success/20 rounded-lg">
                 <div className="flex items-center justify-between">
                   <div className="space-y-1">
