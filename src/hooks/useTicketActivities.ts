@@ -8,6 +8,7 @@ export interface TicketActivity {
   activity_number: number;
   description: string;
   due_date: string;
+  end_time?: string;
   completed: boolean;
   completed_at?: string;
   created_by: string;
@@ -50,7 +51,8 @@ export const useTicketActivities = (ticketId?: string) => {
     ticketId: string, 
     description: string, 
     dueDate: string,
-    progress: number = 0
+    progress: number = 0,
+    endTime?: string
   ) => {
     try {
       const { data: user } = await supabase.auth.getUser();
@@ -82,6 +84,7 @@ export const useTicketActivities = (ticketId?: string) => {
           activity_number: nextNumber,
           description,
           due_date: dueDate,
+          end_time: endTime,
           progress,
           created_by: user.user.id
         });

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Calendar, CheckSquare, Plus, Trash2, Edit } from "lucide-react";
-import { format } from "date-fns";
+import { Calendar, CheckSquare, Plus, Trash2, Edit, Clock } from "lucide-react";
+import { format, isToday } from "date-fns";
 import {
   Dialog,
   DialogContent,
@@ -50,9 +50,12 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
   const [showAddForm, setShowAddForm] = useState(false);
   const [newDescription, setNewDescription] = useState("");
   const [newDueDate, setNewDueDate] = useState<Date>();
+  const [newEndTime, setNewEndTime] = useState("");
   const [newProgress, setNewProgress] = useState(0);
   const [editingActivity, setEditingActivity] = useState<string | null>(null);
   const [editProgress, setEditProgress] = useState<{ [key: string]: number }>({});
+  const [editingFullActivity, setEditingFullActivity] = useState<string | null>(null);
+  const [editActivityData, setEditActivityData] = useState<{[key: string]: Partial<TicketActivity>}>({});
 
   // Check if user is admin
   const isAdmin = user?.email === 'supervisorti@livigui.com';
@@ -64,11 +67,13 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
       ticket.id,
       newDescription,
       format(newDueDate, "yyyy-MM-dd"),
-      newProgress
+      newProgress,
+      newEndTime || undefined
     );
 
     setNewDescription("");
     setNewDueDate(undefined);
+    setNewEndTime("");
     setNewProgress(0);
     setShowAddForm(false);
   };
@@ -81,6 +86,25 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
 
   const handleDeleteActivity = async (activityId: string) => {
     await deleteActivity(activityId, ticket.id);
+  };
+
+  const handleFullActivityEdit = async (activityId: string) => {
+    const data = editActivityData[activityId];
+    if (!data) return;
+
+    await updateActivity(activityId, data);
+    setEditingFullActivity(null);
+    setEditActivityData(prev => ({ ...prev, [activityId]: {} }));
+  };
+
+  const updateEditData = (activityId: string, field: string, value: any) => {
+    setEditActivityData(prev => ({
+      ...prev,
+      [activityId]: {
+        ...prev[activityId],
+        [field]: value
+      }
+    }));
   };
 
   return (
@@ -160,6 +184,24 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
                 </div>
               </div>
 
+              {newDueDate && isToday(newDueDate) && (
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Hora de Término</label>
+                  <div className="flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-muted-foreground" />
+                    <Input
+                      type="time"
+                      value={newEndTime}
+                      onChange={(e) => setNewEndTime(e.target.value)}
+                      className="w-32"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-4">
+              </div>
+
               <div className="flex gap-2">
                 <Button onClick={handleAddActivity} disabled={!newDescription.trim() || !newDueDate}>
                   Agregar
@@ -168,6 +210,7 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
                   setShowAddForm(false);
                   setNewDescription("");
                   setNewDueDate(undefined);
+                  setNewEndTime("");
                   setNewProgress(0);
                 }}>
                   Cancelar
@@ -191,6 +234,7 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
                     <TableHead className="w-20">Nro</TableHead>
                     <TableHead>Descripción</TableHead>
                     <TableHead className="w-32">Fecha Término</TableHead>
+                    <TableHead className="w-24">Hora</TableHead>
                     <TableHead className="w-32">Fecha Creación</TableHead>
                     <TableHead className="w-28">Progreso</TableHead>
                     <TableHead className="w-24">Estado</TableHead>
@@ -210,13 +254,80 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
                       <TableCell className="font-mono text-sm">
                         {activity.activity_number.toString().padStart(3, '0')}
                       </TableCell>
-                      <TableCell>{activity.description}</TableCell>
-                      <TableCell>{format(new Date(activity.due_date), "dd/MM/yyyy")}</TableCell>
+                      <TableCell>
+                        {isAdmin && editingFullActivity === activity.id ? (
+                          <Textarea
+                            value={editActivityData[activity.id]?.description ?? activity.description}
+                            onChange={(e) => updateEditData(activity.id, 'description', e.target.value)}
+                            className="min-h-[60px]"
+                          />
+                        ) : (
+                          activity.description
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {isAdmin && editingFullActivity === activity.id ? (
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <Button variant="outline" className="w-full justify-start text-left font-normal">
+                                <Calendar className="mr-2 h-4 w-4" />
+                                {editActivityData[activity.id]?.due_date 
+                                  ? format(new Date(editActivityData[activity.id].due_date!), "dd/MM/yyyy")
+                                  : format(new Date(activity.due_date), "dd/MM/yyyy")
+                                }
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                              <CalendarComponent
+                                mode="single"
+                                selected={editActivityData[activity.id]?.due_date 
+                                  ? new Date(editActivityData[activity.id].due_date!) 
+                                  : new Date(activity.due_date)
+                                }
+                                onSelect={(date) => date && updateEditData(activity.id, 'due_date', format(date, "yyyy-MM-dd"))}
+                                initialFocus
+                                className={cn("p-3 pointer-events-auto")}
+                              />
+                            </PopoverContent>
+                          </Popover>
+                        ) : (
+                          format(new Date(activity.due_date), "dd/MM/yyyy")
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {isAdmin && editingFullActivity === activity.id ? (
+                          isToday(new Date(editActivityData[activity.id]?.due_date || activity.due_date)) ? (
+                            <Input
+                              type="time"
+                              value={editActivityData[activity.id]?.end_time ?? activity.end_time ?? ""}
+                              onChange={(e) => updateEditData(activity.id, 'end_time', e.target.value)}
+                              className="w-20"
+                            />
+                          ) : (
+                            <span className="text-muted-foreground text-sm">-</span>
+                          )
+                        ) : (
+                          activity.end_time && isToday(new Date(activity.due_date)) ? (
+                            <span className="text-sm">{activity.end_time}</span>
+                          ) : (
+                            <span className="text-muted-foreground text-sm">-</span>
+                          )
+                        )}
+                      </TableCell>
                       <TableCell className="text-sm text-muted-foreground">
                         {format(new Date(activity.created_at), "dd/MM/yyyy HH:mm")}
                       </TableCell>
                       <TableCell>
-                        {isAdmin && editingActivity === activity.id ? (
+                        {isAdmin && editingFullActivity === activity.id ? (
+                          <Input
+                            type="number"
+                            min="0"
+                            max="100"
+                            value={editActivityData[activity.id]?.progress ?? activity.progress}
+                            onChange={(e) => updateEditData(activity.id, 'progress', Number(e.target.value))}
+                            className="w-16"
+                          />
+                        ) : isAdmin && editingActivity === activity.id ? (
                           <div className="flex items-center gap-1">
                             <Input
                               type="number"
@@ -242,12 +353,12 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
                           <div 
                             className={cn(
                               "flex items-center gap-1",
-                              isAdmin && "cursor-pointer hover:bg-muted rounded px-1"
+                              isAdmin && editingFullActivity !== activity.id && "cursor-pointer hover:bg-muted rounded px-1"
                             )}
-                            onClick={() => isAdmin && setEditingActivity(activity.id)}
+                            onClick={() => isAdmin && editingFullActivity !== activity.id && setEditingActivity(activity.id)}
                           >
                             <span className="text-sm">{activity.progress}%</span>
-                            {isAdmin && <Edit className="w-3 h-3 opacity-50" />}
+                            {isAdmin && editingFullActivity !== activity.id && <Edit className="w-3 h-3 opacity-50" />}
                           </div>
                         )}
                       </TableCell>
@@ -256,18 +367,65 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
                            {getActivityStatus(activity.progress).status}
                          </Badge>
                        </TableCell>
-                      {isAdmin && (
-                        <TableCell>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => handleDeleteActivity(activity.id)}
-                            className="text-destructive hover:text-destructive"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </TableCell>
-                      )}
+                       {isAdmin && (
+                         <TableCell>
+                           <div className="flex gap-1">
+                             {editingFullActivity === activity.id ? (
+                               <>
+                                 <Button
+                                   size="sm"
+                                   variant="ghost"
+                                   onClick={() => handleFullActivityEdit(activity.id)}
+                                   className="text-green-600 hover:text-green-700"
+                                 >
+                                   ✓
+                                 </Button>
+                                 <Button
+                                   size="sm"
+                                   variant="ghost"
+                                   onClick={() => {
+                                     setEditingFullActivity(null);
+                                     setEditActivityData(prev => ({ ...prev, [activity.id]: {} }));
+                                   }}
+                                   className="text-muted-foreground hover:text-foreground"
+                                 >
+                                   ✕
+                                 </Button>
+                               </>
+                             ) : (
+                               <>
+                                 <Button
+                                   size="sm"
+                                   variant="ghost"
+                                   onClick={() => {
+                                     setEditingFullActivity(activity.id);
+                                     setEditActivityData(prev => ({
+                                       ...prev,
+                                       [activity.id]: {
+                                         description: activity.description,
+                                         due_date: activity.due_date,
+                                         end_time: activity.end_time,
+                                         progress: activity.progress
+                                       }
+                                     }));
+                                   }}
+                                   className="text-blue-600 hover:text-blue-700"
+                                 >
+                                   <Edit className="w-4 h-4" />
+                                 </Button>
+                                 <Button
+                                   size="sm"
+                                   variant="ghost"
+                                   onClick={() => handleDeleteActivity(activity.id)}
+                                   className="text-destructive hover:text-destructive"
+                                 >
+                                   <Trash2 className="w-4 h-4" />
+                                 </Button>
+                               </>
+                             )}
+                           </div>
+                         </TableCell>
+                       )}
                     </TableRow>
                   ))}
                 </TableBody>

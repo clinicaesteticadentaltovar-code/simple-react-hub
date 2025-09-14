@@ -379,6 +379,7 @@ export type Database = {
           created_by: string
           description: string
           due_date: string
+          end_time: string | null
           id: string
           progress: number
           ticket_id: string
@@ -392,6 +393,7 @@ export type Database = {
           created_by: string
           description: string
           due_date: string
+          end_time?: string | null
           id?: string
           progress?: number
           ticket_id: string
@@ -405,6 +407,7 @@ export type Database = {
           created_by?: string
           description?: string
           due_date?: string
+          end_time?: string | null
           id?: string
           progress?: number
           ticket_id?: string
