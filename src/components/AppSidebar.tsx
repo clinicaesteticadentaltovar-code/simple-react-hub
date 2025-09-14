@@ -10,6 +10,7 @@ import {
   Headphones,
   MessageCircle
 } from "lucide-react";
+import { useUserPermissions } from "@/hooks/useUserPermissions";
 import {
   Sidebar,
   SidebarContent,
@@ -24,13 +25,13 @@ import {
 } from "@/components/ui/sidebar";
 
 const menuItems = [
-  { title: "Dashboard", url: "/", icon: Home },
-  { title: "Chat de Soporte", url: "/chatsupport", icon: MessageCircle },
-  { title: "Tickets", url: "/tickets", icon: Ticket },
-  { title: "Analíticas", url: "/analytics", icon: BarChart3 },
-  { title: "Usuarios", url: "/users", icon: Users },
-  { title: "Notificaciones", url: "/notifications", icon: Bell },
-  { title: "Configuración", url: "/settings", icon: Settings },
+  { title: "Dashboard", url: "/", icon: Home, permission: "dashboard" },
+  { title: "Chat de Soporte", url: "/chatsupport", icon: MessageCircle, permission: "chatsupport" },
+  { title: "Tickets", url: "/tickets", icon: Ticket, permission: "tickets" },
+  { title: "Analíticas", url: "/analytics", icon: BarChart3, permission: "analytics" },
+  { title: "Usuarios", url: "/users", icon: Users, permission: "users" },
+  { title: "Notificaciones", url: "/notifications", icon: Bell, permission: "notifications" },
+  { title: "Configuración", url: "/settings", icon: Settings, permission: "settings" },
 ];
 
 export function AppSidebar() {
@@ -38,6 +39,12 @@ export function AppSidebar() {
   const collapsed = state === "collapsed";
   const location = useLocation();
   const currentPath = location.pathname;
+  const { hasAccess, loading } = useUserPermissions();
+
+  // Filtrar elementos del menú basados en permisos
+  const visibleMenuItems = menuItems.filter(item => 
+    loading || hasAccess(item.permission)
+  );
 
   const isActive = (path: string) => currentPath === path;
   const getNavCls = ({ isActive }: { isActive: boolean }) =>
@@ -68,7 +75,7 @@ export function AppSidebar() {
           <SidebarGroupLabel>Navegación Principal</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {menuItems.map((item) => (
+              {visibleMenuItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild>
                     <NavLink 

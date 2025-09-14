@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { DashboardLayout } from "@/components/DashboardLayout";
+import { PermissionProtectedRoute } from "@/components/PermissionProtectedRoute";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Users from "./pages/Users";
@@ -49,7 +50,9 @@ const App = () => (
                 path="/" 
                 element={
                   <ProtectedRoute>
-                    <Index />
+                    <PermissionProtectedRoute requiredPermission="dashboard">
+                      <Index />
+                    </PermissionProtectedRoute>
                   </ProtectedRoute>
                 } 
               />
@@ -57,7 +60,9 @@ const App = () => (
                 path="/users" 
                 element={
                   <ProtectedRoute>
-                    <Users />
+                    <PermissionProtectedRoute requiredPermission="users">
+                      <Users />
+                    </PermissionProtectedRoute>
                   </ProtectedRoute>
                 } 
               />
@@ -65,7 +70,9 @@ const App = () => (
                 path="/tickets" 
                 element={
                   <ProtectedRoute>
-                    <Tickets />
+                    <PermissionProtectedRoute requiredPermission="tickets">
+                      <Tickets />
+                    </PermissionProtectedRoute>
                   </ProtectedRoute>
                 } 
               />
@@ -73,7 +80,9 @@ const App = () => (
                 path="/support" 
                 element={
                   <ProtectedRoute>
-                    <Support />
+                    <PermissionProtectedRoute requiredPermission="tickets">
+                      <Support />
+                    </PermissionProtectedRoute>
                   </ProtectedRoute>
                 } 
               />
@@ -81,7 +90,9 @@ const App = () => (
                 path="/chatsupport" 
                 element={
                   <ProtectedRoute>
-                    <ChatSupport />
+                    <PermissionProtectedRoute requiredPermission="chatsupport">
+                      <ChatSupport />
+                    </PermissionProtectedRoute>
                   </ProtectedRoute>
                 } 
               />
@@ -89,7 +100,9 @@ const App = () => (
                 path="/settings" 
                 element={
                   <ProtectedRoute>
-                    <Settings />
+                    <PermissionProtectedRoute requiredPermission="settings">
+                      <Settings />
+                    </PermissionProtectedRoute>
                   </ProtectedRoute>
                 } 
               />
