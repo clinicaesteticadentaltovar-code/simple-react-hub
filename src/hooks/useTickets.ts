@@ -106,10 +106,42 @@ export const useTickets = () => {
 
       if (error) throw error;
 
-      toast({
-        title: "¡Ticket creado!",
-        description: `El ticket ${codeData} ha sido creado exitosamente.`,
-      });
+      // Send email notification
+      try {
+        const { error: emailError } = await supabase.functions.invoke('send-ticket-notification', {
+          body: {
+            ticketId: data.id,
+            ticketCode: codeData,
+            subject: ticketData.subject,
+            requester: ticketData.requester,
+            requesterEmail: ticketData.requesterEmail,
+            assignee: ticketData.assignee,
+            priority: ticketData.priority,
+            category: ticketData.category
+          }
+        });
+
+        if (emailError) {
+          console.error('Error sending email notification:', emailError);
+          // Don't fail ticket creation if email fails
+          toast({
+            title: "¡Ticket creado!",
+            description: `El ticket ${codeData} ha sido creado exitosamente. Nota: No se pudo enviar la notificación por email.`,
+          });
+        } else {
+          console.log('Email notification sent successfully');
+          toast({
+            title: "¡Ticket creado!",
+            description: `El ticket ${codeData} ha sido creado exitosamente y se ha enviado la notificación por email.`,
+          });
+        }
+      } catch (emailError) {
+        console.error('Error calling email function:', emailError);
+        toast({
+          title: "¡Ticket creado!",
+          description: `El ticket ${codeData} ha sido creado exitosamente. Nota: No se pudo enviar la notificación por email.`,
+        });
+      }
 
       await fetchTickets();
       return data;
