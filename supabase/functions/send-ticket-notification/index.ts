@@ -475,12 +475,103 @@ function generateEmailContent(type: string, data: any): { requesterContent: any,
     case 'all_activities_completed':
       return {
         requesterContent: {
-          subject: `Todas las Actividades Completadas - Ticket: ${data.ticketCode}`,
+          subject: `✅ Ticket ${data.ticketCode} - Actividades Completadas - Solicitud de Conformidad`,
           html: `
             <div style="${baseStyle}">
-              <h2 style="color: #16a34a;">¡Todas las Actividades Completadas!</h2>
-              <p>Hola <strong>${data.requester}</strong>,</p>
-              <p>¡Excelente noticia! Todas las actividades de tu ticket <strong>${data.ticketCode}</strong> han sido completadas.</p>
+              <div style="background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 24px; border-radius: 12px 12px 0 0; text-align: center;">
+                <h1 style="margin: 0; font-size: 24px; font-weight: bold;">🎉 ¡Ticket Resuelto!</h1>
+                <p style="margin: 8px 0 0 0; opacity: 0.9;">Todas las actividades han sido completadas</p>
+              </div>
+              
+              <div style="padding: 24px;">
+                <p style="font-size: 16px;">Hola <strong>${data.requester}</strong>,</p>
+                <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 16px; margin: 20px 0;">
+                  <p style="margin: 0; color: #166534; font-weight: 600;">
+                    ¡Excelentes noticias! Todas las actividades de su ticket han sido completadas exitosamente.
+                  </p>
+                </div>
+                
+                <div style="background: #f9fafb; border-radius: 8px; padding: 16px; margin: 20px 0;">
+                  <h3 style="margin: 0 0 12px 0; color: #374151; font-size: 16px;">Detalles del Ticket:</h3>
+                  <p style="margin: 4px 0; color: #6b7280;"><strong>Código:</strong> ${data.ticketCode}</p>
+                  <p style="margin: 4px 0; color: #6b7280;"><strong>Asunto:</strong> ${data.subject}</p>
+                  <p style="margin: 4px 0; color: #6b7280;"><strong>Estado:</strong> <span style="color: #10b981; font-weight: 600;">Resuelto</span></p>
+                </div>
+                
+                <div style="background: #fef3c7; border: 1px solid #fbbf24; border-radius: 8px; padding: 16px; margin: 20px 0;">
+                  <h3 style="margin: 0 0 12px 0; color: #92400e; font-size: 16px;">🔔 Acción Requerida</h3>
+                  <p style="margin: 0; color: #92400e;">
+                    Por favor, ingrese al sistema de tickets para revisar el trabajo realizado y confirmar su conformidad con la solución proporcionada.
+                  </p>
+                </div>
+                
+                <div style="text-align: center; margin: 24px 0;">
+                  <a href="https://ticketdesk.livigui.com/auth" style="background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 600; display: inline-block;">
+                    Revisar Ticket y Dar Conformidad
+                  </a>
+                </div>
+                
+                <p style="color: #6b7280; font-size: 14px; margin: 16px 0 0 0;">
+                  Una vez que revise el trabajo realizado, podrá marcar su conformidad con la solución en el sistema.
+                </p>
+              </div>
+              
+              <div style="padding: 16px; background: #f8f9fa; border-top: 1px solid #e2e8f0; text-align: center;">
+                <p style="margin: 0; font-size: 12px; color: #6b7280;">
+                  Sistema de Tickets - LIVIGUI<br>
+                  Este es un email automático, por favor no responder directamente.
+                </p>
+              </div>
+            </div>
+          `
+        },
+        tiContent: {
+          subject: `✅ Ticket ${data.ticketCode} - Todas las Actividades Completadas`,
+          html: `
+            <div style="${baseStyle}">
+              <div style="background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 24px; border-radius: 12px 12px 0 0; text-align: center;">
+                <h1 style="margin: 0; font-size: 24px; font-weight: bold;">🎉 ¡Actividades Completadas!</h1>
+                <p style="margin: 8px 0 0 0; opacity: 0.9;">Ticket marcado como resuelto</p>
+              </div>
+              
+              <div style="padding: 24px;">
+                <p style="font-size: 16px;">Se han completado todas las actividades del ticket <strong>${data.ticketCode}</strong>.</p>
+                
+                <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 16px; margin: 20px 0;">
+                  <p style="margin: 0; color: #166534; font-weight: 600;">
+                    El ticket ha sido automáticamente marcado como "Resuelto" y se ha solicitado la conformidad del usuario.
+                  </p>
+                </div>
+                
+                <div style="background: #f9fafb; border-radius: 8px; padding: 16px; margin: 20px 0;">
+                  <h3 style="margin: 0 0 12px 0; color: #374151; font-size: 16px;">Detalles del Ticket:</h3>
+                  <p style="margin: 4px 0; color: #6b7280;"><strong>Código:</strong> ${data.ticketCode}</p>
+                  <p style="margin: 4px 0; color: #6b7280;"><strong>Asunto:</strong> ${data.subject}</p>
+                  <p style="margin: 4px 0; color: #6b7280;"><strong>Solicitante:</strong> ${data.requester} (${data.requesterEmail})</p>
+                  <p style="margin: 4px 0; color: #6b7280;"><strong>Estado:</strong> <span style="color: #10b981; font-weight: 600;">Resuelto</span></p>
+                </div>
+                
+                <div style="text-align: center; margin: 24px 0;">
+                  <a href="https://ticketdesk.livigui.com/auth" style="background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 600; display: inline-block;">
+                    📋 Revisar Ticket
+                  </a>
+                </div>
+                
+                <p style="color: #6b7280; font-size: 14px; margin: 16px 0 0 0;">
+                  El usuario ha sido notificado para que revise y confirme su conformidad con la solución.
+                </p>
+              </div>
+              
+              <div style="padding: 16px; background: #f8f9fa; border-top: 1px solid #e2e8f0; text-align: center;">
+                <p style="margin: 0; font-size: 12px; color: #6b7280;">
+                  Sistema de Tickets - LIVIGUI<br>
+                  Este es un email automático, por favor no responder directamente.
+                </p>
+              </div>
+            </div>
+          `
+        }
+      };
               
               <div style="background: #f0fdf4; padding: 15px; border-radius: 8px; margin: 20px 0;">
                 <h3 style="margin: 0 0 10px 0; color: #16a34a;">Ticket Completado</h3>

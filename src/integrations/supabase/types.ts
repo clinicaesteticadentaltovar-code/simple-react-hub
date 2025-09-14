@@ -596,6 +596,9 @@ export type Database = {
           assignee: string | null
           category: string
           code: string
+          conformidad_date: string | null
+          conformidad_status: boolean | null
+          conformidad_user_id: string | null
           created_at: string
           created_by: string
           description: string | null
@@ -616,6 +619,9 @@ export type Database = {
           assignee?: string | null
           category?: string
           code: string
+          conformidad_date?: string | null
+          conformidad_status?: boolean | null
+          conformidad_user_id?: string | null
           created_at?: string
           created_by: string
           description?: string | null
@@ -636,6 +642,9 @@ export type Database = {
           assignee?: string | null
           category?: string
           code?: string
+          conformidad_date?: string | null
+          conformidad_status?: boolean | null
+          conformidad_user_id?: string | null
           created_at?: string
           created_by?: string
           description?: string | null

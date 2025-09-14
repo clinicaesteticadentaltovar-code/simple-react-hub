@@ -16,6 +16,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { Ticket, TicketStatus, TicketPriority } from "@/types/ticket";
 import { Calendar, User, Mail, Tag, Clock, UserCheck, ChevronDown, ChevronUp, Building, CheckSquare } from "lucide-react";
 import { format } from "date-fns";
@@ -72,6 +74,7 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
   const [showRequesterDetails, setShowRequesterDetails] = useState(false);
   const [userRole, setUserRole] = useState<string>('usuario');
   const [showActivitiesModal, setShowActivitiesModal] = useState(false);
+  const [conformidadStatus, setConformidadStatus] = useState<boolean>(ticket?.conformidadStatus || false);
   const { toast } = useToast();
   const { user } = useAuth();
   const { activities, loadActivities } = useTicketActivities(ticket?.id);
@@ -85,6 +88,12 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
   // Load user role when ticket changes
   useEffect(() => {
     if (!ticket || !user) return;
+
+    // Update local state when ticket changes
+    setStatus(ticket.status);
+    setPriority(ticket.priority);
+    setDescription(ticket.description || '');
+    setConformidadStatus(ticket.conformidadStatus || false);
 
     // Load user role
     const loadUserRole = async () => {
@@ -106,23 +115,119 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
 
   if (!ticket) return null;
 
-  const handleUpdateTicket = () => {
-    const updatedTicket: Ticket = {
-      ...ticket,
-      status,
-      priority,
-      description,
-      updatedAt: new Date()
-    };
-    
-    onUpdateTicket(updatedTicket);
-    
-    toast({
-      title: "Ticket actualizado",
-      description: "Los cambios han sido guardados exitosamente.",
-    });
-    
-    onClose();
+  const handleUpdateTicket = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Usuario no autenticado');
+
+      const updatedTicket: Ticket = {
+        ...ticket,
+        status,
+        priority,
+        description,
+        updatedAt: new Date()
+      };
+      
+      // Update ticket in database
+      const { error } = await supabase
+        .from('tickets')
+        .update({
+          status,
+          priority,
+          description,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', ticket.id);
+
+      if (error) throw error;
+
+      // Send notification if activities were added/updated (this triggers when Save Changes is pressed)
+      if (activities && activities.length > 0) {
+        try {
+          await supabase.functions.invoke('send-ticket-notification', {
+            body: {
+              type: 'ticket_updated',
+              ticketId: ticket.id,
+              ticketCode: ticket.code,
+              subject: ticket.subject,
+              requester: ticket.requester,
+              requesterEmail: ticket.requesterEmail,
+              activities: activities.map(a => ({
+                number: a.activity_number,
+                description: a.description,
+                dueDate: a.due_date,
+                progress: a.progress
+              }))
+            }
+          });
+        } catch (emailError) {
+          console.error('Error sending ticket update notification:', emailError);
+        }
+      }
+      
+      onUpdateTicket(updatedTicket);
+      
+      toast({
+        title: "Ticket actualizado",
+        description: "Los cambios han sido guardados exitosamente.",
+      });
+      
+      onClose();
+    } catch (error) {
+      console.error('Error updating ticket:', error);
+      toast({
+        title: "Error",
+        description: "No se pudo actualizar el ticket",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleConformidadToggle = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Usuario no autenticado');
+
+      const newConformidadStatus = !conformidadStatus;
+      const conformidadDate = newConformidadStatus ? new Date().toISOString() : null;
+      const conformidadUserId = newConformidadStatus ? user.id : null;
+
+      const { error } = await supabase
+        .from('tickets')
+        .update({
+          conformidad_status: newConformidadStatus,
+          conformidad_date: conformidadDate,
+          conformidad_user_id: conformidadUserId
+        })
+        .eq('id', ticket.id);
+
+      if (error) throw error;
+
+      setConformidadStatus(newConformidadStatus);
+      
+      const updatedTicket: Ticket = {
+        ...ticket,
+        conformidadStatus: newConformidadStatus,
+        conformidadDate: conformidadDate ? new Date(conformidadDate) : undefined,
+        conformidadUserId: conformidadUserId || undefined
+      };
+      
+      onUpdateTicket(updatedTicket);
+
+      toast({
+        title: newConformidadStatus ? "Conformidad registrada" : "Conformidad retirada",
+        description: newConformidadStatus 
+          ? "Se ha registrado su conformidad con la solución del ticket."
+          : "Se ha retirado la conformidad del ticket.",
+      });
+    } catch (error) {
+      console.error('Error updating conformidad:', error);
+      toast({
+        title: "Error",
+        description: "No se pudo actualizar la conformidad",
+        variant: "destructive",
+      });
+    }
   };
 
   return (
@@ -258,6 +363,32 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
                 </Select>
               </div>
             </div>
+
+            {/* Conformidad Section - Only show for resolved tickets */}
+            {ticket.status === 'resolved' && (
+              <div className="space-y-4 p-4 bg-success/5 border border-success/20 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-1">
+                    <Label htmlFor="conformidad" className="text-sm font-medium text-success">
+                      Conformidad
+                    </Label>
+                    <p className="text-xs text-muted-foreground">
+                      Confirme si está satisfecho con la solución proporcionada
+                    </p>
+                  </div>
+                  <Switch
+                    id="conformidad"
+                    checked={conformidadStatus}
+                    onCheckedChange={handleConformidadToggle}
+                  />
+                </div>
+                {ticket.conformidadDate && (
+                  <div className="text-xs text-muted-foreground">
+                    Conformidad registrada el {format(ticket.conformidadDate, "dd MMM yyyy 'a las' HH:mm", { locale: es })}
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="space-y-4">
               <div className="flex items-center gap-2 text-sm">

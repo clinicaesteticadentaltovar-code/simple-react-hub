@@ -54,7 +54,10 @@ export const useTickets = () => {
         createdAt: new Date(ticket.created_at),
         updatedAt: new Date(ticket.updated_at),
         attachments: ticket.attachments || [],
-        activitiesProgressAvg: ticket.activities_progress_avg || 0
+        activitiesProgressAvg: ticket.activities_progress_avg || 0,
+        conformidadStatus: ticket.conformidad_status || false,
+        conformidadDate: ticket.conformidad_date ? new Date(ticket.conformidad_date) : undefined,
+        conformidadUserId: ticket.conformidad_user_id || undefined
       })) || [];
 
       setTickets(formattedTickets);

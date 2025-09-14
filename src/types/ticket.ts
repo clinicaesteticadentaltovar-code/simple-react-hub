@@ -43,6 +43,9 @@ export interface Ticket {
   tags: string[];
   attachments?: TicketAttachment[];
   activitiesProgressAvg?: number;
+  conformidadStatus?: boolean;
+  conformidadDate?: Date;
+  conformidadUserId?: string;
 }
 
 export interface TicketStats {
