@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Ticket, TicketStatus } from '@/types/ticket';
 import { stripHtmlAndImages } from '@/utils/htmlUtils';
+import { getEffectiveTicketStatus } from '@/utils/ticketUtils';
 
 interface TicketCardsViewProps {
   tickets: Ticket[];
@@ -31,8 +32,9 @@ export function TicketCardsView({ tickets, onViewTicket }: TicketCardsViewProps)
     return { status: "Terminado", variant: "default" as const };
   };
 
-  const getStatusBadge = (status: TicketStatus) => {
-    switch (status) {
+  const getStatusBadge = (ticket: Ticket) => {
+    const effectiveStatus = getEffectiveTicketStatus(ticket.status, ticket.conformidadStatus);
+    switch (effectiveStatus) {
       case 'open':
         return <Badge variant="destructive" className="font-medium">Ingresado</Badge>;
       case 'in_progress':
@@ -42,7 +44,7 @@ export function TicketCardsView({ tickets, onViewTicket }: TicketCardsViewProps)
       case 'closed':
         return <Badge variant="outline" className="font-medium">Cerrado</Badge>;
       default:
-        return <Badge variant="outline" className="font-medium">{status}</Badge>;
+        return <Badge variant="outline" className="font-medium">{effectiveStatus}</Badge>;
     }
   };
 
@@ -61,11 +63,12 @@ export function TicketCardsView({ tickets, onViewTicket }: TicketCardsViewProps)
     }
   };
 
-  const isOverdue = (createdAt: Date, status: TicketStatus) => {
+  const isOverdue = (ticket: Ticket) => {
     const now = new Date();
-    const diffHours = (now.getTime() - createdAt.getTime()) / (1000 * 60 * 60);
+    const diffHours = (now.getTime() - ticket.createdAt.getTime()) / (1000 * 60 * 60);
     
-    if (status === 'resolved' || status === 'closed') return false;
+    const effectiveStatus = getEffectiveTicketStatus(ticket.status, ticket.conformidadStatus);
+    if (effectiveStatus === 'resolved' || effectiveStatus === 'closed') return false;
     
     return diffHours > 24;
   };
@@ -100,11 +103,11 @@ export function TicketCardsView({ tickets, onViewTicket }: TicketCardsViewProps)
               <div className="flex-1 min-w-0">
                 <div className="flex items-start justify-between mb-2">
                   <div className="flex items-center gap-2 mb-1">
-                    {isOverdue(ticket.createdAt, ticket.status) && (
+                    {isOverdue(ticket) && (
                       <Badge variant="destructive" className="text-xs">Vencido</Badge>
                     )}
-                    {getPriorityBadge(ticket.priority)}
-                    {getStatusBadge(ticket.status)}
+                     {getPriorityBadge(ticket.priority)}
+                     {getStatusBadge(ticket)}
                   </div>
                   
                   <DropdownMenu>

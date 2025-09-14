@@ -1,4 +1,14 @@
 // Utility functions for ticket management
+import { TicketStatus } from '@/types/ticket';
+
+// Get the effective display status considering conformidad
+export const getEffectiveTicketStatus = (status: TicketStatus, conformidadStatus?: boolean): TicketStatus => {
+  // If conformidad is true, always show as closed regardless of database status
+  if (conformidadStatus) {
+    return 'closed';
+  }
+  return status;
+};
 
 // Area codes mapping
 const AREA_CODES: Record<string, string> = {

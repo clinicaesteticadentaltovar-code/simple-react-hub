@@ -23,6 +23,7 @@ import {
 import { Ticket, TicketStatus } from '@/types/ticket';
 import { useState } from 'react';
 import { stripHtmlAndImages } from '@/utils/htmlUtils';
+import { getEffectiveTicketStatus } from '@/utils/ticketUtils';
 
 interface TicketTableViewProps {
   tickets: Ticket[];
@@ -36,8 +37,9 @@ export function TicketTableView({ tickets, onViewTicket }: TicketTableViewProps)
   const [sortField, setSortField] = useState<SortField>('createdAt');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
 
-  const getStatusBadge = (status: TicketStatus) => {
-    switch (status) {
+  const getStatusBadge = (ticket: Ticket) => {
+    const effectiveStatus = getEffectiveTicketStatus(ticket.status, ticket.conformidadStatus);
+    switch (effectiveStatus) {
       case 'open':
         return <Badge variant="destructive">Ingresado</Badge>;
       case 'in_progress':
@@ -47,7 +49,7 @@ export function TicketTableView({ tickets, onViewTicket }: TicketTableViewProps)
       case 'closed':
         return <Badge variant="outline">Cerrado</Badge>;
       default:
-        return <Badge variant="outline">{status}</Badge>;
+        return <Badge variant="outline">{effectiveStatus}</Badge>;
     }
   };
 
@@ -153,7 +155,7 @@ export function TicketTableView({ tickets, onViewTicket }: TicketTableViewProps)
                   </div>
                 </TableCell>
                 <TableCell>
-                  {getStatusBadge(ticket.status)}
+                  {getStatusBadge(ticket)}
                 </TableCell>
                 <TableCell>
                   {getPriorityBadge(ticket.priority)}

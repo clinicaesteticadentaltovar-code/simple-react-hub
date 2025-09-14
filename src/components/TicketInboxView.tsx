@@ -24,6 +24,7 @@ import {
 import { Ticket, TicketStatus } from '@/types/ticket';
 import { useState } from 'react';
 import { stripHtmlAndImages } from '@/utils/htmlUtils';
+import { getEffectiveTicketStatus } from '@/utils/ticketUtils';
 import { TicketResponseThread } from '@/components/TicketResponseThread';
 import { TicketGanttChart } from '@/components/TicketGanttChart';
 import { useTicketResponses } from '@/hooks/support/useTicketResponses';
@@ -74,8 +75,9 @@ export function TicketInboxView({ tickets, onViewTicket }: TicketInboxViewProps)
     loadUserRole();
   }, [previewTicket, user]);
 
-  const getStatusBadge = (status: TicketStatus) => {
-    switch (status) {
+  const getStatusBadge = (ticket: Ticket) => {
+    const effectiveStatus = getEffectiveTicketStatus(ticket.status, ticket.conformidadStatus);
+    switch (effectiveStatus) {
       case 'open':
         return <Badge variant="destructive" className="text-xs">Ingresado</Badge>;
       case 'in_progress':
@@ -85,7 +87,7 @@ export function TicketInboxView({ tickets, onViewTicket }: TicketInboxViewProps)
       case 'closed':
         return <Badge variant="outline" className="text-xs">Cerrado</Badge>;
       default:
-        return <Badge variant="outline" className="text-xs">{status}</Badge>;
+        return <Badge variant="outline" className="text-xs">{effectiveStatus}</Badge>;
     }
   };
 
@@ -218,7 +220,7 @@ export function TicketInboxView({ tickets, onViewTicket }: TicketInboxViewProps)
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
                       <span className="font-medium text-sm truncate">{ticket.requester}</span>
-                      {getStatusBadge(ticket.status)}
+                      {getStatusBadge(ticket)}
                     </div>
                     <h3 className="font-semibold text-foreground mb-1 truncate">
                       {ticket.subject}
@@ -271,7 +273,7 @@ export function TicketInboxView({ tickets, onViewTicket }: TicketInboxViewProps)
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-2">
                       {getPriorityBadgeForPreview(previewTicket.priority)}
-                      {getStatusBadge(previewTicket.status)}
+                      {getStatusBadge(previewTicket)}
                     </div>
                     <h2 className="text-xl font-semibold text-foreground mb-2">
                       {previewTicket.subject}

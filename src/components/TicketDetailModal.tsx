@@ -31,6 +31,7 @@ import { TicketActivitiesModal } from "./TicketActivitiesModal";
 import { TicketGanttChart } from "./TicketGanttChart";
 import { supabase } from "@/integrations/supabase/client";
 import { useTicketActivities } from "@/hooks/useTicketActivities";
+import { getEffectiveTicketStatus } from "@/utils/ticketUtils";
 
 interface TicketDetailModalProps {
   ticket: Ticket | null;
@@ -240,9 +241,9 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <span className="text-primary font-mono">{ticket.code}</span>
-            <Badge className={statusColors[ticket.status]}>
-              {statusLabels[ticket.status]}
-            </Badge>
+             <Badge className={statusColors[getEffectiveTicketStatus(ticket.status, ticket.conformidadStatus)]}>
+               {statusLabels[getEffectiveTicketStatus(ticket.status, ticket.conformidadStatus)]}
+             </Badge>
           </DialogTitle>
         </DialogHeader>
         
