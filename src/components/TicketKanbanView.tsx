@@ -17,6 +17,7 @@ import {
 import { Ticket, TicketStatus } from '@/types/ticket';
 import { useMemo } from 'react';
 import { extractFirstImage, stripHtmlAndImages } from '@/utils/htmlUtils';
+import { getEffectiveTicketStatus } from '@/utils/ticketUtils';
 
 interface TicketKanbanViewProps {
   tickets: Ticket[];
@@ -61,7 +62,10 @@ export function TicketKanbanView({ tickets, onViewTicket }: TicketKanbanViewProp
 
   const ticketsByStatus = useMemo(() => {
     return columns.reduce((acc, column) => {
-      acc[column.status] = tickets.filter(ticket => ticket.status === column.status);
+      acc[column.status] = tickets.filter(ticket => {
+        const effectiveStatus = getEffectiveTicketStatus(ticket.status, ticket.conformidadStatus);
+        return effectiveStatus === column.status;
+      });
       return acc;
     }, {} as Record<TicketStatus, Ticket[]>);
   }, [tickets, columns]);
