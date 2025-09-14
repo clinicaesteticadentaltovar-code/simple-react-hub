@@ -572,33 +572,6 @@ function generateEmailContent(type: string, data: any): { requesterContent: any,
           `
         }
       };
-              
-              <div style="background: #f0fdf4; padding: 15px; border-radius: 8px; margin: 20px 0;">
-                <h3 style="margin: 0 0 10px 0; color: #16a34a;">Ticket Completado</h3>
-                <p><strong>Asunto:</strong> ${data.subject}</p>
-                <p>Tu ticket será revisado y cerrado pronto.</p>
-              </div>
-              ${footerHtml}
-            </div>
-          `
-        },
-        tiContent: {
-          subject: `Todas las Actividades Completadas - Ticket: ${data.ticketCode}`,
-          html: `
-            <div style="${baseStyle}">
-              <h2 style="color: #16a34a;">Todas las Actividades Completadas</h2>
-              <p>Todas las actividades del ticket <strong>${data.ticketCode}</strong> han sido completadas.</p>
-              
-              <div style="background: #f0fdf4; padding: 15px; border-radius: 8px; margin: 20px 0;">
-                <p><strong>Solicitante:</strong> ${data.requester} (${data.requesterEmail})</p>
-                <p><strong>Asunto:</strong> ${data.subject}</p>
-                <p>El ticket puede ser revisado para cierre.</p>
-              </div>
-              ${footerHtml}
-            </div>
-          `
-        }
-      };
 
     case 'message_added':
       return {
