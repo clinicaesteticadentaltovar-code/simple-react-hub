@@ -82,12 +82,9 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
 
-    // For testing with Resend, use the allowed email
-    const testEmail = 'ticketdesk.livigui@gmail.com';
-    const useTestMode = true; // Change to false when domain is verified
-
-    const finalRecipients = useTestMode ? [testEmail] : emailRecipients;
-    const requesterFinalEmail = useTestMode ? testEmail : requesterEmail;
+    // Send emails to actual recipients
+    const finalRecipients = emailRecipients;
+    const requesterFinalEmail = requesterEmail;
 
     // Generate email content based on notification type
     const { requesterContent, tiContent } = generateEmailContent(type, {
