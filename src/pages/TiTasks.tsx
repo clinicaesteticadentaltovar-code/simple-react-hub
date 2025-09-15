@@ -10,6 +10,9 @@ import { TiTaskWithActivities, TiTaskStats } from '@/types/tiTask';
 import { useTiTasks } from '@/hooks/useTiTasks';
 import { CreateTiTaskModal } from '@/components/CreateTiTaskModal';
 import { TiTaskCardsView } from '@/components/TiTaskCardsView';
+import { TiTaskTableView } from '@/components/TiTaskTableView';
+import { TiTaskInboxView } from '@/components/TiTaskInboxView';
+import { TiTaskKanbanView } from '@/components/TiTaskKanbanView';
 import { TiTaskActivitiesModal } from '@/components/TiTaskActivitiesModal';
 import { DateFilter, DateFilterType } from '@/components/DateFilter';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
@@ -123,8 +126,8 @@ export default function TiTasks() {
   const getStatusLabel = (status: StatusFilter) => {
     const labels = {
       all: 'Todas',
-      open: 'Abiertas',
-      in_progress: 'En Progreso', 
+      open: 'Ingresadas',
+      in_progress: 'En Proceso', 
       resolved: 'Resueltas',
       closed: 'Cerradas'
     };
@@ -145,49 +148,6 @@ export default function TiTasks() {
           <CreateTiTaskModal />
         </div>
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats.total}</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Abiertas</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-blue-600">{stats.open}</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">En Progreso</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-yellow-600">{stats.inProgress}</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Resueltas</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-green-600">{stats.resolved}</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Cerradas</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-gray-600">{stats.closed}</div>
-            </CardContent>
-          </Card>
-        </div>
 
         {/* Filters and Search */}
         <Card>
@@ -224,7 +184,7 @@ export default function TiTasks() {
                       Todas ({stats.total})
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => handleStatusFilterChange('open')}>
-                      Abiertas ({stats.open})
+                      Ingresadas ({stats.open})
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => handleStatusFilterChange('in_progress')}>
                       En Progreso ({stats.inProgress})
@@ -303,19 +263,22 @@ export default function TiTasks() {
               />
             )}
             {viewMode === 'table' && (
-              <div className="text-center py-8 text-muted-foreground">
-                Vista de tabla en desarrollo
-              </div>
+              <TiTaskTableView 
+                tiTasks={displayTasks} 
+                onViewTask={setSelectedTask}
+              />
             )}
             {viewMode === 'inbox' && (
-              <div className="text-center py-8 text-muted-foreground">
-                Vista de bandeja en desarrollo
-              </div>
+              <TiTaskInboxView 
+                tiTasks={displayTasks} 
+                onViewTask={setSelectedTask}
+              />
             )}
             {viewMode === 'kanban' && (
-              <div className="text-center py-8 text-muted-foreground">
-                Vista kanban en desarrollo
-              </div>
+              <TiTaskKanbanView 
+                tiTasks={displayTasks} 
+                onViewTask={setSelectedTask}
+              />
             )}
           </>
         )}

@@ -27,10 +27,10 @@ export function TiTaskCardsView({ tiTasks, onViewTask }: TiTaskCardsViewProps) {
     const effectiveStatus = task.conformidad_status ? 'closed' : task.status;
     
     const statusConfig = {
-      open: { label: 'Abierto', className: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300' },
-      in_progress: { label: 'En Progreso', className: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300' },
-      resolved: { label: 'Resuelto', className: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300' },
-      closed: { label: 'Cerrado', className: 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300' }
+      open: { label: 'Ingresada', className: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300' },
+      in_progress: { label: 'En Proceso', className: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300' },
+      resolved: { label: 'Resuelta', className: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300' },
+      closed: { label: 'Cerrada', className: 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300' }
     };
 
     const config = statusConfig[effectiveStatus as keyof typeof statusConfig] || statusConfig.open;
