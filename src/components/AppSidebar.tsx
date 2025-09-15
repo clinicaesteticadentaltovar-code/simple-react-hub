@@ -65,7 +65,7 @@ export function AppSidebar() {
           </div>
           {!collapsed && (
             <div>
-              <h2 className="font-semibold text-sidebar-foreground">TicketDesk Pro</h2>
+              <h2 className="font-semibold text-sidebar-foreground">TicketDesk</h2>
               <p className="text-xs text-sidebar-foreground/70">Sistema de Gestión</p>
             </div>
           )}
