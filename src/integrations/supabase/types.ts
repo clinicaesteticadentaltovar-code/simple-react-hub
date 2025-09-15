@@ -370,6 +370,108 @@ export type Database = {
           },
         ]
       }
+      ti_task_activities: {
+        Row: {
+          activity_number: number
+          completed: boolean
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          description: string
+          due_date: string
+          end_time: string | null
+          id: string
+          progress: number
+          ti_task_id: string
+          updated_at: string
+        }
+        Insert: {
+          activity_number: number
+          completed?: boolean
+          completed_at?: string | null
+          created_at?: string
+          created_by: string
+          description: string
+          due_date: string
+          end_time?: string | null
+          id?: string
+          progress?: number
+          ti_task_id: string
+          updated_at?: string
+        }
+        Update: {
+          activity_number?: number
+          completed?: boolean
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string
+          due_date?: string
+          end_time?: string | null
+          id?: string
+          progress?: number
+          ti_task_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      ti_tasks: {
+        Row: {
+          activities_progress_avg: number | null
+          assignee: string | null
+          category: string
+          code: string
+          conformidad_date: string | null
+          conformidad_status: boolean | null
+          conformidad_user_id: string | null
+          created_at: string
+          created_by: string
+          description: string | null
+          id: string
+          priority: Database["public"]["Enums"]["ticket_priority"]
+          status: Database["public"]["Enums"]["ticket_status"]
+          subject: string
+          tags: string[] | null
+          updated_at: string
+        }
+        Insert: {
+          activities_progress_avg?: number | null
+          assignee?: string | null
+          category?: string
+          code: string
+          conformidad_date?: string | null
+          conformidad_status?: boolean | null
+          conformidad_user_id?: string | null
+          created_at?: string
+          created_by: string
+          description?: string | null
+          id?: string
+          priority?: Database["public"]["Enums"]["ticket_priority"]
+          status?: Database["public"]["Enums"]["ticket_status"]
+          subject: string
+          tags?: string[] | null
+          updated_at?: string
+        }
+        Update: {
+          activities_progress_avg?: number | null
+          assignee?: string | null
+          category?: string
+          code?: string
+          conformidad_date?: string | null
+          conformidad_status?: boolean | null
+          conformidad_user_id?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          priority?: Database["public"]["Enums"]["ticket_priority"]
+          status?: Database["public"]["Enums"]["ticket_status"]
+          subject?: string
+          tags?: string[] | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       ticket_activities: {
         Row: {
           activity_number: number
@@ -711,6 +813,10 @@ export type Database = {
           next_id: string
           next_numero: number
         }[]
+      }
+      generate_ti_task_code: {
+        Args: Record<PropertyKey, never>
+        Returns: string
       }
       generate_ticket_code: {
         Args: { area: string; sede: string }

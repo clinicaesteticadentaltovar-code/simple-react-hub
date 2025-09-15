@@ -27,6 +27,7 @@ import {
 const menuItems = [
   { title: "Dashboard", url: "/", icon: Home, permission: "dashboard" },
   { title: "Chat de Soporte", url: "/chatsupport", icon: MessageCircle, permission: "chatsupport" },
+  { title: "Tareas de TI", url: "/ti-tasks", icon: Wrench, permission: "ti-tasks" },
   { title: "Tickets", url: "/tickets", icon: Ticket, permission: "tickets" },
   { title: "Analíticas", url: "/analytics", icon: BarChart3, permission: "analytics" },
   { title: "Usuarios", url: "/users", icon: Users, permission: "users" },
@@ -78,7 +79,20 @@ export function AppSidebar() {
               {visibleMenuItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild>
-                    <NavLink 
+          <NavLink
+            to="/ti-tasks"
+            className={({ isActive }) =>
+              `flex items-center space-x-2 rounded-md p-2 transition-colors hover:bg-accent hover:text-accent-foreground ${
+                isActive ? 'bg-accent text-accent-foreground' : ''
+              }`
+            }
+          >
+            <item.icon className="h-4 w-4" />
+            <span>Tareas de TI</span>
+          </NavLink>
+        </SidebarMenuItem>
+        <SidebarMenuItem>
+          <NavLink
                       to={item.url} 
                       end={item.url === "/"}
                       className={getNavCls}
