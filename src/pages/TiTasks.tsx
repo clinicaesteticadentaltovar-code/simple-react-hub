@@ -11,7 +11,7 @@ import { useTiTasks } from '@/hooks/useTiTasks';
 import { CreateTiTaskModal } from '@/components/CreateTiTaskModal';
 import { TiTaskCardsView } from '@/components/TiTaskCardsView';
 import { TiTaskActivitiesModal } from '@/components/TiTaskActivitiesModal';
-import { DateFilter } from '@/components/DateFilter';
+import { DateFilter, DateFilterType } from '@/components/DateFilter';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { PermissionProtectedRoute } from '@/components/PermissionProtectedRoute';
 
@@ -23,9 +23,9 @@ export default function TiTasks() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [viewMode, setViewMode] = useState<ViewMode>('cards');
   const [selectedTask, setSelectedTask] = useState<TiTaskWithActivities | null>(null);
-  const [dateFilter, setDateFilter] = useState<{ value: 'all' | 'custom'; range: { from: Date | undefined; to: Date | undefined } }>({
+  const [dateFilter, setDateFilter] = useState<{ value: DateFilterType; range: { from: Date | undefined; to: Date | undefined } }>({
     value: 'all',
-    range: { from: null, to: null }
+    range: { from: undefined, to: undefined }
   });
 
   const { tiTasks, loading } = useTiTasks();

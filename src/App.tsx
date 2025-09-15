@@ -10,6 +10,7 @@ import { PermissionProtectedRoute } from "@/components/PermissionProtectedRoute"
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Users from "./pages/Users";
+import TiTasks from "./pages/TiTasks";
 import Tickets from "./pages/Tickets";
 import Support from "./pages/Support";
 import ChatSupport from "./pages/ChatSupport";
@@ -62,6 +63,16 @@ const App = () => (
                   <ProtectedRoute>
                     <PermissionProtectedRoute requiredPermission="users">
                       <Users />
+                    </PermissionProtectedRoute>
+                  </ProtectedRoute>
+                } 
+              />
+              <Route 
+                path="/ti-tasks" 
+                element={
+                  <ProtectedRoute>
+                    <PermissionProtectedRoute requiredPermission="ti-tasks">
+                      <TiTasks />
                     </PermissionProtectedRoute>
                   </ProtectedRoute>
                 } 

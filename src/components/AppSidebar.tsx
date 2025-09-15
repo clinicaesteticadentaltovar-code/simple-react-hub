@@ -8,7 +8,8 @@ import {
   Users, 
   Bell,
   Headphones,
-  MessageCircle
+  MessageCircle,
+  Wrench
 } from "lucide-react";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import {
@@ -79,20 +80,7 @@ export function AppSidebar() {
               {visibleMenuItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild>
-          <NavLink
-            to="/ti-tasks"
-            className={({ isActive }) =>
-              `flex items-center space-x-2 rounded-md p-2 transition-colors hover:bg-accent hover:text-accent-foreground ${
-                isActive ? 'bg-accent text-accent-foreground' : ''
-              }`
-            }
-          >
-            <item.icon className="h-4 w-4" />
-            <span>Tareas de TI</span>
-          </NavLink>
-        </SidebarMenuItem>
-        <SidebarMenuItem>
-          <NavLink
+                    <NavLink
                       to={item.url} 
                       end={item.url === "/"}
                       className={getNavCls}
