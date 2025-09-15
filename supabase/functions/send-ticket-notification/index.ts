@@ -208,7 +208,7 @@ function generateEmailContent(type: string, data: any): { requesterContent: any,
               </div>
               
               <p style="font-size: 16px;">Hola <strong>${data.requester}</strong>,</p>
-              <p>Tu ticket ha sido creado exitosamente y será procesado por nuestro equipo de TI.</p>
+              <p>Tu ticket ha sido creado exitosamente y será procesado por el Área de TI.</p>
               
               <div style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); padding: 20px; border-radius: 12px; margin: 25px 0; border-left: 5px solid #16a34a;">
                 <h3 style="margin: 0 0 15px 0; color: #0f172a; font-size: 18px;">📋 Detalles del Ticket</h3>
