@@ -415,9 +415,43 @@ export type Database = {
         }
         Relationships: []
       }
+      ti_task_attachments: {
+        Row: {
+          file_name: string
+          file_size: number | null
+          file_type: string | null
+          file_url: string
+          id: string
+          ti_task_id: string
+          uploaded_at: string
+          uploaded_by: string
+        }
+        Insert: {
+          file_name: string
+          file_size?: number | null
+          file_type?: string | null
+          file_url: string
+          id?: string
+          ti_task_id: string
+          uploaded_at?: string
+          uploaded_by: string
+        }
+        Update: {
+          file_name?: string
+          file_size?: number | null
+          file_type?: string | null
+          file_url?: string
+          id?: string
+          ti_task_id?: string
+          uploaded_at?: string
+          uploaded_by?: string
+        }
+        Relationships: []
+      }
       ti_tasks: {
         Row: {
           activities_progress_avg: number | null
+          area: string | null
           assignee: string | null
           category: string
           code: string
@@ -429,6 +463,7 @@ export type Database = {
           description: string | null
           id: string
           priority: Database["public"]["Enums"]["ticket_priority"]
+          sede: string | null
           status: Database["public"]["Enums"]["ticket_status"]
           subject: string
           tags: string[] | null
@@ -436,6 +471,7 @@ export type Database = {
         }
         Insert: {
           activities_progress_avg?: number | null
+          area?: string | null
           assignee?: string | null
           category?: string
           code: string
@@ -447,6 +483,7 @@ export type Database = {
           description?: string | null
           id?: string
           priority?: Database["public"]["Enums"]["ticket_priority"]
+          sede?: string | null
           status?: Database["public"]["Enums"]["ticket_status"]
           subject: string
           tags?: string[] | null
@@ -454,6 +491,7 @@ export type Database = {
         }
         Update: {
           activities_progress_avg?: number | null
+          area?: string | null
           assignee?: string | null
           category?: string
           code?: string
@@ -465,6 +503,7 @@ export type Database = {
           description?: string | null
           id?: string
           priority?: Database["public"]["Enums"]["ticket_priority"]
+          sede?: string | null
           status?: Database["public"]["Enums"]["ticket_status"]
           subject?: string
           tags?: string[] | null
@@ -815,7 +854,7 @@ export type Database = {
         }[]
       }
       generate_ti_task_code: {
-        Args: Record<PropertyKey, never>
+        Args: Record<PropertyKey, never> | { area?: string; sede?: string }
         Returns: string
       }
       generate_ticket_code: {

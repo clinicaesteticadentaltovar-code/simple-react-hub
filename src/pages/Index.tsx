@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Ticket } from "@/types/ticket";
@@ -8,18 +8,50 @@ import { TicketTable } from "@/components/TicketTable";
 import { CreateTicketModal } from "@/components/CreateTicketModal";
 import { TicketDetailModal } from "@/components/TicketDetailModal";
 import { useTickets } from "@/hooks/useTickets";
-import { Headphones, TrendingUp } from "lucide-react";
+import { useTiTasks } from "@/hooks/useTiTasks";
+import { TiTaskStatsComponent } from "@/components/TiTaskStats";
+import { useUserPermissions } from "@/hooks/useUserPermissions";
+import { Headphones, TrendingUp, Wrench } from "lucide-react";
 
 const Index = () => {
   const navigate = useNavigate();
   const { tickets, createTicket, updateTicket } = useTickets();
+  const { tiTasks } = useTiTasks();
+  const { hasAccess } = useUserPermissions();
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
   const stats = getTicketStats(tickets);
+  
+  // TI Tasks stats calculation
+  const tiTaskStats = useMemo(() => {
+    return tiTasks.reduce((acc, task) => {
+      const effectiveStatus = task.conformidad_status ? 'closed' : task.status;
+      acc.total++;
+      switch (effectiveStatus) {
+        case 'open':
+          acc.open++;
+          break;
+        case 'in_progress':
+          acc.inProgress++;
+          break;
+        case 'resolved':
+          acc.resolved++;
+          break;
+        case 'closed':
+          acc.closed++;
+          break;
+      }
+      return acc;
+    }, { total: 0, open: 0, inProgress: 0, resolved: 0, closed: 0 });
+  }, [tiTasks]);
 
   const handleStatClick = (filter: string) => {
     navigate(`/tickets?filter=${filter}&view=table`);
+  };
+
+  const handleTiTaskStatClick = (filter: string) => {
+    navigate(`/ti-tasks?filter=${filter}&view=cards`);
   };
 
   const handleCreateTicket = async (newTicketData: Omit<Ticket, 'id' | 'createdAt' | 'updatedAt'>) => {
@@ -73,8 +105,28 @@ const Index = () => {
           </div>
         </Card>
 
-        {/* Estadísticas */}
+        {/* Estadísticas de Tickets */}
         <TicketStats stats={stats} onStatClick={handleStatClick} />
+
+        {/* Estadísticas de Tareas de TI - Solo para usuarios TI y Gerencia */}
+        {hasAccess('ti-tasks') && (
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center space-x-3">
+                <div className="flex items-center justify-center w-8 h-8 bg-gradient-to-r from-purple-500 to-indigo-600 rounded-lg">
+                  <Wrench className="h-4 w-4 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-foreground">Tareas de TI</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Estadísticas del equipo de tecnología
+                  </p>
+                </div>
+              </div>
+            </div>
+            <TiTaskStatsComponent stats={tiTaskStats} onStatClick={handleTiTaskStatClick} />
+          </div>
+        )}
 
         {/* Tabla de Tickets */}
         <div>

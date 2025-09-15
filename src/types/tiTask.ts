@@ -29,6 +29,8 @@ export interface TiTask {
   created_at: Date;
   updated_at: Date;
   tags: string[];
+  sede?: string;
+  area?: string;
   activities_progress_avg?: number;
   conformidad_status?: boolean;
   conformidad_date?: Date;

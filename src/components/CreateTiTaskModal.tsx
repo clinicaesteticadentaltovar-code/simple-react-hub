@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus } from 'lucide-react';
+import { RichTextEditor } from '@/components/ui/rich-text-editor';
+import { Plus, Upload, X } from 'lucide-react';
 import { useTiTasks } from '@/hooks/useTiTasks';
+import { useTiTaskAttachments } from '@/hooks/useTiTaskAttachments';
 import { useAuth } from '@/hooks/useAuth';
+import { useToast } from '@/hooks/use-toast';
 
 interface CreateTiTaskModalProps {
   onTaskCreated?: () => void;
@@ -16,15 +18,19 @@ interface CreateTiTaskModalProps {
 export function CreateTiTaskModal({ onTaskCreated }: CreateTiTaskModalProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [attachments, setAttachments] = useState<File[]>([]);
   const { createTiTask } = useTiTasks();
+  const { uploadAttachment } = useTiTaskAttachments();
   const { user } = useAuth();
+  const { toast } = useToast();
 
   const [formData, setFormData] = useState({
     subject: '',
     description: '',
     priority: 'medium' as const,
     category: 'Desarrollo',
-    assignee: 'Ronald Meza, supervisorti@livigui.com',
+    sede: 'Arequipa',
+    area: 'Sistemas',
     tags: [] as string[]
   });
 
@@ -35,10 +41,17 @@ export function CreateTiTaskModal({ onTaskCreated }: CreateTiTaskModalProps) {
     setIsSubmitting(true);
     
     try {
-      await createTiTask({
+      const createdTask = await createTiTask({
         ...formData,
         created_by: user.id,
       });
+
+      if (createdTask && attachments.length > 0) {
+        // Upload attachments
+        for (const file of attachments) {
+          await uploadAttachment(createdTask.id, file, user.id);
+        }
+      }
 
       // Reset form
       setFormData({
@@ -46,9 +59,11 @@ export function CreateTiTaskModal({ onTaskCreated }: CreateTiTaskModalProps) {
         description: '',
         priority: 'medium',
         category: 'Desarrollo',
-        assignee: 'Ronald Meza, supervisorti@livigui.com',
+        sede: 'Arequipa',
+        area: 'Sistemas',
         tags: []
       });
+      setAttachments([]);
 
       setIsOpen(false);
       onTaskCreated?.();
@@ -66,6 +81,15 @@ export function CreateTiTaskModal({ onTaskCreated }: CreateTiTaskModalProps) {
     }));
   };
 
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    setAttachments(prev => [...prev, ...files]);
+  };
+
+  const removeAttachment = (index: number) => {
+    setAttachments(prev => prev.filter((_, i) => i !== index));
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
@@ -74,7 +98,7 @@ export function CreateTiTaskModal({ onTaskCreated }: CreateTiTaskModalProps) {
           Nueva Tarea TI
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Crear Nueva Tarea de TI</DialogTitle>
         </DialogHeader>
@@ -113,7 +137,7 @@ export function CreateTiTaskModal({ onTaskCreated }: CreateTiTaskModalProps) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-2">
               <Label htmlFor="priority">Prioridad</Label>
               <Select
@@ -133,25 +157,99 @@ export function CreateTiTaskModal({ onTaskCreated }: CreateTiTaskModalProps) {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="assignee">Asignado a</Label>
-              <Input
-                id="assignee"
-                value={formData.assignee}
-                onChange={(e) => handleInputChange('assignee', e.target.value)}
-                placeholder="Persona asignada"
-              />
+              <Label htmlFor="sede">Sede</Label>
+              <Select
+                value={formData.sede}
+                onValueChange={(value) => handleInputChange('sede', value)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Arequipa">Arequipa</SelectItem>
+                  <SelectItem value="Lima">Lima</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="area">Área</Label>
+              <Select
+                value={formData.area}
+                onValueChange={(value) => handleInputChange('area', value)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Sistemas">Sistemas</SelectItem>
+                  <SelectItem value="Contabilidad">Contabilidad</SelectItem>
+                  <SelectItem value="Recursos Humanos">Recursos Humanos</SelectItem>
+                  <SelectItem value="Ventas">Ventas</SelectItem>
+                  <SelectItem value="Marketing">Marketing</SelectItem>
+                  <SelectItem value="Administración">Administración</SelectItem>
+                  <SelectItem value="Gerencia">Gerencia</SelectItem>
+                  <SelectItem value="Finanzas">Finanzas</SelectItem>
+                  <SelectItem value="Operaciones">Operaciones</SelectItem>
+                  <SelectItem value="Logística">Logística</SelectItem>
+                  <SelectItem value="Soporte">Soporte</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="description">Descripción</Label>
-            <Textarea
-              id="description"
-              value={formData.description}
-              onChange={(e) => handleInputChange('description', e.target.value)}
+            <RichTextEditor
+              content={formData.description}
+              onChange={(content) => handleInputChange('description', content)}
               placeholder="Describe la tarea en detalle..."
-              rows={4}
             />
+          </div>
+
+          {/* File Upload Section */}
+          <div className="space-y-2">
+            <Label>Archivos Adjuntos</Label>
+            <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-4">
+              <input
+                type="file"
+                multiple
+                onChange={handleFileUpload}
+                className="hidden"
+                id="file-upload"
+                accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.txt"
+              />
+              <label
+                htmlFor="file-upload"
+                className="flex items-center justify-center cursor-pointer"
+              >
+                <Upload className="h-8 w-8 text-muted-foreground mr-2" />
+                <span className="text-sm text-muted-foreground">
+                  Haz clic para subir archivos o arrastra y suelta
+                </span>
+              </label>
+            </div>
+
+            {attachments.length > 0 && (
+              <div className="mt-4 space-y-2">
+                <Label className="text-sm font-medium">Archivos seleccionados:</Label>
+                <div className="space-y-2 max-h-32 overflow-y-auto">
+                  {attachments.map((file, index) => (
+                    <div key={index} className="flex items-center justify-between bg-muted p-2 rounded">
+                      <span className="text-sm truncate">{file.name}</span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => removeAttachment(index)}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end space-x-2 pt-4">
