@@ -96,7 +96,7 @@ const Index = () => {
         <Card className="p-6 bg-gradient-primary text-primary-foreground shadow-large">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-2xl font-bold mb-2">¡Bienvenido a TicketDesk Pro!</h2>
+              <h2 className="text-2xl font-bold mb-2">¡Bienvenido a TicketDesk!</h2>
               <p className="opacity-90">
                 Gestiona eficientemente todos los tickets de soporte de tu equipo desde un solo lugar.
               </p>
