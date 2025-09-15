@@ -72,7 +72,7 @@ const Auth = () => {
               <Headphones className="h-8 w-8 text-primary-foreground" />
             </div>
           </div>
-          <h1 className="text-3xl font-bold text-foreground">TicketDesk Pro</h1>
+          <h1 className="text-3xl font-bold text-foreground">TicketDesk</h1>
           <p className="text-muted-foreground">Sistema de Gestión de Tickets</p>
           
           {/* Livi.gui Logo */}
