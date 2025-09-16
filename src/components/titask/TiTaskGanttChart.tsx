@@ -6,9 +6,9 @@ import { Progress } from '@/components/ui/progress';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { TiTaskActivity } from '@/types/tiTask';
-import { format, parseISO, differenceInDays, startOfDay, addDays, min, max } from 'date-fns';
+import { format, parseISO, differenceInDays, startOfDay, addDays, min, max, subDays, isToday, isWithinInterval } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Calendar, Clock, CheckCircle, Circle, AlertTriangle, ChevronDown, ChevronRight } from 'lucide-react';
+import { Calendar, Clock, CheckCircle, Circle, AlertTriangle, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Maximize2 } from 'lucide-react';
 
 interface TiTaskGanttChartProps {
   activities: TiTaskActivity[];
@@ -21,40 +21,59 @@ export function TiTaskGanttChart({
   taskTitle,
   onActivityUpdate 
 }: TiTaskGanttChartProps) {
-  const [isExpanded, setIsExpanded] = useState(true);
+  const [zoomLevel, setZoomLevel] = useState(1);
+  const [viewStartDate, setViewStartDate] = useState<Date | null>(null);
   const [hoveredActivity, setHoveredActivity] = useState<string | null>(null);
+  const [selectedActivity, setSelectedActivity] = useState<string | null>(null);
 
   const chartData = useMemo(() => {
     if (!activities.length) return null;
 
     // Parse dates and calculate timeline
-    const activitiesWithDates = activities.map(activity => ({
-      ...activity,
-      dueDate: parseISO(activity.due_date),
-      completedDate: activity.completed_at ? parseISO(activity.completed_at) : null
-    }));
+    const activitiesWithDates = activities.map(activity => {
+      const dueDate = parseISO(activity.due_date);
+      // Estimate start date as 7 days before due date or use creation date
+      const estimatedStartDate = activity.created_at ? parseISO(activity.created_at) : subDays(dueDate, 7);
+      
+      return {
+        ...activity,
+        startDate: estimatedStartDate,
+        dueDate,
+        completedDate: activity.completed_at ? parseISO(activity.completed_at) : null,
+        duration: Math.max(1, differenceInDays(dueDate, estimatedStartDate))
+      };
+    });
 
-    // Find timeline bounds with 1-week buffer
-    const dueDates = activitiesWithDates.map(a => a.dueDate);
-    const minDate = startOfDay(min(dueDates));
-    const maxDate = startOfDay(max(dueDates));
+    // Find timeline bounds
+    const allDates = activitiesWithDates.flatMap(a => [a.startDate, a.dueDate]);
+    const minDate = startOfDay(min(allDates));
+    const maxDate = startOfDay(max(allDates));
     
-    // Add buffers
-    const startDate = addDays(minDate, -7);
-    const endDate = addDays(maxDate, 7);
+    // Calculate zoom-adjusted view
+    const totalDaysBase = differenceInDays(maxDate, minDate);
+    const paddingDays = Math.max(3, Math.floor(totalDaysBase * 0.1));
+    const startDate = viewStartDate || addDays(minDate, -paddingDays);
+    const endDate = addDays(startDate, Math.floor(totalDaysBase * 2 / zoomLevel) + paddingDays * 2);
     const totalDays = differenceInDays(endDate, startDate);
 
     // Calculate positions for each activity
     const activitiesWithPositions = activitiesWithDates.map(activity => {
-      const dayFromStart = differenceInDays(activity.dueDate, startDate);
-      const position = (dayFromStart / totalDays) * 100;
+      const startDayFromView = differenceInDays(activity.startDate, startDate);
+      const endDayFromView = differenceInDays(activity.dueDate, startDate);
+      
+      const startPosition = Math.max(0, (startDayFromView / totalDays) * 100);
+      const endPosition = Math.min(100, (endDayFromView / totalDays) * 100);
+      const width = Math.max(2, endPosition - startPosition);
       
       return {
         ...activity,
-        position: Math.max(0, Math.min(100, position)),
-        dayFromStart,
+        startPosition,
+        endPosition,
+        width,
         isOverdue: !activity.completed && activity.dueDate < new Date(),
-        daysUntilDue: differenceInDays(activity.dueDate, new Date())
+        daysUntilDue: differenceInDays(activity.dueDate, new Date()),
+        isActive: isWithinInterval(new Date(), { start: activity.startDate, end: activity.dueDate }),
+        progressWidth: (activity.progress / 100) * width
       };
     });
 
@@ -62,9 +81,11 @@ export function TiTaskGanttChart({
       startDate,
       endDate,
       totalDays,
-      activities: activitiesWithPositions
+      activities: activitiesWithPositions,
+      minDate,
+      maxDate
     };
-  }, [activities]);
+  }, [activities, zoomLevel, viewStartDate]);
 
   const overallProgress = useMemo(() => {
     if (!activities.length) return 0;
@@ -115,18 +136,46 @@ export function TiTaskGanttChart({
     const markers = [];
     const { startDate, totalDays } = chartData;
     
-    // Add weekly markers
-    for (let i = 0; i <= totalDays; i += 7) {
+    // Dynamic interval based on zoom level
+    const interval = Math.max(1, Math.floor(7 / zoomLevel));
+    
+    for (let i = 0; i <= totalDays; i += interval) {
       const date = addDays(startDate, i);
       const position = (i / totalDays) * 100;
-      markers.push({
-        date,
-        position,
-        label: format(date, 'dd MMM', { locale: es })
-      });
+      
+      if (position >= 0 && position <= 100) {
+        markers.push({
+          date,
+          position,
+          label: format(date, zoomLevel > 2 ? 'dd MMM' : 'dd/MM', { locale: es }),
+          isToday: isToday(date)
+        });
+      }
     }
     
     return markers;
+  };
+
+  const handleZoomIn = () => setZoomLevel(prev => Math.min(4, prev * 1.5));
+  const handleZoomOut = () => setZoomLevel(prev => Math.max(0.5, prev / 1.5));
+  
+  const handlePanLeft = () => {
+    if (chartData) {
+      const panDays = Math.floor(chartData.totalDays * 0.2);
+      setViewStartDate(prev => addDays(prev || chartData.startDate, -panDays));
+    }
+  };
+  
+  const handlePanRight = () => {
+    if (chartData) {
+      const panDays = Math.floor(chartData.totalDays * 0.2);
+      setViewStartDate(prev => addDays(prev || chartData.startDate, panDays));
+    }
+  };
+
+  const resetView = () => {
+    setZoomLevel(1);
+    setViewStartDate(null);
   };
 
   if (!activities.length) {
@@ -148,234 +197,282 @@ export function TiTaskGanttChart({
 
   return (
     <Card className="w-full">
-      <CardHeader>
+      <CardHeader className="space-y-4">
         <div className="flex items-center justify-between">
+          <CardTitle className="text-lg font-semibold">
+            {taskTitle ? `Cronograma - ${taskTitle}` : 'Diagrama de Gantt'}
+          </CardTitle>
+          
+          {/* Gantt Controls */}
           <div className="flex items-center space-x-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsExpanded(!isExpanded)}
-              className="p-1"
-            >
-              {isExpanded ? (
-                <ChevronDown className="h-4 w-4" />
-              ) : (
+            <div className="flex items-center space-x-1 border rounded-md">
+              <Button variant="ghost" size="sm" onClick={handlePanLeft} className="h-8 w-8 p-0">
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <Button variant="ghost" size="sm" onClick={handleZoomOut} className="h-8 w-8 p-0">
+                <ZoomOut className="h-4 w-4" />
+              </Button>
+              <Button variant="ghost" size="sm" onClick={resetView} className="h-8 w-8 p-0">
+                <Maximize2 className="h-4 w-4" />
+              </Button>
+              <Button variant="ghost" size="sm" onClick={handleZoomIn} className="h-8 w-8 p-0">
+                <ZoomIn className="h-4 w-4" />
+              </Button>
+              <Button variant="ghost" size="sm" onClick={handlePanRight} className="h-8 w-8 p-0">
                 <ChevronRight className="h-4 w-4" />
-              )}
-            </Button>
-            <CardTitle className="text-lg">
-              {taskTitle ? `Cronograma - ${taskTitle}` : 'Cronograma de Actividades'}
-            </CardTitle>
-          </div>
-          <div className="flex items-center space-x-4 text-sm">
-            <div className="flex items-center space-x-2">
-              <Badge variant="outline" className="text-xs">
-                {completedActivities}/{totalActivities} completadas
-              </Badge>
-              <Badge variant="secondary" className="text-xs">
-                {overallProgress}% progreso
-              </Badge>
-              {overdueActivities > 0 && (
-                <Badge variant="destructive" className="text-xs">
-                  {overdueActivities} vencidas
-                </Badge>
-              )}
+              </Button>
             </div>
+          </div>
+        </div>
+
+        {/* Summary Stats */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-4">
+            <Badge variant="outline" className="text-xs">
+              {completedActivities}/{totalActivities} completadas
+            </Badge>
+            <Badge variant="secondary" className="text-xs">
+              {overallProgress}% progreso
+            </Badge>
+            {overdueActivities > 0 && (
+              <Badge variant="destructive" className="text-xs">
+                {overdueActivities} vencidas
+              </Badge>
+            )}
+          </div>
+          <div className="text-xs text-muted-foreground">
+            Zoom: {Math.round(zoomLevel * 100)}%
           </div>
         </div>
         
         {/* Overall Progress Bar */}
         <div className="space-y-2">
           <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Progreso general</span>
-            <span className="font-medium">{overallProgress}%</span>
+            <span className="text-muted-foreground">Progreso general del proyecto</span>
+            <span className="font-semibold">{overallProgress}%</span>
           </div>
-          <Progress value={overallProgress} className="h-2" />
+          <Progress value={overallProgress} className="h-3" />
         </div>
       </CardHeader>
 
-      {isExpanded && chartData && (
-        <CardContent className="space-y-4">
+      {chartData && (
+        <CardContent className="space-y-4 p-4">
           {/* Timeline Header */}
-          <div className="relative bg-muted/30 rounded-lg p-4">
-            <div className="flex justify-between text-xs font-medium text-muted-foreground mb-2">
+          <div className="relative bg-gradient-to-r from-muted/50 to-muted/30 rounded-lg p-4 border">
+            <div className="flex justify-between text-xs font-medium text-muted-foreground mb-3">
               <span>{format(chartData.startDate, 'dd MMM yyyy', { locale: es })}</span>
               <span>{format(chartData.endDate, 'dd MMM yyyy', { locale: es })}</span>
             </div>
             
-            {/* Timeline markers */}
-            <div className="relative h-4 bg-muted rounded">
+            {/* Timeline Grid */}
+            <div className="relative h-8 bg-background border rounded-md overflow-hidden">
+              {/* Grid lines */}
               {getTimelineMarkers().map((marker, index) => (
                 <div
                   key={index}
-                  className="absolute top-0 bottom-0 border-l border-muted-foreground/30"
+                  className={`absolute top-0 bottom-0 border-l transition-colors ${
+                    marker.isToday ? 'border-primary border-l-2 z-20' : 'border-muted-foreground/20'
+                  }`}
                   style={{ left: `${marker.position}%` }}
                 >
-                  <div className="absolute -top-6 left-1/2 transform -translate-x-1/2 text-xs text-muted-foreground whitespace-nowrap">
-                    {marker.label}
+                  <div className={`absolute -top-7 left-1/2 transform -translate-x-1/2 text-xs whitespace-nowrap ${
+                    marker.isToday ? 'font-semibold text-primary' : 'text-muted-foreground'
+                  }`}>
+                    {marker.isToday ? 'HOY' : marker.label}
                   </div>
                 </div>
               ))}
               
-              {/* Today marker */}
-              {(() => {
-                const todayPosition = (differenceInDays(new Date(), chartData.startDate) / chartData.totalDays) * 100;
-                if (todayPosition >= 0 && todayPosition <= 100) {
-                  return (
-                    <div
-                      className="absolute top-0 bottom-0 border-l-2 border-primary z-20"
-                      style={{ left: `${todayPosition}%` }}
-                    >
-                      <div className="absolute -top-6 left-1/2 transform -translate-x-1/2 text-xs font-medium text-primary whitespace-nowrap">
-                        Hoy
-                      </div>
-                    </div>
-                  );
-                }
-                return null;
-              })()}
+              {/* Weekend highlighting */}
+              {Array.from({ length: Math.ceil(chartData.totalDays / 7) }, (_, i) => {
+                const weekendStart = i * 7 + 5; // Saturday
+                const weekendPosition = (weekendStart / chartData.totalDays) * 100;
+                const weekendWidth = (2 / chartData.totalDays) * 100;
+                
+                return (
+                  <div
+                    key={i}
+                    className="absolute top-0 bottom-0 bg-muted/30"
+                    style={{ 
+                      left: `${weekendPosition}%`, 
+                      width: `${Math.min(weekendWidth, 100 - weekendPosition)}%` 
+                    }}
+                  />
+                );
+              })}
             </div>
           </div>
 
-          {/* Activities List with Gantt Bars */}
-          <ScrollArea className="h-96">
-            <div className="space-y-3">
-              {chartData.activities
-                .sort((a, b) => a.activity_number - b.activity_number)
-                .map((activity) => {
-                  const statusConfig = getActivityStatusConfig(activity);
-                  const StatusIcon = statusConfig.icon;
-                  
-                  return (
-                    <div
-                      key={activity.id}
-                      className={`group relative border rounded-lg p-4 transition-all duration-200 hover:shadow-md ${
-                        hoveredActivity === activity.id ? 'ring-2 ring-primary/20' : ''
-                      }`}
-                      onMouseEnter={() => setHoveredActivity(activity.id)}
-                      onMouseLeave={() => setHoveredActivity(null)}
-                    >
-                      <div className="flex items-start space-x-4">
-                        {/* Activity Info */}
-                        <div className="flex-1 min-w-0 space-y-2">
-                          <div className="flex items-start justify-between">
-                            <div className="flex items-center space-x-3">
-                              <Badge variant="outline" className="text-xs">
+          {/* Gantt Chart */}
+          <div className="space-y-2">
+            <h3 className="font-medium text-sm text-muted-foreground">Actividades del Proyecto</h3>
+            <ScrollArea className="h-[400px] border rounded-md">
+              <div className="p-4 space-y-3">
+                {chartData.activities
+                  .sort((a, b) => a.activity_number - b.activity_number)
+                  .map((activity) => {
+                    const statusConfig = getActivityStatusConfig(activity);
+                    const StatusIcon = statusConfig.icon;
+                    
+                    return (
+                      <div
+                        key={activity.id}
+                        className={`group relative transition-all duration-200 ${
+                          selectedActivity === activity.id ? 'scale-[1.02]' : ''
+                        }`}
+                        onClick={() => setSelectedActivity(selectedActivity === activity.id ? null : activity.id)}
+                      >
+                        {/* Activity Row */}
+                        <div className="flex items-center space-x-4 min-h-[60px]">
+                          {/* Activity Info */}
+                          <div className="w-80 flex-shrink-0 space-y-2 p-3 bg-muted/20 rounded-l border-r">
+                            <div className="flex items-center space-x-2">
+                              <Badge variant="outline" className="text-xs font-mono">
                                 #{activity.activity_number}
                               </Badge>
                               <StatusIcon className={`h-4 w-4 ${statusConfig.color}`} />
-                              <h4 className="font-medium text-sm line-clamp-2">
+                              <span className="font-medium text-sm truncate">
                                 {activity.description}
-                              </h4>
+                              </span>
                             </div>
-                            <Badge 
-                              variant="outline" 
-                              className={`text-xs ${statusConfig.bgColor} ${statusConfig.borderColor} ${statusConfig.color}`}
-                            >
-                              {statusConfig.status}
-                            </Badge>
-                          </div>
-
-                          <div className="flex items-center space-x-4 text-xs text-muted-foreground">
-                            <div className="flex items-center space-x-1">
-                              <Calendar className="h-3 w-3" />
+                            
+                            <div className="flex items-center space-x-3 text-xs text-muted-foreground">
                               <span>
-                                Vence: {format(activity.dueDate, 'dd MMM yyyy', { locale: es })}
+                                {format(activity.startDate, 'dd/MM', { locale: es })} - {format(activity.dueDate, 'dd/MM/yy', { locale: es })}
+                              </span>
+                              <Badge variant="outline" className="text-xs">
+                                {activity.duration}d
+                              </Badge>
+                              <span className={activity.isActive ? 'text-primary font-medium' : ''}>
+                                {activity.progress}%
                               </span>
                             </div>
-                            
-                            {activity.daysUntilDue >= 0 ? (
-                              <span className="text-green-600">
-                                {activity.daysUntilDue === 0 ? 'Vence hoy' : `${activity.daysUntilDue} días restantes`}
-                              </span>
-                            ) : (
-                              <span className="text-red-600">
-                                Vencida hace {Math.abs(activity.daysUntilDue)} días
-                              </span>
-                            )}
-                            
-                            {activity.end_time && (
-                              <div className="flex items-center space-x-1">
-                                <Clock className="h-3 w-3" />
-                                <span>Hasta: {activity.end_time}</span>
-                              </div>
-                            )}
                           </div>
 
-                          {/* Progress Bar */}
-                          <div className="space-y-1">
-                            <div className="flex justify-between text-xs">
-                              <span>Progreso</span>
-                              <span className="font-medium">{activity.progress}%</span>
-                            </div>
-                            <Progress value={activity.progress} className="h-1.5" />
-                          </div>
-
-                          {/* Gantt Timeline Bar */}
-                          <div className="relative bg-muted/50 rounded h-6 mt-3">
-                            {/* Activity bar */}
-                            <div
-                              className={`absolute top-1 bottom-1 rounded transition-all duration-200 ${
-                                activity.completed 
-                                  ? 'bg-green-500' 
-                                  : activity.isOverdue 
-                                    ? 'bg-red-500' 
-                                    : activity.progress > 0 
-                                      ? 'bg-yellow-500' 
-                                      : 'bg-gray-400'
-                              }`}
-                              style={{
-                                left: `${Math.max(0, activity.position - 1)}%`,
-                                width: '8px'
-                              }}
+                          {/* Gantt Bar Area */}
+                          <div className="flex-1 relative">
+                            <div 
+                              className="relative bg-muted/30 rounded h-8 border cursor-pointer hover:bg-muted/50 transition-colors"
+                              onMouseEnter={() => setHoveredActivity(activity.id)}
+                              onMouseLeave={() => setHoveredActivity(null)}
                             >
-                              {/* Progress indicator within the bar */}
-                              {activity.progress > 0 && !activity.completed && (
-                                <div
-                                  className="absolute top-0 bottom-0 bg-white/30 rounded-r"
-                                  style={{ width: `${100 - activity.progress}%`, right: 0 }}
-                                />
+                              {/* Activity Bar */}
+                              <div
+                                className={`absolute top-1 bottom-1 rounded-md shadow-sm transition-all duration-300 ${
+                                  activity.completed 
+                                    ? 'bg-gradient-to-r from-green-500 to-green-600' 
+                                    : activity.isOverdue 
+                                      ? 'bg-gradient-to-r from-red-500 to-red-600' 
+                                      : activity.isActive
+                                        ? 'bg-gradient-to-r from-primary to-primary/80'
+                                        : activity.progress > 0 
+                                          ? 'bg-gradient-to-r from-yellow-500 to-yellow-600' 
+                                          : 'bg-gradient-to-r from-gray-400 to-gray-500'
+                                } ${hoveredActivity === activity.id ? 'scale-y-110 shadow-md' : ''}`}
+                                style={{
+                                  left: `${activity.startPosition}%`,
+                                  width: `${activity.width}%`
+                                }}
+                              >
+                                {/* Progress Fill */}
+                                {activity.progress > 0 && !activity.completed && (
+                                  <div
+                                    className="absolute top-0 bottom-0 bg-gradient-to-r from-white/20 to-white/10 rounded-md"
+                                    style={{ width: `${activity.progress}%` }}
+                                  />
+                                )}
+                                
+                                {/* Activity Label */}
+                                <div className="absolute inset-0 flex items-center justify-center">
+                                  <span className="text-white text-xs font-medium truncate px-2">
+                                    {activity.progress}%
+                                  </span>
+                                </div>
+                              </div>
+                              
+                              {/* Hover Tooltip */}
+                              {hoveredActivity === activity.id && (
+                                <div className="absolute -top-12 left-1/2 transform -translate-x-1/2 bg-popover border rounded-lg px-3 py-2 shadow-lg z-30 whitespace-nowrap">
+                                  <div className="text-xs space-y-1">
+                                    <div className="font-semibold">{activity.description}</div>
+                                    <div className="text-muted-foreground">
+                                      {format(activity.startDate, 'dd MMM', { locale: es })} → {format(activity.dueDate, 'dd MMM yyyy', { locale: es })}
+                                    </div>
+                                    <div className="text-muted-foreground">
+                                      Duración: {activity.duration} días | Progreso: {activity.progress}%
+                                    </div>
+                                  </div>
+                                </div>
                               )}
                             </div>
+                          </div>
+                        </div>
+                        
+                        {/* Expanded Details */}
+                        {selectedActivity === activity.id && (
+                          <div className="mt-2 p-4 bg-muted/10 border rounded-md space-y-2">
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                              <div>
+                                <span className="text-muted-foreground">Estado:</span>
+                                <div className="font-medium">{statusConfig.status}</div>
+                              </div>
+                              <div>
+                                <span className="text-muted-foreground">Progreso:</span>
+                                <div className="font-medium">{activity.progress}%</div>
+                              </div>
+                              <div>
+                                <span className="text-muted-foreground">Duración:</span>
+                                <div className="font-medium">{activity.duration} días</div>
+                              </div>
+                              <div>
+                                <span className="text-muted-foreground">Vencimiento:</span>
+                                <div className={`font-medium ${activity.isOverdue ? 'text-red-600' : activity.daysUntilDue <= 3 ? 'text-yellow-600' : 'text-green-600'}`}>
+                                  {activity.daysUntilDue >= 0 ? `${activity.daysUntilDue}d restantes` : `${Math.abs(activity.daysUntilDue)}d vencida`}
+                                </div>
+                              </div>
+                            </div>
                             
-                            {/* Activity label on hover */}
-                            {hoveredActivity === activity.id && (
-                              <div
-                                className="absolute -top-8 bg-popover border rounded px-2 py-1 text-xs shadow-md z-30 whitespace-nowrap"
-                                style={{ left: `${activity.position}%`, transform: 'translateX(-50%)' }}
-                              >
-                                {format(activity.dueDate, 'dd MMM', { locale: es })} - {activity.progress}%
+                            {activity.end_time && (
+                              <div className="text-sm">
+                                <span className="text-muted-foreground">Hora límite:</span>
+                                <span className="ml-2 font-medium">{activity.end_time}</span>
                               </div>
                             )}
                           </div>
-                        </div>
+                        )}
                       </div>
-                    </div>
-                  );
-                })}
-            </div>
-          </ScrollArea>
+                    );
+                  })}
+              </div>
+            </ScrollArea>
+          </div>
 
           <Separator />
           
-          {/* Summary Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-            <div className="space-y-1">
+          {/* Enhanced Summary Stats */}
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+            <Card className="p-4 text-center">
               <div className="text-2xl font-bold text-primary">{totalActivities}</div>
-              <div className="text-xs text-muted-foreground">Total</div>
-            </div>
-            <div className="space-y-1">
+              <div className="text-sm text-muted-foreground">Total</div>
+            </Card>
+            <Card className="p-4 text-center">
               <div className="text-2xl font-bold text-green-600">{completedActivities}</div>
-              <div className="text-xs text-muted-foreground">Completadas</div>
-            </div>
-            <div className="space-y-1">
+              <div className="text-sm text-muted-foreground">Completadas</div>
+            </Card>
+            <Card className="p-4 text-center">
               <div className="text-2xl font-bold text-yellow-600">{totalActivities - completedActivities - overdueActivities}</div>
-              <div className="text-xs text-muted-foreground">En progreso</div>
-            </div>
-            <div className="space-y-1">
+              <div className="text-sm text-muted-foreground">En progreso</div>
+            </Card>
+            <Card className="p-4 text-center">
               <div className="text-2xl font-bold text-red-600">{overdueActivities}</div>
-              <div className="text-xs text-muted-foreground">Vencidas</div>
-            </div>
+              <div className="text-sm text-muted-foreground">Vencidas</div>
+            </Card>
+            <Card className="p-4 text-center">
+              <div className="text-2xl font-bold text-blue-600">
+                {chartData ? Math.ceil(chartData.totalDays / 7) : 0}
+              </div>
+              <div className="text-sm text-muted-foreground">Semanas</div>
+            </Card>
           </div>
         </CardContent>
       )}
