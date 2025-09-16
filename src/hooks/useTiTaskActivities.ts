@@ -191,6 +191,11 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
       if (cleanUpdates.description) {
         cleanUpdates.description = cleanUpdates.description.trim();
       }
+      
+      // Handle empty end_time - convert empty string to null
+      if (cleanUpdates.end_time === '') {
+        cleanUpdates.end_time = null;
+      }
 
       const { data, error } = await supabase
         .from('ti_task_activities')
