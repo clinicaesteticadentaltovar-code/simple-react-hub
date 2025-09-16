@@ -4,10 +4,12 @@ import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Button } from '@/components/ui/button';
+import { Plus } from 'lucide-react';
 import { TiTaskWithActivities } from '@/types/tiTask';
 import { TaskInfoSection } from './titask/TaskInfoSection';
-import { AddActivitySection } from './titask/AddActivitySection';
 import { ActivitiesList } from './titask/ActivitiesList';
+import { AddTiTaskActivityModal } from './titask/AddTiTaskActivityModal';
 import { useTiTaskActivities } from '@/hooks/useTiTaskActivities';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 
@@ -20,6 +22,7 @@ interface TiTaskDetailsModalProps {
 export function TiTaskDetailsModal({ task, isOpen, onClose }: TiTaskDetailsModalProps) {
   const { hasAccess } = useUserPermissions();
   const isAdmin = hasAccess('ti-tasks');
+  const [showAddActivityModal, setShowAddActivityModal] = useState(false);
 
   const {
     activities,
@@ -36,6 +39,18 @@ export function TiTaskDetailsModal({ task, isOpen, onClose }: TiTaskDetailsModal
       loadActivities(task.id);
     }
   }, [task?.id, loadActivities]);
+
+  const handleAddActivity = async (
+    taskId: string,
+    description: string,
+    dueDate: string,
+    progress: number,
+    endTime?: string
+  ) => {
+    await addActivity(taskId, description, dueDate, progress, endTime);
+    // Reload activities after adding
+    await loadActivities(taskId);
+  };
 
   if (!task) return null;
 
@@ -82,14 +97,19 @@ export function TiTaskDetailsModal({ task, isOpen, onClose }: TiTaskDetailsModal
               </CardContent>
             </Card>
 
-            {/* Add Activity Section - Only for admins */}
+            {/* Add Activity Button - Only for admins */}
             {isAdmin && (
-              <AddActivitySection
-                taskId={task.id}
-            onAddActivity={async (taskId, description, dueDate, progress, endTime) => {
-              await addActivity(taskId, description, dueDate, progress, endTime);
-            }}
-              />
+              <Card>
+                <CardContent className="pt-6">
+                  <Button 
+                    onClick={() => setShowAddActivityModal(true)} 
+                    className="w-full"
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Agregar Nueva Actividad
+                  </Button>
+                </CardContent>
+              </Card>
             )}
 
             {/* Activities List */}
@@ -106,6 +126,14 @@ export function TiTaskDetailsModal({ task, isOpen, onClose }: TiTaskDetailsModal
           </div>
         </ScrollArea>
       </DialogContent>
+
+      {/* Add Activity Modal */}
+      <AddTiTaskActivityModal
+        isOpen={showAddActivityModal}
+        onClose={() => setShowAddActivityModal(false)}
+        taskId={task.id}
+        onAddActivity={handleAddActivity}
+      />
     </Dialog>
   );
 }
