@@ -12,7 +12,8 @@ import {
 } from '@/components/ui/table';
 import { 
   MoreHorizontal,
-  ArrowUpDown
+  ArrowUpDown,
+  Trash2
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -27,12 +28,13 @@ import { stripHtmlAndImages } from '@/utils/htmlUtils';
 interface TiTaskTableViewProps {
   tiTasks: TiTaskWithActivities[];
   onViewTask: (task: TiTaskWithActivities) => void;
+  onDeleteTask?: (task: TiTaskWithActivities) => void;
 }
 
 type SortField = 'subject' | 'created_by' | 'status' | 'priority' | 'created_at';
 type SortDirection = 'asc' | 'desc';
 
-export function TiTaskTableView({ tiTasks, onViewTask }: TiTaskTableViewProps) {
+export function TiTaskTableView({ tiTasks, onViewTask, onDeleteTask }: TiTaskTableViewProps) {
   const [sortField, setSortField] = useState<SortField>('created_at');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
 
@@ -196,8 +198,15 @@ export function TiTaskTableView({ tiTasks, onViewTask }: TiTaskTableViewProps) {
                       <DropdownMenuItem>
                         Editar tarea
                       </DropdownMenuItem>
-                      <DropdownMenuItem>
-                        Asignar usuario
+                      <DropdownMenuItem 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDeleteTask?.(task);
+                        }}
+                        className="text-destructive"
+                      >
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        Eliminar tarea
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>

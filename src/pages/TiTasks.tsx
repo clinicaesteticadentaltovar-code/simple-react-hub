@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Search, Filter, LayoutDashboard, LayoutGrid, Inbox, Table, Kanban, Plus } from 'lucide-react';
 import { TiTaskWithActivities, TiTaskStats } from '@/types/tiTask';
 import { useTiTasks } from '@/hooks/useTiTasks';
+import { supabase } from '@/integrations/supabase/client';
 import { CreateTiTaskModal } from '@/components/CreateTiTaskModal';
 import { TiTaskCardsView } from '@/components/TiTaskCardsView';
 import { TiTaskTableView } from '@/components/TiTaskTableView';
@@ -143,6 +144,25 @@ export default function TiTasks() {
   const handleTaskView = (task: TiTaskWithActivities) => {
     setSelectedTask(task);
     setShowDetailsModal(true);
+  };
+
+  const handleDeleteTask = async (task: TiTaskWithActivities) => {
+    if (window.confirm(`¿Estás seguro de que deseas eliminar la tarea "${task.subject}"?`)) {
+      try {
+        const { error } = await supabase
+          .from('ti_tasks')
+          .delete()
+          .eq('id', task.id);
+
+        if (error) throw error;
+        
+        // Refresh the tasks list
+        refreshTiTasks();
+      } catch (error) {
+        console.error('Error deleting task:', error);
+        alert('Error al eliminar la tarea');
+      }
+    }
   };
 
   const displayTasks = filteredTasks;
@@ -350,6 +370,7 @@ export default function TiTasks() {
                         <TiTaskTableView 
                           tiTasks={displayTasks} 
                           onViewTask={handleTaskView}
+                          onDeleteTask={handleDeleteTask}
                         />
                       )}
                       {viewMode === 'inbox' && isViewEnabled('ti-tasks', 'inbox') && (
