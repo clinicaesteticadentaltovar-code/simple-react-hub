@@ -62,12 +62,9 @@ export const useTiTasks = () => {
 
   const createTiTask = async (taskData: Partial<TiTask>) => {
     try {
-      // Get the code from the database function with area and sede parameters
+      // Get the code from the database function (TSK-0000 format)
       const { data: codeData, error: codeError } = await supabase
-        .rpc('generate_ti_task_code', {
-          area: taskData.area || 'Sistemas',
-          sede: taskData.sede || 'Arequipa'
-        });
+        .rpc('generate_ti_task_code');
 
       if (codeError) {
         console.error('Error generating TI task code:', codeError);

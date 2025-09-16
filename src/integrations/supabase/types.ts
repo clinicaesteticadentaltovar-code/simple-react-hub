@@ -854,7 +854,7 @@ export type Database = {
         }[]
       }
       generate_ti_task_code: {
-        Args: Record<PropertyKey, never> | { area?: string; sede?: string }
+        Args: Record<PropertyKey, never>
         Returns: string
       }
       generate_ticket_code: {
