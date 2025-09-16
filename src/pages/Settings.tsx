@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Settings as SettingsIcon, MessageCircle, Ticket, Users, Palette, Shield, Eye } from "lucide-react";
+import { Settings as SettingsIcon, MessageCircle, Ticket, Users, Palette, Shield, Eye, UserCog } from "lucide-react";
 import { ChatSettings } from "@/components/settings/ChatSettings";
 import { TicketSettings } from "@/components/settings/TicketSettings";
 import { UserPermissions } from "@/components/settings/UserPermissions";
 import { ViewSettings } from "@/components/settings/ViewSettings";
+import { UserTicketPreferences } from "@/components/settings/UserTicketPreferences";
 
 export default function Settings() {
   return (
@@ -23,7 +24,7 @@ export default function Settings() {
       </div>
 
       <Tabs defaultValue="chat" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="chat" className="flex items-center gap-2">
             <MessageCircle className="h-4 w-4" />
             Chat de Soporte
@@ -35,6 +36,10 @@ export default function Settings() {
           <TabsTrigger value="views" className="flex items-center gap-2">
             <Eye className="h-4 w-4" />
             Vistas
+          </TabsTrigger>
+          <TabsTrigger value="preferences" className="flex items-center gap-2">
+            <UserCog className="h-4 w-4" />
+            Preferencias
           </TabsTrigger>
           <TabsTrigger value="users" className="flex items-center gap-2">
             <Users className="h-4 w-4" />
@@ -89,6 +94,23 @@ export default function Settings() {
             </CardHeader>
             <CardContent>
               <ViewSettings />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="preferences" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <UserCog className="h-5 w-5" />
+                Preferencias de Usuario
+              </CardTitle>
+              <CardDescription>
+                Configura las preferencias de visualización de tickets para cada usuario
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <UserTicketPreferences />
             </CardContent>
           </Card>
         </TabsContent>

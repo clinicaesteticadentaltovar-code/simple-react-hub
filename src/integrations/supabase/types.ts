@@ -202,11 +202,13 @@ export type Database = {
           avatar_url: string | null
           cargo: string | null
           created_at: string
+          dashboard_show_all_tickets: boolean | null
           email: string
           full_name: string
           id: string
           last_login: string | null
           notifications_enabled: boolean | null
+          page_show_all_tickets: boolean | null
           role: Database["public"]["Enums"]["user_role"]
           sede: string
           status: string
@@ -219,11 +221,13 @@ export type Database = {
           avatar_url?: string | null
           cargo?: string | null
           created_at?: string
+          dashboard_show_all_tickets?: boolean | null
           email: string
           full_name: string
           id?: string
           last_login?: string | null
           notifications_enabled?: boolean | null
+          page_show_all_tickets?: boolean | null
           role?: Database["public"]["Enums"]["user_role"]
           sede?: string
           status?: string
@@ -236,11 +240,13 @@ export type Database = {
           avatar_url?: string | null
           cargo?: string | null
           created_at?: string
+          dashboard_show_all_tickets?: boolean | null
           email?: string
           full_name?: string
           id?: string
           last_login?: string | null
           notifications_enabled?: boolean | null
+          page_show_all_tickets?: boolean | null
           role?: Database["public"]["Enums"]["user_role"]
           sede?: string
           status?: string
