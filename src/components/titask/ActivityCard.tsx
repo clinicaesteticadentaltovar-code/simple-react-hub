@@ -1,31 +1,45 @@
 import React, { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Calendar, Clock, Edit2, Trash2, Check, X, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Progress } from '@/components/ui/progress';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Slider } from '@/components/ui/slider';
 import { TiTaskActivity } from '@/types/tiTask';
-import { format, parseISO, isToday, isPast } from 'date-fns';
-import { es } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
+import { 
+  CheckCircle2, 
+  Circle, 
+  Edit3, 
+  Save, 
+  X, 
+  Trash2, 
+  Calendar,
+  Clock,
+  AlertTriangle,
+  Target
+} from 'lucide-react';
 
 interface ActivityCardProps {
   activity: TiTaskActivity;
   isAdmin: boolean;
-  onUpdate: (activityId: string, updates: Partial<TiTaskActivity>) => Promise<void>;
+  onUpdate: (activityId: string, updates: Partial<TiTaskActivity>) => Promise<any>;
   onDelete: (activityId: string) => Promise<void>;
-  onToggleComplete: (activity: TiTaskActivity) => Promise<void>;
+  onToggleComplete: (activity: TiTaskActivity) => Promise<any>;
+  variant?: 'default' | 'overdue' | 'completed';
 }
 
-export function ActivityCard({ activity, isAdmin, onUpdate, onDelete, onToggleComplete }: ActivityCardProps) {
+export function ActivityCard({ 
+  activity, 
+  isAdmin, 
+  onUpdate, 
+  onDelete, 
+  onToggleComplete,
+  variant = 'default'
+}: ActivityCardProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const { toast } = useToast();
-
   const [editData, setEditData] = useState({
     description: activity.description,
     due_date: activity.due_date,
@@ -33,37 +47,22 @@ export function ActivityCard({ activity, isAdmin, onUpdate, onDelete, onToggleCo
     progress: activity.progress
   });
 
-  const isDueToday = isToday(parseISO(activity.due_date));
-  const isOverdue = isPast(parseISO(activity.due_date)) && !activity.completed;
+  const { toast } = useToast();
 
-  const handleUpdate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!editData.description.trim()) {
-      toast({
-        title: "Error",
-        description: "La descripción es obligatoria",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    setIsLoading(true);
+  const handleUpdate = async () => {
     try {
-      await onUpdate(activity.id, {
-        ...editData,
-        description: editData.description.trim()
-      });
+      setIsLoading(true);
+      await onUpdate(activity.id, editData);
       setIsEditing(false);
       toast({
-        title: "Éxito",
-        description: "Actividad actualizada correctamente"
+        title: "Actividad actualizada",
+        description: "Los cambios han sido guardados correctamente",
       });
     } catch (error) {
       toast({
         title: "Error",
         description: "No se pudo actualizar la actividad",
-        variant: "destructive"
+        variant: "destructive",
       });
     } finally {
       setIsLoading(false);
@@ -71,259 +70,286 @@ export function ActivityCard({ activity, isAdmin, onUpdate, onDelete, onToggleCo
   };
 
   const handleDelete = async () => {
-    setIsLoading(true);
-    try {
-      await onDelete(activity.id);
-      toast({
-        title: "Éxito",
-        description: "Actividad eliminada correctamente"
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "No se pudo eliminar la actividad",
-        variant: "destructive"
-      });
-    } finally {
-      setIsLoading(false);
+    if (window.confirm('¿Estás seguro de eliminar esta actividad?')) {
+      try {
+        setIsLoading(true);
+        await onDelete(activity.id);
+        toast({
+          title: "Actividad eliminada",
+          description: "La actividad ha sido eliminada correctamente",
+        });
+      } catch (error) {
+        toast({
+          title: "Error",
+          description: "No se pudo eliminar la actividad",
+          variant: "destructive",
+        });
+      } finally {
+        setIsLoading(false);
+      }
     }
   };
 
   const handleToggleComplete = async () => {
-    setIsLoading(true);
     try {
+      setIsLoading(true);
       await onToggleComplete(activity);
       toast({
-        title: "Éxito",
-        description: activity.completed ? "Actividad marcada como pendiente" : "Actividad completada"
+        title: activity.completed ? "Actividad marcada como pendiente" : "Actividad completada",
+        description: "El estado ha sido actualizado correctamente",
       });
     } catch (error) {
       toast({
         title: "Error",
-        description: "No se pudo actualizar el estado de la actividad",
-        variant: "destructive"
+        description: "No se pudo cambiar el estado de la actividad",
+        variant: "destructive",
       });
     } finally {
       setIsLoading(false);
     }
   };
 
-  const getStatusBadge = () => {
-    if (activity.completed) {
-      return (
-        <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">
-          <CheckCircle2 className="h-3 w-3 mr-1" />
-          Completada
-        </Badge>
-      );
-    }
-    
-    if (isOverdue) {
-      return (
-        <Badge className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300">
-          <AlertCircle className="h-3 w-3 mr-1" />
-          Vencida
-        </Badge>
-      );
-    }
-    
-    if (activity.progress > 0) {
-      return (
-        <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300">
-          <Clock className="h-3 w-3 mr-1" />
-          En progreso
-        </Badge>
-      );
-    }
-    
-    return (
-      <Badge variant="outline">
-        <Clock className="h-3 w-3 mr-1" />
-        Pendiente
-      </Badge>
-    );
+  const handleCancel = () => {
+    setEditData({
+      description: activity.description,
+      due_date: activity.due_date,
+      end_time: activity.end_time || '',
+      progress: activity.progress
+    });
+    setIsEditing(false);
   };
 
-  const isEditingDueToday = editData.due_date && isToday(parseISO(editData.due_date));
+  const formatDate = (date: string) => {
+    return new Date(date).toLocaleDateString('es-ES', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
+    });
+  };
+
+  const formatTime = (time: string) => {
+    if (!time) return null;
+    return new Date(`2000-01-01T${time}`).toLocaleTimeString('es-ES', {
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  const isOverdue = () => {
+    if (activity.completed) return false;
+    const dueDate = new Date(activity.due_date);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return dueDate < today;
+  };
+
+  const isDueDateToday = () => {
+    if (!editData.due_date) return false;
+    const selectedDate = new Date(editData.due_date);
+    const today = new Date();
+    return selectedDate.toDateString() === today.toDateString();
+  };
+
+  const getCardStyles = () => {
+    switch (variant) {
+      case 'overdue':
+        return 'border-red-200 bg-red-50/30';
+      case 'completed':
+        return 'border-green-200 bg-green-50/30';
+      default:
+        return isOverdue() ? 'border-red-200 bg-red-50/30' : '';
+    }
+  };
 
   return (
-    <Card className={`transition-all ${activity.completed ? 'opacity-75' : ''} ${isOverdue ? 'border-red-200 dark:border-red-800' : ''}`}>
-      <CardContent className="pt-4">
-        {isEditing ? (
-          <form onSubmit={handleUpdate} className="space-y-4">
-            <div>
-              <Label>Descripción</Label>
-              <Textarea
-                value={editData.description}
-                onChange={(e) => setEditData(prev => ({ ...prev, description: e.target.value }))}
-                className="min-h-[80px] resize-none"
-                required
-              />
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label>Fecha límite</Label>
-                <Input
-                  type="date"
-                  value={editData.due_date}
-                  onChange={(e) => setEditData(prev => ({ ...prev, due_date: e.target.value }))}
-                />
-              </div>
-              
-              {isEditingDueToday && (
-                <div>
-                  <Label>Hora de término</Label>
-                  <Input
-                    type="time"
-                    value={editData.end_time}
-                    onChange={(e) => setEditData(prev => ({ ...prev, end_time: e.target.value }))}
-                  />
-                </div>
-              )}
-            </div>
-            
-            <div>
-              <Label>Progreso: {editData.progress}%</Label>
-              <Input
-                type="range"
-                min="0"
-                max="100"
-                step="5"
-                value={editData.progress}
-                onChange={(e) => setEditData(prev => ({ ...prev, progress: parseInt(e.target.value) }))}
-                className="w-full"
-              />
-              <div className="flex justify-between text-xs text-muted-foreground mt-1">
-                <span>0%</span>
-                <span>50%</span>
-                <span>100%</span>
-              </div>
-            </div>
-            
-            <div className="flex gap-2">
-              <Button type="submit" size="sm" disabled={isLoading}>
-                <Check className="h-4 w-4 mr-1" />
-                {isLoading ? 'Guardando...' : 'Guardar'}
-              </Button>
+    <Card className={getCardStyles()}>
+      <CardContent className="p-4">
+        <div className="space-y-4">
+          {/* Header */}
+          <div className="flex items-start justify-between">
+            <div className="flex items-center gap-3">
               <Button
-                type="button"
-                variant="outline"
+                variant="ghost"
                 size="sm"
-                onClick={() => {
-                  setIsEditing(false);
-                  setEditData({
-                    description: activity.description,
-                    due_date: activity.due_date,
-                    end_time: activity.end_time || '',
-                    progress: activity.progress
-                  });
-                }}
+                onClick={handleToggleComplete}
+                disabled={isLoading}
+                className={`p-1 h-auto ${activity.completed 
+                  ? 'text-green-600 hover:text-green-700' 
+                  : 'text-muted-foreground hover:text-foreground'
+                }`}
               >
-                <X className="h-4 w-4 mr-1" />
-                Cancelar
+                {activity.completed ? (
+                  <CheckCircle2 className="h-5 w-5" />
+                ) : (
+                  <Circle className="h-5 w-5" />
+                )}
               </Button>
-            </div>
-          </form>
-        ) : (
-          <div className="space-y-4">
-            {/* Header */}
-            <div className="flex items-start justify-between">
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="font-medium text-sm">#{activity.activity_number}</span>
-                  {getStatusBadge()}
-                </div>
-                <p className="text-sm leading-relaxed mb-3">{activity.description}</p>
-                
-                {/* Date and Time Info */}
-                <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                  <div className="flex items-center gap-1">
-                    <Calendar className="h-3 w-3" />
-                    <span className={isOverdue ? 'text-red-600 dark:text-red-400 font-medium' : ''}>
-                      {format(parseISO(activity.due_date), 'dd/MM/yyyy', { locale: es })}
-                    </span>
-                  </div>
-                  {activity.end_time && isDueToday && (
-                    <div className="flex items-center gap-1">
-                      <Clock className="h-3 w-3" />
-                      {activity.end_time}
-                    </div>
-                  )}
-                </div>
-              </div>
               
-              {/* Action Buttons */}
-              {isAdmin && (
-                <div className="flex gap-1 ml-4">
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setIsEditing(true)}
-                    disabled={isLoading}
-                  >
-                    <Edit2 className="h-4 w-4" />
-                  </Button>
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button size="sm" variant="ghost" disabled={isLoading}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>¿Eliminar actividad?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          Esta acción no se puede deshacer. Se eliminará permanentemente la actividad #{activity.activity_number}.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDelete}>
-                          Eliminar
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </div>
-              )}
-            </div>
-            
-            {/* Progress Bar */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Progreso</span>
-                <span className="font-medium">{activity.progress}%</span>
+              <div className="flex items-center gap-2">
+                <Badge variant="outline" className="font-mono text-xs">
+                  #{activity.activity_number}
+                </Badge>
+                
+                {activity.completed && (
+                  <Badge className="bg-green-100 text-green-800 border-green-300">
+                    Completada
+                  </Badge>
+                )}
+                
+                {isOverdue() && !activity.completed && (
+                  <Badge className="bg-red-100 text-red-800 border-red-300 flex items-center gap-1">
+                    <AlertTriangle className="h-3 w-3" />
+                    Vencida
+                  </Badge>
+                )}
               </div>
-              <Progress value={activity.progress} className="h-2" />
             </div>
-            
-            {/* Toggle Complete Button */}
+
             {isAdmin && (
-              <div className="pt-2 border-t">
-                <Button
-                  size="sm"
-                  variant={activity.completed ? "outline" : "default"}
-                  onClick={handleToggleComplete}
-                  disabled={isLoading}
-                  className="w-full"
-                >
-                  {activity.completed ? (
-                    <>
-                      <X className="h-4 w-4 mr-2" />
-                      Marcar como pendiente
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle2 className="h-4 w-4 mr-2" />
-                      Marcar como completada
-                    </>
-                  )}
-                </Button>
+              <div className="flex gap-2">
+                {!isEditing ? (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setIsEditing(true)}
+                    >
+                      <Edit3 className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleDelete}
+                      disabled={isLoading}
+                      className="text-destructive hover:text-destructive"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleCancel}
+                      disabled={isLoading}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleUpdate}
+                      disabled={isLoading}
+                    >
+                      <Save className="h-4 w-4" />
+                    </Button>
+                  </>
+                )}
               </div>
             )}
           </div>
-        )}
+
+          {/* Content */}
+          <div className="space-y-3">
+            {/* Description */}
+            {isEditing ? (
+              <div>
+                <Textarea
+                  value={editData.description}
+                  onChange={(e) => setEditData({ ...editData, description: e.target.value })}
+                  className="resize-none"
+                />
+              </div>
+            ) : (
+              <p className={`text-sm ${activity.completed ? 'line-through text-muted-foreground' : ''}`}>
+                {activity.description}
+              </p>
+            )}
+
+            {/* Date and Time */}
+            <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+              {isEditing ? (
+                <>
+                  <div className="flex items-center gap-2">
+                    <Calendar className="h-4 w-4" />
+                    <Input
+                      type="date"
+                      value={editData.due_date}
+                      onChange={(e) => setEditData({ ...editData, due_date: e.target.value })}
+                      className="w-auto h-8 text-xs"
+                    />
+                  </div>
+                  {isDueDateToday() && (
+                    <div className="flex items-center gap-2">
+                      <Clock className="h-4 w-4" />
+                      <Input
+                        type="time"
+                        value={editData.end_time}
+                        onChange={(e) => setEditData({ ...editData, end_time: e.target.value })}
+                        className="w-auto h-8 text-xs"
+                      />
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center gap-2">
+                    <Calendar className="h-4 w-4" />
+                    <span>{formatDate(activity.due_date)}</span>
+                  </div>
+                  {activity.end_time && (
+                    <div className="flex items-center gap-2">
+                      <Clock className="h-4 w-4" />
+                      <span>{formatTime(activity.end_time)}</span>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* Progress */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Target className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm font-medium">Progreso</span>
+                </div>
+                <span className="text-sm font-medium">
+                  {isEditing ? editData.progress : activity.progress}%
+                </span>
+              </div>
+              
+              {isEditing ? (
+                <Slider
+                  value={[editData.progress]}
+                  onValueChange={(value) => setEditData({ ...editData, progress: value[0] })}
+                  max={100}
+                  step={5}
+                  className="w-full"
+                />
+              ) : (
+                <Progress value={activity.progress} className="h-2" />
+              )}
+            </div>
+
+            {/* Completion info */}
+            {activity.completed && activity.completed_at && (
+              <div className="text-xs text-muted-foreground flex items-center gap-2">
+                <CheckCircle2 className="h-3 w-3" />
+                <span>
+                  Completada el {new Date(activity.completed_at).toLocaleDateString('es-ES', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  })}
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
       </CardContent>
     </Card>
   );

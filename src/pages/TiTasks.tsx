@@ -13,7 +13,7 @@ import { TiTaskCardsView } from '@/components/TiTaskCardsView';
 import { TiTaskTableView } from '@/components/TiTaskTableView';
 import { TiTaskInboxView } from '@/components/TiTaskInboxView';
 import { TiTaskKanbanView } from '@/components/TiTaskKanbanView';
-import { TiTaskDetailsModal } from '@/components/TiTaskDetailsModal';
+import { TiTaskManagementModal } from '@/components/titask/TiTaskManagementModal';
 import { DateFilter, DateFilterType } from '@/components/DateFilter';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { PermissionProtectedRoute } from '@/components/PermissionProtectedRoute';
@@ -26,12 +26,13 @@ export default function TiTasks() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [viewMode, setViewMode] = useState<ViewMode>('cards');
   const [selectedTask, setSelectedTask] = useState<TiTaskWithActivities | null>(null);
+  const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [dateFilter, setDateFilter] = useState<{ value: DateFilterType; range: { from: Date | undefined; to: Date | undefined } }>({
     value: 'all',
     range: { from: undefined, to: undefined }
   });
 
-  const { tiTasks, loading } = useTiTasks();
+  const { tiTasks, loading, refreshTiTasks } = useTiTasks();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { hasAccess } = useUserPermissions();
@@ -132,6 +133,11 @@ export default function TiTasks() {
     const newParams = new URLSearchParams(searchParams);
     newParams.set('view', mode);
     setSearchParams(newParams);
+  };
+
+  const handleTaskView = (task: TiTaskWithActivities) => {
+    setSelectedTask(task);
+    setShowDetailsModal(true);
   };
 
   const displayTasks = filteredTasks;
@@ -291,35 +297,39 @@ export default function TiTasks() {
             {viewMode === 'cards' && isViewEnabled('ti-tasks', 'cards') && (
               <TiTaskCardsView 
                 tiTasks={displayTasks} 
-                onViewTask={setSelectedTask}
+                onViewTask={handleTaskView}
               />
             )}
             {viewMode === 'table' && isViewEnabled('ti-tasks', 'table') && (
               <TiTaskTableView 
                 tiTasks={displayTasks} 
-                onViewTask={setSelectedTask}
+                onViewTask={handleTaskView}
               />
             )}
             {viewMode === 'inbox' && isViewEnabled('ti-tasks', 'inbox') && (
               <TiTaskInboxView 
                 tiTasks={displayTasks} 
-                onViewTask={setSelectedTask}
+                onViewTask={handleTaskView}
               />
             )}
             {viewMode === 'kanban' && isViewEnabled('ti-tasks', 'kanban') && (
               <TiTaskKanbanView 
                 tiTasks={displayTasks} 
-                onViewTask={setSelectedTask}
+                onViewTask={handleTaskView}
               />
             )}
           </>
         )}
 
-        {/* Task Details Modal */}
-        <TiTaskDetailsModal
+        {/* Task Management Modal */}
+        <TiTaskManagementModal
           task={selectedTask}
-          isOpen={!!selectedTask}
-          onClose={() => setSelectedTask(null)}
+          isOpen={showDetailsModal}
+          onClose={() => {
+            setShowDetailsModal(false);
+            setSelectedTask(null);
+          }}
+          onTaskUpdated={refreshTiTasks}
         />
       </div>
     </PermissionProtectedRoute>
