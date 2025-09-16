@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Ticket, TicketStatus, TicketPriority, TicketCategory } from "@/types/ticket";
 import { useToast } from "@/hooks/use-toast";
+import { useUserPreferences } from "@/hooks/useUserPreferences";
+import { useAuth } from "@/hooks/useAuth";
 
 export interface TicketAttachment {
   id: string;
@@ -18,10 +20,28 @@ export interface TicketWithAttachments extends Ticket {
   attachments?: TicketAttachment[];
 }
 
-export const useTickets = () => {
-  const [tickets, setTickets] = useState<TicketWithAttachments[]>([]);
+export const useTickets = (context: 'dashboard' | 'page' = 'page') => {
+  const [allTickets, setAllTickets] = useState<TicketWithAttachments[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const { user } = useAuth();
+  const { preferences, loading: preferencesLoading } = useUserPreferences();
+
+  // Compute filtered tickets based on context and preferences
+  const tickets = (() => {
+    if (preferencesLoading || !user) return allTickets;
+    
+    const shouldShowAll = context === 'dashboard' 
+      ? preferences.dashboard_show_all_tickets 
+      : preferences.page_show_all_tickets;
+    
+    if (shouldShowAll) {
+      return allTickets;
+    } else {
+      // Show only tickets created by the current user
+      return allTickets.filter(ticket => ticket.createdBy === user.id);
+    }
+  })();
 
   const fetchTickets = async () => {
     try {
@@ -57,10 +77,11 @@ export const useTickets = () => {
         activitiesProgressAvg: ticket.activities_progress_avg || 0,
         conformidadStatus: ticket.conformidad_status || false,
         conformidadDate: ticket.conformidad_date ? new Date(ticket.conformidad_date) : undefined,
-        conformidadUserId: ticket.conformidad_user_id || undefined
+        conformidadUserId: ticket.conformidad_user_id || undefined,
+        createdBy: ticket.created_by
       })) || [];
 
-      setTickets(formattedTickets);
+      setAllTickets(formattedTickets);
     } catch (error) {
       console.error('Error fetching tickets:', error);
       toast({

@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useUserPreferences } from "@/hooks/useUserPreferences";
 import { User, Settings2, Eye, BarChart3 } from "lucide-react";
 
 interface UserProfile {
@@ -21,6 +22,7 @@ interface UserProfile {
 export function UserTicketPreferences() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { refreshPreferences } = useUserPreferences();
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [selectedUserId, setSelectedUserId] = useState<string>("");
@@ -86,6 +88,11 @@ export function UserTicketPreferences() {
         title: "Configuración actualizada",
         description: "Las preferencias del usuario han sido guardadas correctamente",
       });
+
+      // Refresh user preferences if we're updating the current user
+      if (selectedUser.user_id === user?.id) {
+        refreshPreferences();
+      }
     } catch (error) {
       console.error('Error updating user preferences:', error);
       toast({

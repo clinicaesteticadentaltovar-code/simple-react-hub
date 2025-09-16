@@ -15,7 +15,7 @@ import { Headphones, TrendingUp, Wrench } from "lucide-react";
 
 const Index = () => {
   const navigate = useNavigate();
-  const { tickets, createTicket, updateTicket } = useTickets();
+  const { tickets, createTicket, updateTicket } = useTickets('dashboard');
   const { tiTasks } = useTiTasks();
   const { hasAccess } = useUserPermissions();
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);

@@ -46,6 +46,7 @@ export interface Ticket {
   conformidadStatus?: boolean;
   conformidadDate?: Date;
   conformidadUserId?: string;
+  createdBy?: string;
 }
 
 export interface TicketStats {
