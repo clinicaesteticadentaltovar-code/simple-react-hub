@@ -6,8 +6,9 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { TiTaskWithActivities } from '@/types/tiTask';
 import { TiTaskForm } from './TiTaskForm';
 import { ActivityManager } from './ActivityManager';
+import { TiTaskGanttChart } from './TiTaskGanttChart';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
-import { FileText, Activity, Info } from 'lucide-react';
+import { FileText, Activity, Info, Calendar } from 'lucide-react';
 
 interface TiTaskManagementModalProps {
   task: TiTaskWithActivities | null;
@@ -85,7 +86,7 @@ export function TiTaskManagementModal({
         </DialogHeader>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
-          <TabsList className="grid w-full grid-cols-2 mx-6 mt-4">
+          <TabsList className="grid w-full grid-cols-3 mx-6 mt-4">
             <TabsTrigger value="info" className="flex items-center gap-2">
               <Info className="h-4 w-4" />
               Información
@@ -93,6 +94,10 @@ export function TiTaskManagementModal({
             <TabsTrigger value="activities" className="flex items-center gap-2">
               <Activity className="h-4 w-4" />
               Actividades
+            </TabsTrigger>
+            <TabsTrigger value="gantt" className="flex items-center gap-2">
+              <Calendar className="h-4 w-4" />
+              Cronograma
             </TabsTrigger>
           </TabsList>
 
@@ -116,6 +121,17 @@ export function TiTaskManagementModal({
                   isAdmin={isAdmin}
                 />
               </div>
+            </TabsContent>
+
+            <TabsContent value="gantt" className="mt-0 h-full">
+              <ScrollArea className="h-[calc(90vh-200px)]">
+                <div className="p-6">
+                  <TiTaskGanttChart
+                    activities={task.activities || []}
+                    taskTitle={task.subject}
+                  />
+                </div>
+              </ScrollArea>
             </TabsContent>
           </div>
         </Tabs>

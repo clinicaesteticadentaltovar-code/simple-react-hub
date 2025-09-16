@@ -14,10 +14,15 @@ import { useToast } from '@/hooks/use-toast';
 
 interface CreateTiTaskModalProps {
   onTaskCreated?: () => void;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
-export function CreateTiTaskModal({ onTaskCreated }: CreateTiTaskModalProps) {
-  const [isOpen, setIsOpen] = useState(false);
+export function CreateTiTaskModal({ onTaskCreated, open, onOpenChange }: CreateTiTaskModalProps) {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = open !== undefined;
+  const isOpen = isControlled ? open : internalOpen;
+  const setIsOpen = isControlled ? (onOpenChange || (() => {})) : setInternalOpen;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [attachments, setAttachments] = useState<File[]>([]);
   const { createTiTask } = useTiTasks();
@@ -94,12 +99,14 @@ export function CreateTiTaskModal({ onTaskCreated }: CreateTiTaskModalProps) {
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <Plus className="mr-2 h-4 w-4" />
-          Nueva Tarea TI
-        </Button>
-      </DialogTrigger>
+      {!isControlled && (
+        <DialogTrigger asChild>
+          <Button>
+            <Plus className="mr-2 h-4 w-4" />
+            Nueva Tarea TI
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Crear Nueva Tarea de TI</DialogTitle>
