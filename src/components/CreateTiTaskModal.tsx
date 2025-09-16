@@ -11,8 +11,9 @@ import { useTiTasks } from '@/hooks/useTiTasks';
 import { useTiTaskAttachments } from '@/hooks/useTiTaskAttachments';
 import { useSettings } from '@/hooks/useSettings';
 import { useAuth } from '@/hooks/useAuth';
-import { useUsers } from '@/hooks/useUsers';
 import { useToast } from '@/hooks/use-toast';
+import { useUsers } from '@/hooks/useUsers';
+import { User } from '@/hooks/useUsers';
 
 interface CreateTiTaskModalProps {
   onTaskCreated?: () => void;
@@ -95,6 +96,9 @@ export function CreateTiTaskModal({ onTaskCreated, open, onOpenChange }: CreateT
 
       setIsOpen(false);
       onTaskCreated?.();
+      
+      // Force reload to ensure the page shows the new task
+      window.location.reload();
     } catch (error) {
       console.error('Error creating TI task:', error);
     } finally {
