@@ -32,11 +32,7 @@ export function ActivityManager({ taskId, isAdmin }: ActivityManagerProps) {
     loadActivities
   } = useTiTaskActivities(taskId);
 
-  useEffect(() => {
-    if (taskId) {
-      loadActivities(taskId);
-    }
-  }, [taskId, loadActivities]);
+  // Activities are automatically loaded by the hook when taskId changes
 
   const handleActivityAdded = async () => {
     await loadActivities(taskId);

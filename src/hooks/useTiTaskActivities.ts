@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { TiTaskActivity } from '@/types/tiTask';
 import { useToast } from '@/hooks/use-toast';
@@ -8,7 +8,7 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
-  const loadActivities = async (taskId: string) => {
+  const loadActivities = useCallback(async (taskId: string) => {
     try {
       setIsLoading(true);
       const { data, error } = await supabase
@@ -28,7 +28,7 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   const addActivity = async (
     taskId: string, 

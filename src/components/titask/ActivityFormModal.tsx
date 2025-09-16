@@ -25,7 +25,7 @@ export function ActivityFormModal({ taskId, isOpen, onClose, onActivityAdded }: 
   });
   const [isLoading, setIsLoading] = useState(false);
 
-  const { addActivity } = useTiTaskActivities();
+  const { addActivity } = useTiTaskActivities(taskId);
   const { toast } = useToast();
 
   const handleClose = () => {
