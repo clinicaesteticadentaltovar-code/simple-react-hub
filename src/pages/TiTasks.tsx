@@ -13,7 +13,7 @@ import { TiTaskCardsView } from '@/components/TiTaskCardsView';
 import { TiTaskTableView } from '@/components/TiTaskTableView';
 import { TiTaskInboxView } from '@/components/TiTaskInboxView';
 import { TiTaskKanbanView } from '@/components/TiTaskKanbanView';
-import { TiTaskActivitiesModal } from '@/components/TiTaskActivitiesModal';
+import { TiTaskDetailsModal } from '@/components/TiTaskDetailsModal';
 import { DateFilter, DateFilterType } from '@/components/DateFilter';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { PermissionProtectedRoute } from '@/components/PermissionProtectedRoute';
@@ -283,8 +283,8 @@ export default function TiTasks() {
           </>
         )}
 
-        {/* Activities Modal */}
-        <TiTaskActivitiesModal
+        {/* Task Details Modal */}
+        <TiTaskDetailsModal
           task={selectedTask}
           isOpen={!!selectedTask}
           onClose={() => setSelectedTask(null)}
