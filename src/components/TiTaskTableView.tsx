@@ -148,10 +148,10 @@ export function TiTaskTableView({ tiTasks, onViewTask }: TiTaskTableViewProps) {
                   <div className="flex items-center gap-2">
                     <Avatar className="h-6 w-6">
                       <AvatarFallback className="bg-primary text-primary-foreground text-xs">
-                        {task.created_by?.split(' ').map(n => n[0]).join('') || 'U'}
+                        {task.created_by_name?.split(' ').map(n => n[0]).join('') || 'U'}
                       </AvatarFallback>
                     </Avatar>
-                    <span className="text-sm">{task.created_by || 'Usuario'}</span>
+                    <span className="text-sm">{task.created_by_name || 'Usuario'}</span>
                   </div>
                 </TableCell>
                 <TableCell>

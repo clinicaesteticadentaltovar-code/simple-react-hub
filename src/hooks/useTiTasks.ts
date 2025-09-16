@@ -28,6 +28,22 @@ export const useTiTasks = () => {
         return;
       }
 
+      // Fetch user profiles for creator and assignee names
+      const userIds = [...new Set([
+        ...tasksData.map(task => task.created_by),
+        ...tasksData.map(task => task.assignee).filter(Boolean)
+      ])];
+
+      const { data: profilesData } = await supabase
+        .from('profiles')
+        .select('user_id, full_name, email')
+        .in('user_id', userIds);
+
+      const profilesMap = (profilesData || []).reduce((acc, profile) => {
+        acc[profile.user_id] = profile;
+        return acc;
+      }, {} as Record<string, any>);
+
       // Fetch activities for each task
       const tasksWithActivities = await Promise.all(
         (tasksData || []).map(async (task) => {
@@ -37,12 +53,17 @@ export const useTiTasks = () => {
             .eq('ti_task_id', task.id)
             .order('activity_number');
 
+          const creatorProfile = profilesMap[task.created_by];
+          const assigneeProfile = task.assignee ? profilesMap[task.assignee] : null;
+
           return {
             ...task,
             created_at: new Date(task.created_at),
             updated_at: new Date(task.updated_at),
             conformidad_date: task.conformidad_date ? new Date(task.conformidad_date) : undefined,
-            activities: activitiesData || []
+            activities: activitiesData || [],
+            created_by_name: creatorProfile?.full_name || 'Usuario desconocido',
+            assignee_name: assigneeProfile?.full_name || task.assignee || 'Sin asignar'
           };
         })
       );
@@ -82,7 +103,7 @@ export const useTiTasks = () => {
         status: taskData.status || 'open',
         priority: taskData.priority || 'medium', 
         category: taskData.category || 'Desarrollo',
-        assignee: taskData.assignee || 'Administrador supervisorti@livigui.com',
+        assignee: taskData.assignee,
         created_by: taskData.created_by || '',
         tags: taskData.tags || [],
         sede: taskData.sede || 'Arequipa',

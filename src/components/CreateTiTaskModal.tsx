@@ -4,12 +4,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useEffect } from 'react';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { Plus, Upload, X } from 'lucide-react';
 import { useTiTasks } from '@/hooks/useTiTasks';
 import { useTiTaskAttachments } from '@/hooks/useTiTaskAttachments';
 import { useSettings } from '@/hooks/useSettings';
 import { useAuth } from '@/hooks/useAuth';
+import { useUsers } from '@/hooks/useUsers';
 import { useToast } from '@/hooks/use-toast';
 
 interface CreateTiTaskModalProps {
@@ -29,6 +31,7 @@ export function CreateTiTaskModal({ onTaskCreated, open, onOpenChange }: CreateT
   const { uploadAttachment } = useTiTaskAttachments();
   const { ticketCategories, loading: categoriesLoading } = useSettings();
   const { user } = useAuth();
+  const { users, fetchUsers } = useUsers();
   const { toast } = useToast();
 
   const [formData, setFormData] = useState({
@@ -38,9 +41,23 @@ export function CreateTiTaskModal({ onTaskCreated, open, onOpenChange }: CreateT
     category: 'Desarrollo',
     sede: 'Arequipa',
     area: 'Sistemas',
-    assignee: 'Administrador supervisorti@livigui.com',
+    assignee: '',
     tags: [] as string[]
   });
+
+  // Load users and set default assignee
+  useEffect(() => {
+    fetchUsers();
+  }, [fetchUsers]);
+
+  useEffect(() => {
+    if (users.length > 0 && !formData.assignee) {
+      const supervisor = users.find(u => u.email === 'supervisorti@livigui.com');
+      if (supervisor) {
+        setFormData(prev => ({ ...prev, assignee: supervisor.user_id }));
+      }
+    }
+  }, [users, formData.assignee]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,7 +69,7 @@ export function CreateTiTaskModal({ onTaskCreated, open, onOpenChange }: CreateT
       const createdTask = await createTiTask({
         ...formData,
         created_by: user.id,
-        assignee: formData.assignee || 'Administrador supervisorti@livigui.com',
+        assignee: formData.assignee,
       });
 
       if (createdTask && attachments.length > 0) {
@@ -63,6 +80,7 @@ export function CreateTiTaskModal({ onTaskCreated, open, onOpenChange }: CreateT
       }
 
       // Reset form
+      const supervisor = users.find(u => u.email === 'supervisorti@livigui.com');
       setFormData({
         subject: '',
         description: '',
@@ -70,7 +88,7 @@ export function CreateTiTaskModal({ onTaskCreated, open, onOpenChange }: CreateT
         category: 'Desarrollo',
         sede: 'Arequipa',
         area: 'Sistemas',
-        assignee: 'Administrador supervisorti@livigui.com',
+        assignee: supervisor?.user_id || '',
         tags: []
       });
       setAttachments([]);
@@ -214,12 +232,21 @@ export function CreateTiTaskModal({ onTaskCreated, open, onOpenChange }: CreateT
 
           <div className="space-y-2">
             <Label htmlFor="assignee">Asignado a</Label>
-            <Input
-              id="assignee"
-              value={formData.assignee}
-              onChange={(e) => handleInputChange('assignee', e.target.value)}
-              placeholder="Responsable de la tarea"
-            />
+            <Select 
+              value={formData.assignee} 
+              onValueChange={(value) => handleInputChange('assignee', value)}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Seleccionar usuario" />
+              </SelectTrigger>
+              <SelectContent>
+                {users.map((user) => (
+                  <SelectItem key={user.user_id} value={user.user_id}>
+                    {user.full_name} ({user.email})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="space-y-2">

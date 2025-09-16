@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,7 @@ import { Separator } from '@/components/ui/separator';
 import { TiTaskWithActivities, TiTaskPriority, TiTaskStatus } from '@/types/tiTask';
 import { useTiTasks } from '@/hooks/useTiTasks';
 import { useToast } from '@/hooks/use-toast';
+import { useUsers } from '@/hooks/useUsers';
 import { 
   Calendar, 
   User, 
@@ -47,6 +48,11 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
 
   const { updateTiTask } = useTiTasks();
   const { toast } = useToast();
+  const { users, fetchUsers } = useUsers();
+
+  useEffect(() => {
+    fetchUsers();
+  }, [fetchUsers]);
 
   const handleSave = async () => {
     if (!isAdmin) return;
@@ -283,14 +289,24 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
             <div className="space-y-2">
               <Label htmlFor="assignee" className="text-sm font-medium">Asignado a</Label>
               {isEditing ? (
-                <Input
-                  id="assignee"
-                  value={formData.assignee}
-                  onChange={(e) => setFormData({ ...formData, assignee: e.target.value })}
-                />
+                <Select 
+                  value={formData.assignee} 
+                  onValueChange={(value) => setFormData({ ...formData, assignee: value })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Seleccionar usuario" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {users.map((user) => (
+                      <SelectItem key={user.user_id} value={user.user_id}>
+                        {user.full_name} ({user.email})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               ) : (
                 <p className="text-sm text-muted-foreground py-2 px-3 bg-muted/30 rounded-md">
-                  {task.assignee || 'Sin asignar'}
+                  {task.assignee_name || 'Sin asignar'}
                 </p>
               )}
             </div>
