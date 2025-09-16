@@ -57,24 +57,24 @@ export function TiTaskManagementModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-6xl max-h-[90vh] p-0 gap-0">
-        <DialogHeader className="px-6 py-4 border-b bg-muted/50">
+      <DialogContent className="max-w-5xl max-h-[85vh] p-0 gap-0">
+        <DialogHeader className="px-4 py-3 border-b bg-muted/50">
           <div className="flex items-center justify-between">
             <div className="space-y-1">
-              <DialogTitle className="text-xl font-semibold">
+              <DialogTitle className="text-lg font-semibold">
                 {task.subject}
               </DialogTitle>
-              <div className="flex items-center gap-3">
-                <Badge variant="outline" className="font-mono">
+              <div className="flex items-center gap-2 flex-wrap">
+                <Badge variant="outline" className="font-mono text-xs">
                   {task.code}
                 </Badge>
-                <Badge className={getStatusColor(task.status)}>
+                <Badge className={getStatusColor(task.status)} variant="outline">
                   {task.status === 'open' && 'Abierta'}
                   {task.status === 'in_progress' && 'En Progreso'}
                   {task.status === 'resolved' && 'Resuelta'}
                   {task.status === 'closed' && 'Cerrada'}
                 </Badge>
-                <Badge className={getPriorityColor(task.priority)}>
+                <Badge className={getPriorityColor(task.priority)} variant="outline">
                   {task.priority === 'low' && 'Baja'}
                   {task.priority === 'medium' && 'Media'}
                   {task.priority === 'high' && 'Alta'}
@@ -85,26 +85,31 @@ export function TiTaskManagementModal({
           </div>
         </DialogHeader>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
-          <TabsList className="grid w-full grid-cols-3 mx-6 mt-4">
-            <TabsTrigger value="info" className="flex items-center gap-2">
-              <Info className="h-4 w-4" />
-              Información
-            </TabsTrigger>
-            <TabsTrigger value="activities" className="flex items-center gap-2">
-              <Activity className="h-4 w-4" />
-              Actividades
-            </TabsTrigger>
-            <TabsTrigger value="gantt" className="flex items-center gap-2">
-              <Calendar className="h-4 w-4" />
-              Cronograma
-            </TabsTrigger>
-          </TabsList>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col min-h-0">
+          <div className="px-4 pt-3 border-b">
+            <TabsList className="grid w-full grid-cols-3 h-9">
+              <TabsTrigger value="info" className="flex items-center gap-1 text-sm">
+                <Info className="h-3 w-3" />
+                <span className="hidden sm:inline">Información</span>
+                <span className="sm:hidden">Info</span>
+              </TabsTrigger>
+              <TabsTrigger value="activities" className="flex items-center gap-1 text-sm">
+                <Activity className="h-3 w-3" />
+                <span className="hidden sm:inline">Actividades</span>
+                <span className="sm:hidden">Act.</span>
+              </TabsTrigger>
+              <TabsTrigger value="gantt" className="flex items-center gap-1 text-sm">
+                <Calendar className="h-3 w-3" />
+                <span className="hidden sm:inline">Cronograma</span>
+                <span className="sm:hidden">Cron.</span>
+              </TabsTrigger>
+            </TabsList>
+          </div>
 
-          <div className="flex-1 overflow-hidden">
+          <div className="flex-1 overflow-hidden min-h-0">
             <TabsContent value="info" className="mt-0 h-full">
-              <ScrollArea className="h-[calc(90vh-200px)]">
-                <div className="p-6">
+              <ScrollArea className="h-[calc(85vh-150px)]">
+                <div className="p-4">
                   <TiTaskForm 
                     task={task} 
                     isAdmin={isAdmin}
@@ -115,7 +120,7 @@ export function TiTaskManagementModal({
             </TabsContent>
 
             <TabsContent value="activities" className="mt-0 h-full">
-              <div className="h-[calc(90vh-200px)]">
+              <div className="h-[calc(85vh-150px)]">
                 <ActivityManager 
                   taskId={task.id}
                   isAdmin={isAdmin}
@@ -124,8 +129,8 @@ export function TiTaskManagementModal({
             </TabsContent>
 
             <TabsContent value="gantt" className="mt-0 h-full">
-              <ScrollArea className="h-[calc(90vh-200px)]">
-                <div className="p-6">
+              <ScrollArea className="h-[calc(85vh-150px)]">
+                <div className="p-4">
                   <TiTaskGanttChart
                     activities={task.activities || []}
                     taskTitle={task.subject}
