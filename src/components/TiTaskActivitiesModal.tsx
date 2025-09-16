@@ -51,6 +51,15 @@ export function TiTaskActivitiesModal({ task, isOpen, onClose }: TiTaskActivitie
     }
   }, [task?.id, loadActivities]);
 
+  // Reset states when modal opens/closes
+  useEffect(() => {
+    if (!isOpen) {
+      setIsAddingActivity(false);
+      setEditingActivity(null);
+      setNewActivity({ description: '', dueDate: '', endTime: '', progress: 0 });
+    }
+  }, [isOpen]);
+
   if (!task) return null;
 
   const handleAddActivity = async (e: React.FormEvent) => {
@@ -170,8 +179,15 @@ export function TiTaskActivitiesModal({ task, isOpen, onClose }: TiTaskActivitie
 
   const isDueDateToday = newActivity.dueDate && isToday(parseISO(newActivity.dueDate));
 
+  const handleModalClose = () => {
+    setIsAddingActivity(false);
+    setEditingActivity(null);
+    setNewActivity({ description: '', dueDate: '', endTime: '', progress: 0 });
+    onClose();
+  };
+
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={handleModalClose}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Actividades - {task.subject}</DialogTitle>
