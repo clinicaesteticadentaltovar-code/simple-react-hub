@@ -258,133 +258,201 @@ export function TiTaskGanttChart({
       {chartData && (
         <CardContent className="space-y-4 p-4">
           {/* Timeline Header */}
-          <div className="relative bg-gradient-to-r from-muted/50 to-muted/30 rounded-lg p-4 border">
-            <div className="flex justify-between text-xs font-medium text-muted-foreground mb-3">
-              <span>{format(chartData.startDate, 'dd MMM yyyy', { locale: es })}</span>
-              <span>{format(chartData.endDate, 'dd MMM yyyy', { locale: es })}</span>
+          <div className="space-y-0 border rounded-lg overflow-hidden bg-card">
+            {/* Date Range Header */}
+            <div className="px-4 py-3 bg-muted/30 border-b">
+              <div className="flex justify-between text-sm font-medium">
+                <span className="text-foreground">{format(chartData.startDate, 'dd MMM yyyy', { locale: es })}</span>
+                <span className="text-foreground">{format(chartData.endDate, 'dd MMM yyyy', { locale: es })}</span>
+              </div>
             </div>
             
-            {/* Timeline Grid */}
-            <div className="relative h-8 bg-background border rounded-md overflow-hidden">
-              {/* Grid lines */}
-              {getTimelineMarkers().map((marker, index) => (
-                <div
-                  key={index}
-                  className={`absolute top-0 bottom-0 border-l transition-colors ${
-                    marker.isToday ? 'border-primary border-l-2 z-20' : 'border-muted-foreground/20'
-                  }`}
-                  style={{ left: `${marker.position}%` }}
-                >
-                  <div className={`absolute -top-7 left-1/2 transform -translate-x-1/2 text-xs whitespace-nowrap ${
-                    marker.isToday ? 'font-semibold text-primary' : 'text-muted-foreground'
-                  }`}>
-                    {marker.isToday ? 'HOY' : marker.label}
-                  </div>
+            {/* Timeline Grid Container */}
+            <div className="flex">
+              {/* Activity Labels Column */}
+              <div className="w-80 flex-shrink-0 bg-muted/10 border-r">
+                <div className="h-12 flex items-center px-4 border-b bg-muted/20">
+                  <span className="text-sm font-medium text-muted-foreground">Actividades</span>
                 </div>
-              ))}
+              </div>
               
-              {/* Weekend highlighting */}
-              {Array.from({ length: Math.ceil(chartData.totalDays / 7) }, (_, i) => {
-                const weekendStart = i * 7 + 5; // Saturday
-                const weekendPosition = (weekendStart / chartData.totalDays) * 100;
-                const weekendWidth = (2 / chartData.totalDays) * 100;
-                
-                return (
-                  <div
-                    key={i}
-                    className="absolute top-0 bottom-0 bg-muted/30"
-                    style={{ 
-                      left: `${weekendPosition}%`, 
-                      width: `${Math.min(weekendWidth, 100 - weekendPosition)}%` 
-                    }}
-                  />
-                );
-              })}
+              {/* Timeline Grid */}
+              <div className="flex-1 relative">
+                <div className="h-12 border-b bg-background relative overflow-hidden">
+                  {/* Grid lines and labels */}
+                  {getTimelineMarkers().map((marker, index) => (
+                    <div
+                      key={index}
+                      className={`absolute top-0 bottom-0 border-l ${
+                        marker.isToday 
+                          ? 'border-primary border-l-2 z-20 bg-primary/10' 
+                          : 'border-border/30'
+                      }`}
+                      style={{ left: `${marker.position}%` }}
+                    >
+                      <div className={`absolute top-1 left-1/2 transform -translate-x-1/2 text-xs whitespace-nowrap px-1 py-0.5 rounded ${
+                        marker.isToday 
+                          ? 'font-semibold text-primary bg-primary/20' 
+                          : 'text-muted-foreground bg-background/80'
+                      }`}>
+                        {marker.isToday ? 'HOY' : marker.label}
+                      </div>
+                    </div>
+                  ))}
+                  
+                  {/* Weekend highlighting */}
+                  {Array.from({ length: Math.ceil(chartData.totalDays / 7) }, (_, i) => {
+                    const weekendStart = i * 7 + 5; // Saturday
+                    const weekendPosition = (weekendStart / chartData.totalDays) * 100;
+                    const weekendWidth = (2 / chartData.totalDays) * 100;
+                    
+                    if (weekendPosition >= 0 && weekendPosition <= 100) {
+                      return (
+                        <div
+                          key={i}
+                          className="absolute top-0 bottom-0 bg-muted/20 pointer-events-none"
+                          style={{ 
+                            left: `${weekendPosition}%`, 
+                            width: `${Math.min(weekendWidth, 100 - weekendPosition)}%` 
+                          }}
+                        />
+                      );
+                    }
+                    return null;
+                  })}
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Gantt Chart */}
-          <div className="space-y-2">
-            <h3 className="font-medium text-sm text-muted-foreground">Actividades del Proyecto</h3>
-            <ScrollArea className="h-[400px] border rounded-md">
-              <div className="p-4 space-y-3">
+          {/* Activities Section */}
+          <div className="space-y-0 border rounded-lg overflow-hidden bg-card">
+            <div className="flex bg-muted/10 border-b">
+              <div className="w-80 flex-shrink-0 px-4 py-3 border-r bg-muted/20">
+                <h3 className="font-medium text-sm text-foreground">Actividades del Proyecto</h3>
+              </div>
+              <div className="flex-1 px-4 py-3">
+                <span className="text-sm text-muted-foreground">Cronograma de Ejecución</span>
+              </div>
+            </div>
+            
+            <ScrollArea className="h-[400px]">
+              <div className="space-y-0">
                 {chartData.activities
                   .sort((a, b) => a.activity_number - b.activity_number)
-                  .map((activity) => {
+                  .map((activity, index) => {
                     const statusConfig = getActivityStatusConfig(activity);
                     const StatusIcon = statusConfig.icon;
                     
                     return (
                       <div
                         key={activity.id}
-                        className={`group relative transition-all duration-200 ${
-                          selectedActivity === activity.id ? 'scale-[1.02]' : ''
-                        }`}
+                        className={`group transition-all duration-200 border-b border-border/50 hover:bg-muted/20 ${
+                          selectedActivity === activity.id ? 'bg-muted/30' : ''
+                        } ${index % 2 === 0 ? 'bg-background' : 'bg-muted/5'}`}
                         onClick={() => setSelectedActivity(selectedActivity === activity.id ? null : activity.id)}
                       >
                         {/* Activity Row */}
-                        <div className="flex items-center space-x-4 min-h-[60px]">
-                          {/* Activity Info */}
-                          <div className="w-80 flex-shrink-0 space-y-2 p-3 bg-muted/20 rounded-l border-r">
-                            <div className="flex items-center space-x-2">
-                              <Badge variant="outline" className="text-xs font-mono">
-                                #{activity.activity_number}
-                              </Badge>
-                              <StatusIcon className={`h-4 w-4 ${statusConfig.color}`} />
-                              <span className="font-medium text-sm truncate">
-                                {activity.description}
-                              </span>
-                            </div>
-                            
-                            <div className="flex items-center space-x-3 text-xs text-muted-foreground">
-                              <span>
-                                {format(activity.startDate, 'dd/MM', { locale: es })} - {format(activity.dueDate, 'dd/MM/yy', { locale: es })}
-                              </span>
-                              <Badge variant="outline" className="text-xs">
-                                {activity.duration}d
-                              </Badge>
-                              <span className={activity.isActive ? 'text-primary font-medium' : ''}>
-                                {activity.progress}%
-                              </span>
+                        <div className="flex min-h-[60px]">
+                          {/* Activity Info Column */}
+                          <div className="w-80 flex-shrink-0 p-4 border-r border-border/30">
+                            <div className="space-y-2">
+                              <div className="flex items-center space-x-2">
+                                <Badge variant="outline" className="text-xs font-mono">
+                                  #{activity.activity_number}
+                                </Badge>
+                                <StatusIcon className={`h-4 w-4 ${statusConfig.color}`} />
+                                <span className="font-medium text-sm truncate max-w-[180px]" title={activity.description}>
+                                  {activity.description}
+                                </span>
+                              </div>
+                              
+                              <div className="flex items-center space-x-3 text-xs text-muted-foreground">
+                                <span className="flex items-center space-x-1">
+                                  <Calendar className="h-3 w-3" />
+                                  <span>{format(activity.startDate, 'dd/MM', { locale: es })} - {format(activity.dueDate, 'dd/MM/yy', { locale: es })}</span>
+                                </span>
+                                <Badge variant="outline" className="text-xs">
+                                  {activity.duration}d
+                                </Badge>
+                                <span className={`font-medium ${activity.isActive ? 'text-primary' : ''}`}>
+                                  {activity.progress}%
+                                </span>
+                              </div>
                             </div>
                           </div>
 
-                          {/* Gantt Bar Area */}
-                          <div className="flex-1 relative">
+                          {/* Gantt Bar Column */}
+                          <div className="flex-1 relative px-2 py-4">
                             <div 
-                              className="relative bg-muted/30 rounded h-8 border cursor-pointer hover:bg-muted/50 transition-colors"
+                              className="relative bg-muted/20 rounded-md h-8 border border-border/30 cursor-pointer hover:bg-muted/30 transition-colors overflow-hidden"
                               onMouseEnter={() => setHoveredActivity(activity.id)}
                               onMouseLeave={() => setHoveredActivity(null)}
                             >
-                              {/* Activity Bar */}
+                              {/* Grid lines background */}
+                              {getTimelineMarkers().map((marker, markerIndex) => (
+                                <div
+                                  key={markerIndex}
+                                  className={`absolute top-0 bottom-0 border-l ${
+                                    marker.isToday 
+                                      ? 'border-primary/50 border-l-2' 
+                                      : 'border-border/20'
+                                  }`}
+                                  style={{ left: `${marker.position}%` }}
+                                />
+                              ))}
+                              
+                              {/* Weekend highlighting */}
+                              {Array.from({ length: Math.ceil(chartData.totalDays / 7) }, (_, i) => {
+                                const weekendStart = i * 7 + 5;
+                                const weekendPosition = (weekendStart / chartData.totalDays) * 100;
+                                const weekendWidth = (2 / chartData.totalDays) * 100;
+                                
+                                if (weekendPosition >= 0 && weekendPosition <= 100) {
+                                  return (
+                                    <div
+                                      key={i}
+                                      className="absolute top-0 bottom-0 bg-muted/20 pointer-events-none"
+                                      style={{ 
+                                        left: `${weekendPosition}%`, 
+                                        width: `${Math.min(weekendWidth, 100 - weekendPosition)}%` 
+                                      }}
+                                    />
+                                  );
+                                }
+                                return null;
+                              })}
+
+                              {/* Activity Progress Bar */}
                               <div
-                                className={`absolute top-1 bottom-1 rounded-md shadow-sm transition-all duration-300 ${
+                                className={`absolute top-1 bottom-1 rounded-sm shadow-sm transition-all duration-300 ${
                                   activity.completed 
-                                    ? 'bg-gradient-to-r from-green-500 to-green-600' 
+                                    ? 'bg-gradient-to-r from-green-500 to-green-600 shadow-green-500/30' 
                                     : activity.isOverdue 
-                                      ? 'bg-gradient-to-r from-red-500 to-red-600' 
+                                      ? 'bg-gradient-to-r from-red-500 to-red-600 shadow-red-500/30' 
                                       : activity.isActive
-                                        ? 'bg-gradient-to-r from-primary to-primary/80'
+                                        ? 'bg-gradient-to-r from-primary to-primary/80 shadow-primary/30'
                                         : activity.progress > 0 
-                                          ? 'bg-gradient-to-r from-yellow-500 to-yellow-600' 
-                                          : 'bg-gradient-to-r from-gray-400 to-gray-500'
-                                } ${hoveredActivity === activity.id ? 'scale-y-110 shadow-md' : ''}`}
+                                          ? 'bg-gradient-to-r from-yellow-500 to-yellow-600 shadow-yellow-500/30' 
+                                          : 'bg-gradient-to-r from-gray-400 to-gray-500 shadow-gray-400/30'
+                                } ${hoveredActivity === activity.id ? 'scale-y-110 shadow-lg z-10' : ''}`}
                                 style={{
                                   left: `${activity.startPosition}%`,
-                                  width: `${activity.width}%`
+                                  width: `${activity.width}%`,
+                                  minWidth: '8px'
                                 }}
                               >
                                 {/* Progress Fill */}
                                 {activity.progress > 0 && !activity.completed && (
                                   <div
-                                    className="absolute top-0 bottom-0 bg-gradient-to-r from-white/20 to-white/10 rounded-md"
+                                    className="absolute top-0 bottom-0 bg-gradient-to-r from-white/30 to-white/10 rounded-sm"
                                     style={{ width: `${activity.progress}%` }}
                                   />
                                 )}
                                 
                                 {/* Activity Label */}
                                 <div className="absolute inset-0 flex items-center justify-center">
-                                  <span className="text-white text-xs font-medium truncate px-2">
+                                  <span className="text-white text-xs font-medium drop-shadow-sm">
                                     {activity.progress}%
                                   </span>
                                 </div>
@@ -392,14 +460,21 @@ export function TiTaskGanttChart({
                               
                               {/* Hover Tooltip */}
                               {hoveredActivity === activity.id && (
-                                <div className="absolute -top-12 left-1/2 transform -translate-x-1/2 bg-popover border rounded-lg px-3 py-2 shadow-lg z-30 whitespace-nowrap">
+                                <div className="absolute -top-20 left-1/2 transform -translate-x-1/2 bg-popover border border-border rounded-lg px-3 py-2 shadow-lg z-30 whitespace-nowrap">
                                   <div className="text-xs space-y-1">
-                                    <div className="font-semibold">{activity.description}</div>
+                                    <div className="font-semibold text-foreground">{activity.description}</div>
                                     <div className="text-muted-foreground">
                                       {format(activity.startDate, 'dd MMM', { locale: es })} → {format(activity.dueDate, 'dd MMM yyyy', { locale: es })}
                                     </div>
                                     <div className="text-muted-foreground">
                                       Duración: {activity.duration} días | Progreso: {activity.progress}%
+                                    </div>
+                                    <div className={`text-xs font-medium ${
+                                      activity.completed ? 'text-green-600' : 
+                                      activity.isOverdue ? 'text-red-600' : 
+                                      activity.isActive ? 'text-primary' : 'text-muted-foreground'
+                                    }`}>
+                                      {statusConfig.status}
                                     </div>
                                   </div>
                                 </div>
@@ -410,32 +485,37 @@ export function TiTaskGanttChart({
                         
                         {/* Expanded Details */}
                         {selectedActivity === activity.id && (
-                          <div className="mt-2 p-4 bg-muted/10 border rounded-md space-y-2">
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                          <div className="px-4 pb-4 bg-muted/10 border-t border-border/30">
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm pt-4">
                               <div>
                                 <span className="text-muted-foreground">Estado:</span>
-                                <div className="font-medium">{statusConfig.status}</div>
+                                <div className="font-medium text-foreground">{statusConfig.status}</div>
                               </div>
                               <div>
                                 <span className="text-muted-foreground">Progreso:</span>
-                                <div className="font-medium">{activity.progress}%</div>
+                                <div className="font-medium text-foreground">{activity.progress}%</div>
                               </div>
                               <div>
                                 <span className="text-muted-foreground">Duración:</span>
-                                <div className="font-medium">{activity.duration} días</div>
+                                <div className="font-medium text-foreground">{activity.duration} días</div>
                               </div>
                               <div>
                                 <span className="text-muted-foreground">Vencimiento:</span>
-                                <div className={`font-medium ${activity.isOverdue ? 'text-red-600' : activity.daysUntilDue <= 3 ? 'text-yellow-600' : 'text-green-600'}`}>
-                                  {activity.daysUntilDue >= 0 ? `${activity.daysUntilDue}d restantes` : `${Math.abs(activity.daysUntilDue)}d vencida`}
+                                <div className={`font-medium ${
+                                  activity.isOverdue ? 'text-red-600' : 
+                                  activity.daysUntilDue <= 3 ? 'text-yellow-600' : 'text-green-600'
+                                }`}>
+                                  {activity.daysUntilDue >= 0 
+                                    ? `${activity.daysUntilDue}d restantes` 
+                                    : `${Math.abs(activity.daysUntilDue)}d vencida`}
                                 </div>
                               </div>
                             </div>
                             
                             {activity.end_time && (
-                              <div className="text-sm">
+                              <div className="text-sm mt-4 pt-4 border-t border-border/30">
                                 <span className="text-muted-foreground">Hora límite:</span>
-                                <span className="ml-2 font-medium">{activity.end_time}</span>
+                                <span className="ml-2 font-medium text-foreground">{activity.end_time}</span>
                               </div>
                             )}
                           </div>
