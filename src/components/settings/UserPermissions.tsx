@@ -20,11 +20,10 @@ interface User {
 
 const availablePages = [
   { slug: 'dashboard', name: 'Dashboard', description: 'Página principal del sistema' },
-  { slug: 'chatsupport', name: 'Chat de Soporte', description: 'Chat en tiempo real con usuarios' },
-  { slug: 'tickets', name: 'Tickets', description: 'Gestión de tickets de soporte' },
-  { slug: 'analytics', name: 'Analíticas', description: 'Estadísticas y reportes del sistema' },
   { slug: 'users', name: 'Usuarios', description: 'Gestión de usuarios del sistema' },
-  { slug: 'notifications', name: 'Notificaciones', description: 'Centro de notificaciones' },
+  { slug: 'ti-tasks', name: 'Tareas TI', description: 'Gestión de tareas internas de TI' },
+  { slug: 'tickets', name: 'Tickets y Soporte', description: 'Gestión de tickets de soporte y mesa de ayuda' },
+  { slug: 'chatsupport', name: 'Chat de Soporte', description: 'Chat en tiempo real con usuarios' },
   { slug: 'settings', name: 'Configuración', description: 'Configuraciones del sistema' },
 ];
 
