@@ -82,7 +82,7 @@ export const useTiTasks = () => {
         status: taskData.status || 'open',
         priority: taskData.priority || 'medium', 
         category: taskData.category || 'Desarrollo',
-        assignee: taskData.assignee,
+        assignee: taskData.assignee || 'Administrador supervisorti@livigui.com',
         created_by: taskData.created_by || '',
         tags: taskData.tags || [],
         sede: taskData.sede || 'Arequipa',

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { TiTaskWithActivities, TiTaskPriority, TiTaskStatus } from '@/types/tiTask';
@@ -337,17 +338,18 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
             <div className="space-y-2 md:col-span-2 lg:col-span-3">
               <Label htmlFor="description" className="text-sm font-medium">Descripción</Label>
               {isEditing ? (
-                <Textarea
-                  id="description"
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="min-h-20"
+                <RichTextEditor
+                  content={formData.description}
+                  onChange={(content) => setFormData({ ...formData, description: content })}
                   placeholder="Descripción de la tarea..."
                 />
               ) : (
-                <p className="text-sm text-muted-foreground py-2 px-3 bg-muted/30 rounded-md whitespace-pre-wrap min-h-20">
-                  {task.description || 'Sin descripción'}
-                </p>
+                <div 
+                  className="text-sm text-muted-foreground py-2 px-3 bg-muted/30 rounded-md min-h-20"
+                  dangerouslySetInnerHTML={{ 
+                    __html: task.description || '<span class="text-muted-foreground">Sin descripción</span>' 
+                  }}
+                />
               )}
             </div>
 

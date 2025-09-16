@@ -38,6 +38,7 @@ export function CreateTiTaskModal({ onTaskCreated, open, onOpenChange }: CreateT
     category: 'Desarrollo',
     sede: 'Arequipa',
     area: 'Sistemas',
+    assignee: 'Administrador supervisorti@livigui.com',
     tags: [] as string[]
   });
 
@@ -51,6 +52,7 @@ export function CreateTiTaskModal({ onTaskCreated, open, onOpenChange }: CreateT
       const createdTask = await createTiTask({
         ...formData,
         created_by: user.id,
+        assignee: formData.assignee || 'Administrador supervisorti@livigui.com',
       });
 
       if (createdTask && attachments.length > 0) {
@@ -68,6 +70,7 @@ export function CreateTiTaskModal({ onTaskCreated, open, onOpenChange }: CreateT
         category: 'Desarrollo',
         sede: 'Arequipa',
         area: 'Sistemas',
+        assignee: 'Administrador supervisorti@livigui.com',
         tags: []
       });
       setAttachments([]);
@@ -207,6 +210,16 @@ export function CreateTiTaskModal({ onTaskCreated, open, onOpenChange }: CreateT
                 </SelectContent>
               </Select>
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="assignee">Asignado a</Label>
+            <Input
+              id="assignee"
+              value={formData.assignee}
+              onChange={(e) => handleInputChange('assignee', e.target.value)}
+              placeholder="Responsable de la tarea"
+            />
           </div>
 
           <div className="space-y-2">
