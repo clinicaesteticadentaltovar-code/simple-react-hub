@@ -34,6 +34,8 @@ export const useTiTasks = () => {
         ...tasksData.map(task => task.assignee).filter(Boolean)
       ])];
 
+      console.log('User IDs to fetch:', userIds);
+
       // Fetch user profiles for both creators and assignees
       const { data: profilesData, error: profilesError } = await supabase
         .from('profiles')
@@ -44,11 +46,15 @@ export const useTiTasks = () => {
         console.error('Error fetching user profiles:', profilesError);
       }
 
+      console.log('Fetched profiles:', profilesData);
+
       // Create a map of user profiles
       const profilesMap = (profilesData || []).reduce((acc, profile) => {
         acc[profile.user_id] = profile;
         return acc;
       }, {} as Record<string, { user_id: string; full_name: string; email: string }>);
+      
+      console.log('Profiles map:', profilesMap);
 
       // Fetch activities for each task and combine with user data
       const tasksWithActivities = await Promise.all(
