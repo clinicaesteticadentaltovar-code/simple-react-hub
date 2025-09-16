@@ -17,8 +17,8 @@ import { TiTaskDetailsModal } from '@/components/TiTaskDetailsModal';
 import { DateFilter, DateFilterType } from '@/components/DateFilter';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { PermissionProtectedRoute } from '@/components/PermissionProtectedRoute';
+import { useViewSettings, ViewMode } from '@/hooks/useViewSettings';
 
-type ViewMode = 'cards' | 'table' | 'inbox' | 'kanban';
 type StatusFilter = 'all' | 'open' | 'in_progress' | 'resolved' | 'closed';
 
 export default function TiTasks() {
@@ -35,6 +35,7 @@ export default function TiTasks() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { hasAccess } = useUserPermissions();
+  const { enabledTiTaskViews, isViewEnabled, getDefaultView, loading: viewSettingsLoading } = useViewSettings();
 
   // Redirect if user doesn't have access
   useEffect(() => {
@@ -90,6 +91,16 @@ export default function TiTasks() {
     });
   }, [tiTasks, searchTerm, statusFilter, dateFilter]);
 
+  // Initialize view mode from settings
+  useEffect(() => {
+    if (!viewSettingsLoading && enabledTiTaskViews.length > 0) {
+      const defaultView = getDefaultView('ti-tasks');
+      if (viewMode !== defaultView && !searchParams.get('view')) {
+        setViewMode(defaultView);
+      }
+    }
+  }, [viewSettingsLoading, enabledTiTaskViews, getDefaultView]);
+
   // URL parameter synchronization
   useEffect(() => {
     const filter = searchParams.get('filter') as StatusFilter;
@@ -98,10 +109,10 @@ export default function TiTasks() {
     if (filter && filter !== statusFilter) {
       setStatusFilter(filter);
     }
-    if (view && view !== viewMode) {
+    if (view && view !== viewMode && isViewEnabled('ti-tasks', view)) {
       setViewMode(view);
     }
-  }, [searchParams]);
+  }, [searchParams, isViewEnabled]);
 
   const handleStatusFilterChange = (status: StatusFilter) => {
     setStatusFilter(status);
@@ -115,6 +126,8 @@ export default function TiTasks() {
   };
 
   const handleViewModeChange = (mode: ViewMode) => {
+    if (!isViewEnabled('ti-tasks', mode)) return;
+    
     setViewMode(mode);
     const newParams = new URLSearchParams(searchParams);
     newParams.set('view', mode);
@@ -206,46 +219,65 @@ export default function TiTasks() {
                 />
               </div>
 
-              {/* View Mode Buttons */}
-              <div className="flex gap-1 bg-muted p-1 rounded-lg">
-                <Button
-                  variant={viewMode === 'cards' ? 'default' : 'ghost'}
-                  size="sm"
-                  onClick={() => handleViewModeChange('cards')}
-                >
-                  <LayoutGrid className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant={viewMode === 'table' ? 'default' : 'ghost'}
-                  size="sm"
-                  onClick={() => handleViewModeChange('table')}
-                >
-                  <Table className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant={viewMode === 'inbox' ? 'default' : 'ghost'}
-                  size="sm"
-                  onClick={() => handleViewModeChange('inbox')}
-                >
-                  <Inbox className="h-4 w-4" />  
-                </Button>
-                <Button
-                  variant={viewMode === 'kanban' ? 'default' : 'ghost'}
-                  size="sm"
-                  onClick={() => handleViewModeChange('kanban')}
-                >
-                  <Kanban className="h-4 w-4" />
-                </Button>
-              </div>
+              {/* View Mode Buttons - Only show if views are enabled */}
+              {!viewSettingsLoading && enabledTiTaskViews.length > 1 && (
+                <div className="flex gap-1 bg-muted p-1 rounded-lg">
+                  {isViewEnabled('ti-tasks', 'cards') && (
+                    <Button
+                      variant={viewMode === 'cards' ? 'default' : 'ghost'}
+                      size="sm"
+                      onClick={() => handleViewModeChange('cards')}
+                    >
+                      <LayoutGrid className="h-4 w-4" />
+                    </Button>
+                  )}
+                  {isViewEnabled('ti-tasks', 'table') && (
+                    <Button
+                      variant={viewMode === 'table' ? 'default' : 'ghost'}
+                      size="sm"
+                      onClick={() => handleViewModeChange('table')}
+                    >
+                      <Table className="h-4 w-4" />
+                    </Button>
+                  )}
+                  {isViewEnabled('ti-tasks', 'inbox') && (
+                    <Button
+                      variant={viewMode === 'inbox' ? 'default' : 'ghost'}
+                      size="sm"
+                      onClick={() => handleViewModeChange('inbox')}
+                    >
+                      <Inbox className="h-4 w-4" />  
+                    </Button>
+                  )}
+                  {isViewEnabled('ti-tasks', 'kanban') && (
+                    <Button
+                      variant={viewMode === 'kanban' ? 'default' : 'ghost'}
+                      size="sm"
+                      onClick={() => handleViewModeChange('kanban')}
+                    >
+                      <Kanban className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
 
         {/* Tasks Display */}
-        {loading ? (
+        {loading || viewSettingsLoading ? (
           <div className="flex items-center justify-center h-64">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
           </div>
+        ) : enabledTiTaskViews.length === 0 ? (
+          <Card>
+            <CardContent className="pt-6">
+              <div className="text-center py-8 text-muted-foreground">
+                <p className="mb-2">No hay vistas habilitadas para las tareas TI</p>
+                <p className="text-sm">Contacta al administrador para habilitar al menos una vista</p>
+              </div>
+            </CardContent>
+          </Card>
         ) : displayTasks.length === 0 ? (
           <Card>
             <CardContent className="pt-6">
@@ -256,25 +288,25 @@ export default function TiTasks() {
           </Card>
         ) : (
           <>
-            {viewMode === 'cards' && (
+            {viewMode === 'cards' && isViewEnabled('ti-tasks', 'cards') && (
               <TiTaskCardsView 
                 tiTasks={displayTasks} 
                 onViewTask={setSelectedTask}
               />
             )}
-            {viewMode === 'table' && (
+            {viewMode === 'table' && isViewEnabled('ti-tasks', 'table') && (
               <TiTaskTableView 
                 tiTasks={displayTasks} 
                 onViewTask={setSelectedTask}
               />
             )}
-            {viewMode === 'inbox' && (
+            {viewMode === 'inbox' && isViewEnabled('ti-tasks', 'inbox') && (
               <TiTaskInboxView 
                 tiTasks={displayTasks} 
                 onViewTask={setSelectedTask}
               />
             )}
-            {viewMode === 'kanban' && (
+            {viewMode === 'kanban' && isViewEnabled('ti-tasks', 'kanban') && (
               <TiTaskKanbanView 
                 tiTasks={displayTasks} 
                 onViewTask={setSelectedTask}

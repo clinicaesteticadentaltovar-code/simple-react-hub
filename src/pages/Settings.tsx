@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Settings as SettingsIcon, MessageCircle, Ticket, Users, Palette, Shield } from "lucide-react";
+import { Settings as SettingsIcon, MessageCircle, Ticket, Users, Palette, Shield, Eye } from "lucide-react";
 import { ChatSettings } from "@/components/settings/ChatSettings";
 import { TicketSettings } from "@/components/settings/TicketSettings";
 import { UserPermissions } from "@/components/settings/UserPermissions";
+import { ViewSettings } from "@/components/settings/ViewSettings";
 
 export default function Settings() {
   return (
@@ -22,7 +23,7 @@ export default function Settings() {
       </div>
 
       <Tabs defaultValue="chat" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="chat" className="flex items-center gap-2">
             <MessageCircle className="h-4 w-4" />
             Chat de Soporte
@@ -30,6 +31,10 @@ export default function Settings() {
           <TabsTrigger value="tickets" className="flex items-center gap-2">
             <Ticket className="h-4 w-4" />
             Tickets
+          </TabsTrigger>
+          <TabsTrigger value="views" className="flex items-center gap-2">
+            <Eye className="h-4 w-4" />
+            Vistas
           </TabsTrigger>
           <TabsTrigger value="users" className="flex items-center gap-2">
             <Users className="h-4 w-4" />
@@ -67,6 +72,23 @@ export default function Settings() {
             </CardHeader>
             <CardContent>
               <TicketSettings />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="views" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Eye className="h-5 w-5" />
+                Configuración de Vistas
+              </CardTitle>
+              <CardDescription>
+                Controla qué vistas estarán disponibles para tickets y tareas TI
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ViewSettings />
             </CardContent>
           </Card>
         </TabsContent>

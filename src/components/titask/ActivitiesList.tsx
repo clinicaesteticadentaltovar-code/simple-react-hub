@@ -1,6 +1,7 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ActivityCard } from './ActivityCard';
+import { EnhancedActivityCard } from './EnhancedActivityCard';
 import { TiTaskActivity } from '@/types/tiTask';
 import { CheckCircle2, Clock } from 'lucide-react';
 
@@ -55,16 +56,16 @@ export function ActivitiesList({
             </div>
           ) : (
             <div className="space-y-4">
-              {pendingActivities.map((activity) => (
-                <ActivityCard
-                  key={activity.id}
-                  activity={activity}
-                  isAdmin={isAdmin}
-                  onUpdate={onUpdateActivity}
-                  onDelete={onDeleteActivity}
-                  onToggleComplete={onToggleComplete}
-                />
-              ))}
+            {pendingActivities.map((activity) => (
+              <EnhancedActivityCard
+                key={activity.id}
+                activity={activity}
+                isAdmin={isAdmin}
+                onUpdate={onUpdateActivity}
+                onDelete={onDeleteActivity}
+                onToggleComplete={onToggleComplete}
+              />
+            ))}
             </div>
           )}
         </CardContent>
@@ -81,16 +82,16 @@ export function ActivitiesList({
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {completedActivities.map((activity) => (
-                <ActivityCard
-                  key={activity.id}
-                  activity={activity}
-                  isAdmin={isAdmin}
-                  onUpdate={onUpdateActivity}
-                  onDelete={onDeleteActivity}
-                  onToggleComplete={onToggleComplete}
-                />
-              ))}
+            {completedActivities.map((activity) => (
+              <EnhancedActivityCard
+                key={activity.id}
+                activity={activity}
+                isAdmin={isAdmin}
+                onUpdate={onUpdateActivity}
+                onDelete={onDeleteActivity}
+                onToggleComplete={onToggleComplete}
+              />
+            ))}
             </div>
           </CardContent>
         </Card>

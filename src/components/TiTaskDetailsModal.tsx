@@ -121,7 +121,9 @@ export function TiTaskDetailsModal({ task, isOpen, onClose }: TiTaskDetailsModal
                 await updateActivity(activityId, updates);
               }}
               onDeleteActivity={(activityId) => deleteActivity(activityId, task.id)}
-              onToggleComplete={toggleComplete}
+              onToggleComplete={async (activity) => {
+                await toggleComplete(activity);
+              }}
             />
           </div>
         </ScrollArea>
