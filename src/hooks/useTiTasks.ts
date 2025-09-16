@@ -28,23 +28,29 @@ export const useTiTasks = () => {
         return;
       }
 
-      // Fetch user profiles for creator and assignee names
+      // Get all unique user IDs from both created_by and assignee fields
       const userIds = [...new Set([
         ...tasksData.map(task => task.created_by),
         ...tasksData.map(task => task.assignee).filter(Boolean)
       ])];
 
-      const { data: profilesData } = await supabase
+      // Fetch user profiles for both creators and assignees
+      const { data: profilesData, error: profilesError } = await supabase
         .from('profiles')
         .select('user_id, full_name, email')
         .in('user_id', userIds);
 
+      if (profilesError) {
+        console.error('Error fetching user profiles:', profilesError);
+      }
+
+      // Create a map of user profiles
       const profilesMap = (profilesData || []).reduce((acc, profile) => {
         acc[profile.user_id] = profile;
         return acc;
-      }, {} as Record<string, any>);
+      }, {} as Record<string, { user_id: string; full_name: string; email: string }>);
 
-      // Fetch activities for each task
+      // Fetch activities for each task and combine with user data
       const tasksWithActivities = await Promise.all(
         (tasksData || []).map(async (task) => {
           const { data: activitiesData } = await supabase
@@ -53,6 +59,7 @@ export const useTiTasks = () => {
             .eq('ti_task_id', task.id)
             .order('activity_number');
 
+          // Get creator and assignee profiles
           const creatorProfile = profilesMap[task.created_by];
           const assigneeProfile = task.assignee ? profilesMap[task.assignee] : null;
 
@@ -63,7 +70,7 @@ export const useTiTasks = () => {
             conformidad_date: task.conformidad_date ? new Date(task.conformidad_date) : undefined,
             activities: activitiesData || [],
             created_by_name: creatorProfile?.full_name || 'Usuario desconocido',
-            assignee_name: assigneeProfile?.full_name || task.assignee || 'Sin asignar'
+            assignee_name: assigneeProfile?.full_name || (task.assignee ? 'Usuario no encontrado' : 'Sin asignar')
           };
         })
       );

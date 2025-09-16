@@ -58,7 +58,7 @@ export function CreateTiTaskModal({ onTaskCreated, open, onOpenChange }: CreateT
         setFormData(prev => ({ ...prev, assignee: supervisor.user_id }));
       }
     }
-  }, [users, formData.assignee]);
+  }, [users]); // Remove formData.assignee from dependencies to prevent infinite loop
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,8 +97,7 @@ export function CreateTiTaskModal({ onTaskCreated, open, onOpenChange }: CreateT
       setIsOpen(false);
       onTaskCreated?.();
       
-      // Force reload to ensure the page shows the new task
-      window.location.reload();
+      // No longer reload the page - let the parent component handle refresh
     } catch (error) {
       console.error('Error creating TI task:', error);
     } finally {

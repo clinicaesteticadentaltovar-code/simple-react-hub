@@ -386,6 +386,7 @@ export default function TiTasks() {
           <CreateTiTaskModal 
             open={showCreateModal}
             onOpenChange={setShowCreateModal}
+            onTaskCreated={refreshTiTasks}
           />
         </div>
       </div>
