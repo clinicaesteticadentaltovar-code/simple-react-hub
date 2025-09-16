@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/select";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { useAreas } from "@/hooks/useAreas";
+import { useSettings } from "@/hooks/useSettings";
 import { Ticket, TicketPriority, TicketStatus, TicketCategory } from "@/types/ticket";
 import { Plus, ChevronDown, ChevronUp, User, Mail, MapPin, Briefcase, Building } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -50,6 +51,7 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
   });
   const { toast } = useToast();
   const { areas, loading: areasLoading } = useAreas();
+  const { ticketCategories, loading: categoriesLoading } = useSettings();
 
   // Load current user data when modal opens
   useEffect(() => {
@@ -266,22 +268,19 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
               <Select 
                 value={formData.category} 
                 onValueChange={(value: TicketCategory) => setFormData({ ...formData, category: value })}
+                disabled={categoriesLoading}
               >
                 <SelectTrigger>
-                  <SelectValue />
+                  <SelectValue placeholder={categoriesLoading ? "Cargando categorías..." : "Selecciona categoría"} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Incidencia">Incidencia</SelectItem>
-                  <SelectItem value="Soporte de Hardware">Soporte de Hardware</SelectItem>
-                  <SelectItem value="Soporte de Software">Soporte de Software</SelectItem>
-                  <SelectItem value="Soporte Remoto">Soporte Remoto</SelectItem>
-                  <SelectItem value="Mantenimiento Correctivo">Mantenimiento Correctivo</SelectItem>
-                  <SelectItem value="Suministros">Suministros</SelectItem>
-                  <SelectItem value="Circuito de Cámaras">Circuito de Cámaras</SelectItem>
-                  <SelectItem value="Análisis de Datos">Análisis de Datos</SelectItem>
-                  <SelectItem value="Desarrollo">Desarrollo</SelectItem>
-                  <SelectItem value="ERP">ERP</SelectItem>
-                  <SelectItem value="Otros">Otros</SelectItem>
+                  {ticketCategories
+                    .filter(category => category.is_active)
+                    .map(category => (
+                      <SelectItem key={category.id} value={category.name}>
+                        {category.name}
+                      </SelectItem>
+                    ))}
                 </SelectContent>
               </Select>
             </div>

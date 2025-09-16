@@ -8,6 +8,7 @@ import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { Plus, Upload, X } from 'lucide-react';
 import { useTiTasks } from '@/hooks/useTiTasks';
 import { useTiTaskAttachments } from '@/hooks/useTiTaskAttachments';
+import { useSettings } from '@/hooks/useSettings';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 
@@ -21,6 +22,7 @@ export function CreateTiTaskModal({ onTaskCreated }: CreateTiTaskModalProps) {
   const [attachments, setAttachments] = useState<File[]>([]);
   const { createTiTask } = useTiTasks();
   const { uploadAttachment } = useTiTaskAttachments();
+  const { ticketCategories, loading: categoriesLoading } = useSettings();
   const { user } = useAuth();
   const { toast } = useToast();
 
@@ -121,17 +123,19 @@ export function CreateTiTaskModal({ onTaskCreated }: CreateTiTaskModalProps) {
               <Select
                 value={formData.category}
                 onValueChange={(value) => handleInputChange('category', value)}
+                disabled={categoriesLoading}
               >
                 <SelectTrigger>
-                  <SelectValue />
+                  <SelectValue placeholder={categoriesLoading ? "Cargando categorías..." : "Selecciona categoría"} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Desarrollo">Desarrollo</SelectItem>
-                  <SelectItem value="Mantenimiento">Mantenimiento</SelectItem>
-                  <SelectItem value="Infraestructura">Infraestructura</SelectItem>
-                  <SelectItem value="Seguridad">Seguridad</SelectItem>
-                  <SelectItem value="Soporte">Soporte</SelectItem>
-                  <SelectItem value="Análisis">Análisis</SelectItem>
+                  {ticketCategories
+                    .filter(category => category.is_active)
+                    .map(category => (
+                      <SelectItem key={category.id} value={category.name}>
+                        {category.name}
+                      </SelectItem>
+                    ))}
                 </SelectContent>
               </Select>
             </div>
