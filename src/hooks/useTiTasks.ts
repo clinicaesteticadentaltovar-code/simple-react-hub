@@ -28,11 +28,18 @@ export const useTiTasks = () => {
         return;
       }
 
-      // Get all unique user IDs from both created_by and assignee fields
-      const userIds = [...new Set([
-        ...tasksData.map(task => task.created_by),
-        ...tasksData.map(task => task.assignee).filter(Boolean)
-      ])];
+      // Get all unique user IDs from both created_by and assignee fields (only valid UUIDs)
+      const createdByIds = tasksData.map(task => task.created_by).filter(Boolean);
+      const assigneeIds = tasksData.map(task => task.assignee)
+        .filter(Boolean)
+        .filter(assignee => {
+          // Check if assignee is a UUID (36 characters with hyphens)
+          return typeof assignee === 'string' && 
+                 assignee.length === 36 && 
+                 assignee.includes('-');
+        });
+      
+      const userIds = [...new Set([...createdByIds, ...assigneeIds])];
 
       console.log('User IDs to fetch:', userIds);
 
