@@ -1,24 +1,17 @@
-import React, { useState, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { TiTaskWithActivities, TiTaskStats } from '@/types/tiTask';
-import { TiTaskBoardView } from './TiTaskBoardView';
-import { TiTaskGanttChart } from './TiTaskGanttChart';
 import { 
-  BarChart3, 
-  Calendar, 
-  Clock, 
   CheckCircle, 
   AlertTriangle, 
-  Users, 
   TrendingUp,
   Activity,
   Target,
   Timer,
-  Archive
+  Archive,
+  Clock
 } from 'lucide-react';
 
 interface TiTasksDashboardProps {
@@ -28,7 +21,6 @@ interface TiTasksDashboardProps {
 }
 
 export function TiTasksDashboard({ tiTasks, stats, onViewTask }: TiTasksDashboardProps) {
-  const [selectedView, setSelectedView] = useState<'board' | 'gantt' | 'analytics'>('board');
 
   // Calculate advanced metrics
   const metrics = useMemo(() => {
@@ -252,50 +244,6 @@ export function TiTasksDashboard({ tiTasks, stats, onViewTask }: TiTasksDashboar
         <RecentActivity />
       </div>
 
-      {/* Main Content Tabs */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center space-x-2">
-              <BarChart3 className="h-5 w-5" />
-              <span>Vista de Gestión</span>
-            </CardTitle>
-            <Tabs value={selectedView} onValueChange={(value) => setSelectedView(value as any)}>
-              <TabsList>
-                <TabsTrigger value="board" className="flex items-center space-x-1">
-                  <Users className="h-4 w-4" />
-                  <span>Tablero</span>
-                </TabsTrigger>
-                <TabsTrigger value="gantt" className="flex items-center space-x-1">
-                  <Calendar className="h-4 w-4" />
-                  <span>Cronograma</span>
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
-          <Tabs value={selectedView} onValueChange={(value) => setSelectedView(value as any)}>
-            <TabsContent value="board" className="p-6 pt-0">
-              <TiTaskBoardView 
-                tiTasks={tiTasks} 
-                onViewTask={onViewTask}
-              />
-            </TabsContent>
-            <TabsContent value="gantt" className="p-6 pt-0">
-              <div className="space-y-6">
-                {tiTasks.map((task) => (
-                  <TiTaskGanttChart
-                    key={task.id}
-                    activities={task.activities || []}
-                    taskTitle={task.subject}
-                  />
-                ))}
-              </div>
-            </TabsContent>
-          </Tabs>
-        </CardContent>
-      </Card>
     </div>
   );
 }
