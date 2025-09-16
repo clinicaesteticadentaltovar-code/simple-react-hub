@@ -1,12 +1,26 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Slider } from '@/components/ui/slider';
 import { ActivityCard } from './ActivityCard';
 import { TiTaskActivity } from '@/types/tiTask';
+import { useToast } from '@/hooks/use-toast';
 import { 
   CheckCircle2, 
   Clock, 
   AlertTriangle,
-  Activity as ActivityIcon
+  Activity as ActivityIcon,
+  Edit3,
+  Save,
+  X,
+  Trash2,
+  Circle,
+  Calendar
 } from 'lucide-react';
 
 interface ActivityListProps {
@@ -26,6 +40,257 @@ export function ActivityList({
   onDeleteActivity,
   onToggleComplete
 }: ActivityListProps) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editData, setEditData] = useState<any>({});
+  const [isUpdating, setIsUpdating] = useState(false);
+  const { toast } = useToast();
+
+  // Helper functions
+  const formatDate = (date: string) => {
+    return new Date(date).toLocaleDateString('es-ES', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
+    });
+  };
+
+  const formatTime = (time: string) => {
+    if (!time) return '';
+    return new Date(`2000-01-01T${time}`).toLocaleTimeString('es-ES', {
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  const isOverdue = (activity: TiTaskActivity) => {
+    if (activity.completed) return false;
+    const dueDate = new Date(activity.due_date);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return dueDate < today;
+  };
+
+  const handleEdit = (activity: TiTaskActivity) => {
+    setEditingId(activity.id);
+    setEditData({
+      description: activity.description,
+      due_date: activity.due_date,
+      end_time: activity.end_time || '',
+      progress: activity.progress
+    });
+  };
+
+  const handleSave = async (activityId: string) => {
+    try {
+      setIsUpdating(true);
+      await onUpdateActivity(activityId, editData);
+      setEditingId(null);
+      toast({
+        title: "Actividad actualizada",
+        description: "Los cambios han sido guardados correctamente",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "No se pudo actualizar la actividad",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleCancel = () => {
+    setEditingId(null);
+    setEditData({});
+  };
+
+  const handleToggle = async (activity: TiTaskActivity) => {
+    try {
+      await onToggleComplete(activity);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "No se pudo cambiar el estado de la actividad",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDelete = async (activityId: string) => {
+    if (window.confirm('¿Estás seguro de eliminar esta actividad?')) {
+      try {
+        await onDeleteActivity(activityId);
+        toast({
+          title: "Actividad eliminada",
+          description: "La actividad ha sido eliminada correctamente",
+        });
+      } catch (error) {
+        toast({
+          title: "Error",
+          description: "No se pudo eliminar la actividad",
+          variant: "destructive",
+        });
+      }
+    }
+  };
+
+  // Activity Table Row Component
+  const ActivityTableRow = ({ activity, isOverdueRow = false }: { activity: TiTaskActivity, isOverdueRow?: boolean }) => {
+    const isEditing = editingId === activity.id;
+    const overdueStatus = isOverdue(activity);
+
+    return (
+      <TableRow className={`${overdueStatus && isOverdueRow ? 'bg-red-50/50' : ''}`}>
+        {/* Checkbox & Number */}
+        <TableCell className="w-20">
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => handleToggle(activity)}
+              className="p-1 h-auto"
+            >
+              {activity.completed ? (
+                <CheckCircle2 className="h-4 w-4 text-green-600" />
+              ) : (
+                <Circle className="h-4 w-4 text-muted-foreground" />
+              )}
+            </Button>
+            <Badge variant="outline" className="font-mono text-xs">
+              #{activity.activity_number}
+            </Badge>
+          </div>
+        </TableCell>
+
+        {/* Description */}
+        <TableCell className="min-w-[300px]">
+          {isEditing ? (
+            <Textarea
+              value={editData.description}
+              onChange={(e) => setEditData({ ...editData, description: e.target.value })}
+              className="min-h-[60px] resize-none"
+            />
+          ) : (
+            <div className="space-y-1">
+              <p className={`text-sm ${activity.completed ? 'line-through text-muted-foreground' : ''}`}>
+                {activity.description}
+              </p>
+              {overdueStatus && (
+                <Badge className="bg-red-100 text-red-800 border-red-300 text-xs">
+                  <AlertTriangle className="h-3 w-3 mr-1" />
+                  Vencida
+                </Badge>
+              )}
+            </div>
+          )}
+        </TableCell>
+
+        {/* Due Date */}
+        <TableCell className="w-32">
+          {isEditing ? (
+            <Input
+              type="date"
+              value={editData.due_date}
+              onChange={(e) => setEditData({ ...editData, due_date: e.target.value })}
+              className="text-xs"
+            />
+          ) : (
+            <div className="flex items-center gap-1 text-sm">
+              <Calendar className="h-3 w-3 text-muted-foreground" />
+              {formatDate(activity.due_date)}
+            </div>
+          )}
+        </TableCell>
+
+        {/* Time */}
+        <TableCell className="w-20">
+          {isEditing ? (
+            <Input
+              type="time"
+              value={editData.end_time}
+              onChange={(e) => setEditData({ ...editData, end_time: e.target.value })}
+              className="text-xs"
+            />
+          ) : (
+            <span className="text-sm text-muted-foreground">
+              {formatTime(activity.end_time)}
+            </span>
+          )}
+        </TableCell>
+
+        {/* Progress */}
+        <TableCell className="w-32">
+          {isEditing ? (
+            <div className="space-y-2">
+              <Slider
+                value={[editData.progress]}
+                onValueChange={(value) => setEditData({ ...editData, progress: value[0] })}
+                max={100}
+                step={5}
+                className="w-full"
+              />
+              <div className="text-center text-xs">{editData.progress}%</div>
+            </div>
+          ) : (
+            <div className="space-y-1">
+              <Progress value={activity.progress} className="h-2" />
+              <div className="text-center text-xs text-muted-foreground">{activity.progress}%</div>
+            </div>
+          )}
+        </TableCell>
+
+        {/* Actions */}
+        {isAdmin && (
+          <TableCell className="w-24">
+            <div className="flex gap-1">
+              {!isEditing ? (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleEdit(activity)}
+                    className="h-8 w-8 p-0"
+                  >
+                    <Edit3 className="h-3 w-3" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleDelete(activity.id)}
+                    className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleCancel}
+                    disabled={isUpdating}
+                    className="h-8 w-8 p-0"
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleSave(activity.id)}
+                    disabled={isUpdating}
+                    className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                  >
+                    <Save className="h-3 w-3" />
+                  </Button>
+                </>
+              )}
+            </div>
+          </TableCell>
+        )}
+      </TableRow>
+    );
+  };
   if (isLoading) {
     return (
       <Card>
@@ -88,20 +353,28 @@ export function ActivityList({
               Actividades Vencidas ({overdueActivities.length})
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {overdueActivities.map((activity) => (
-                <ActivityCard
-                  key={activity.id}
-                  activity={activity}
-                  isAdmin={isAdmin}
-                  onUpdate={onUpdateActivity}
-                  onDelete={onDeleteActivity}
-                  onToggleComplete={onToggleComplete}
-                  variant="overdue"
-                />
-              ))}
-            </div>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-20">#</TableHead>
+                  <TableHead className="min-w-[300px]">Descripción</TableHead>
+                  <TableHead className="w-32">Fecha Límite</TableHead>
+                  <TableHead className="w-20">Hora</TableHead>
+                  <TableHead className="w-32">Progreso</TableHead>
+                  {isAdmin && <TableHead className="w-24">Acciones</TableHead>}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {overdueActivities.map((activity) => (
+                  <ActivityTableRow
+                    key={activity.id}
+                    activity={activity}
+                    isOverdueRow={true}
+                  />
+                ))}
+              </TableBody>
+            </Table>
           </CardContent>
         </Card>
       )}
@@ -115,19 +388,27 @@ export function ActivityList({
               Actividades Pendientes ({upcomingActivities.length})
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {upcomingActivities.map((activity) => (
-                <ActivityCard
-                  key={activity.id}
-                  activity={activity}
-                  isAdmin={isAdmin}
-                  onUpdate={onUpdateActivity}
-                  onDelete={onDeleteActivity}
-                  onToggleComplete={onToggleComplete}
-                />
-              ))}
-            </div>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-20">#</TableHead>
+                  <TableHead className="min-w-[300px]">Descripción</TableHead>
+                  <TableHead className="w-32">Fecha Límite</TableHead>
+                  <TableHead className="w-20">Hora</TableHead>
+                  <TableHead className="w-32">Progreso</TableHead>
+                  {isAdmin && <TableHead className="w-24">Acciones</TableHead>}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {upcomingActivities.map((activity) => (
+                  <ActivityTableRow
+                    key={activity.id}
+                    activity={activity}
+                  />
+                ))}
+              </TableBody>
+            </Table>
           </CardContent>
         </Card>
       )}
