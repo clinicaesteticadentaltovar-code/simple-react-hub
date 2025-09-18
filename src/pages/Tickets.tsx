@@ -33,7 +33,7 @@ type ViewMode = 'cards' | 'table' | 'inbox' | 'kanban';
 
 export default function Tickets() {
   const [searchParams] = useSearchParams();
-  const { tickets, loading, createTicket, updateTicket } = useTickets('page');
+  const { tickets, loading, createTicket, updateTicket, deleteTicket } = useTickets('page');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<TicketStatus | 'all'>('all');
   const [viewMode, setViewMode] = useState<ViewMode>('table');
@@ -231,7 +231,8 @@ export default function Tickets() {
         {viewMode === 'table' && (
           <TicketTableView 
             tickets={displayTickets} 
-            onViewTicket={handleViewTicket} 
+            onViewTicket={handleViewTicket}
+            onDeleteTicket={deleteTicket}
           />
         )}
         

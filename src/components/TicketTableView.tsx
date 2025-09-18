@@ -12,8 +12,19 @@ import {
 } from '@/components/ui/table';
 import { 
   MoreHorizontal,
-  ArrowUpDown
+  ArrowUpDown,
+  Trash2
 } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,18 +35,22 @@ import { Ticket, TicketStatus } from '@/types/ticket';
 import { useState } from 'react';
 import { stripHtmlAndImages } from '@/utils/htmlUtils';
 import { getEffectiveTicketStatus } from '@/utils/ticketUtils';
+import { useUserPermissions } from '@/hooks/useUserPermissions';
 
 interface TicketTableViewProps {
   tickets: Ticket[];
   onViewTicket: (ticket: Ticket) => void;
+  onDeleteTicket?: (ticketId: string) => void;
 }
 
 type SortField = 'subject' | 'requester' | 'status' | 'priority' | 'createdAt';
 type SortDirection = 'asc' | 'desc';
 
-export function TicketTableView({ tickets, onViewTicket }: TicketTableViewProps) {
+export function TicketTableView({ tickets, onViewTicket, onDeleteTicket }: TicketTableViewProps) {
   const [sortField, setSortField] = useState<SortField>('createdAt');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
+  const [deleteTicketId, setDeleteTicketId] = useState<string | null>(null);
+  const { hasAccess } = useUserPermissions();
 
   const getStatusBadge = (ticket: Ticket) => {
     const effectiveStatus = getEffectiveTicketStatus(ticket.status, ticket.conformidadStatus);
@@ -110,6 +125,19 @@ export function TicketTableView({ tickets, onViewTicket }: TicketTableViewProps)
       </Button>
     </TableHead>
   );
+
+  const handleDeleteTicket = (ticketId: string) => {
+    setDeleteTicketId(ticketId);
+  };
+
+  const confirmDeleteTicket = () => {
+    if (deleteTicketId && onDeleteTicket) {
+      onDeleteTicket(deleteTicketId);
+      setDeleteTicketId(null);
+    }
+  };
+
+  const isAdmin = hasAccess('users') || hasAccess('settings');
 
   return (
     <Card>
@@ -186,6 +214,15 @@ export function TicketTableView({ tickets, onViewTicket }: TicketTableViewProps)
                       <DropdownMenuItem>
                         Asignar usuario
                       </DropdownMenuItem>
+                      {isAdmin && onDeleteTicket && (
+                        <DropdownMenuItem 
+                          onClick={() => handleDeleteTicket(ticket.id)}
+                          className="text-destructive focus:text-destructive"
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          Eliminar ticket
+                        </DropdownMenuItem>
+                      )}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>
@@ -194,6 +231,26 @@ export function TicketTableView({ tickets, onViewTicket }: TicketTableViewProps)
           </TableBody>
         </Table>
       </CardContent>
+      
+      <AlertDialog open={!!deleteTicketId} onOpenChange={() => setDeleteTicketId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Eliminar ticket?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta acción no se puede deshacer. El ticket y todos sus datos asociados serán eliminados permanentemente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={confirmDeleteTicket}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Eliminar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

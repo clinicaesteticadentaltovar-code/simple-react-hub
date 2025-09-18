@@ -314,6 +314,32 @@ export const useTickets = (context: 'dashboard' | 'page' = 'page') => {
     }
   };
 
+  const deleteTicket = async (ticketId: string) => {
+    try {
+      const { error } = await supabase
+        .from('tickets')
+        .delete()
+        .eq('id', ticketId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Ticket eliminado",
+        description: "El ticket ha sido eliminado exitosamente.",
+      });
+
+      await fetchTickets();
+    } catch (error) {
+      console.error('Error deleting ticket:', error);
+      toast({
+        title: "Error",
+        description: "No se pudo eliminar el ticket.",
+        variant: "destructive"
+      });
+      throw error;
+    }
+  };
+
   useEffect(() => {
     fetchTickets();
 
@@ -355,6 +381,7 @@ export const useTickets = (context: 'dashboard' | 'page' = 'page') => {
     createTicket,
     updateTicket,
     uploadAttachment,
+    deleteTicket,
     refreshTickets: fetchTickets
   };
 };
