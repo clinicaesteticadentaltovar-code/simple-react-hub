@@ -10,7 +10,9 @@ import { useToast } from "@/hooks/use-toast";
 import { UserTable } from "@/components/UserTable";
 import { UserCards } from "@/components/UserCards";
 import { EditUserModal } from "@/components/EditUserModal";
+import { ChangePasswordModal } from "@/components/ChangePasswordModal";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useUserPermissions } from "@/hooks/useUserPermissions";
 
 export interface User {
   id: string;
@@ -37,7 +39,10 @@ const Users = () => {
   const [viewMode, setViewMode] = useState<"cards" | "table">("table");
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [selectedUserForPassword, setSelectedUserForPassword] = useState<User | null>(null);
+  const [isChangePasswordModalOpen, setIsChangePasswordModalOpen] = useState(false);
   const { toast } = useToast();
+  const { hasAnyAccess } = useUserPermissions();
 
   const fetchUsers = async () => {
     try {
@@ -144,6 +149,42 @@ const Users = () => {
     }
   };
 
+  const handleChangePassword = (user: User) => {
+    setSelectedUserForPassword(user);
+    setIsChangePasswordModalOpen(true);
+  };
+
+  const handleUpdatePassword = async (email: string, newPassword: string) => {
+    try {
+      const { data, error } = await supabase.functions.invoke('update-user-password', {
+        body: {
+          email,
+          newPassword
+        }
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      toast({
+        title: "Contraseña actualizada",
+        description: `La contraseña se actualizó correctamente para ${email}`,
+      });
+
+      setIsChangePasswordModalOpen(false);
+      setSelectedUserForPassword(null);
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message || "No se pudo actualizar la contraseña",
+      });
+      console.error('Error updating password:', error);
+      throw error;
+    }
+  };
+
   const filteredUsers = users.filter(user => {
     const matchesSearch = user.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -168,6 +209,7 @@ const Users = () => {
   };
 
   const stats = getRoleStats();
+  const canManageUsers = hasAnyAccess(['users', 'settings']);
 
   if (loading) {
     return (
@@ -328,6 +370,8 @@ const Users = () => {
           users={filteredUsers}
           onEditUser={handleEditUser}
           onToggleStatus={handleToggleUserStatus}
+          onChangePassword={handleChangePassword}
+          canManageUsers={canManageUsers}
         />
       ) : (
         <UserCards
@@ -346,6 +390,17 @@ const Users = () => {
           setSelectedUser(null);
         }}
         onUpdateUser={handleUpdateUser}
+      />
+
+      {/* Change Password Modal */}
+      <ChangePasswordModal
+        user={selectedUserForPassword}
+        open={isChangePasswordModalOpen}
+        onClose={() => {
+          setIsChangePasswordModalOpen(false);
+          setSelectedUserForPassword(null);
+        }}
+        onChangePassword={handleUpdatePassword}
       />
     </div>
   );

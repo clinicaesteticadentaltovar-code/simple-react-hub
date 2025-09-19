@@ -1,4 +1,4 @@
-import { Edit, Power, Shield, Crown, User } from "lucide-react";
+import { Edit, Power, Shield, Crown, User, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -17,6 +17,8 @@ interface UserTableProps {
   users: UserType[];
   onEditUser: (user: UserType) => void;
   onToggleStatus: (userId: string, currentStatus: boolean) => void;
+  onChangePassword?: (user: UserType) => void;
+  canManageUsers?: boolean;
 }
 
 const getRoleIcon = (role: string) => {
@@ -64,7 +66,7 @@ const formatDate = (dateString: string) => {
   });
 };
 
-export function UserTable({ users, onEditUser, onToggleStatus }: UserTableProps) {
+export function UserTable({ users, onEditUser, onToggleStatus, onChangePassword, canManageUsers = false }: UserTableProps) {
   if (users.length === 0) {
     return (
       <Card className="p-8 text-center">
@@ -147,16 +149,30 @@ export function UserTable({ users, onEditUser, onToggleStatus }: UserTableProps)
                       variant="outline"
                       size="sm"
                       onClick={() => onEditUser(user)}
+                      title="Editar usuario"
                     >
                       <Edit className="h-4 w-4" />
                     </Button>
-                    <Button
-                      variant={user.active ? "destructive" : "default"}
-                      size="sm"
-                      onClick={() => onToggleStatus(user.user_id, user.active)}
-                    >
-                      <Power className="h-4 w-4" />
-                    </Button>
+                    {canManageUsers && onChangePassword && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => onChangePassword(user)}
+                        title="Cambiar contraseña"
+                      >
+                        <KeyRound className="h-4 w-4" />
+                      </Button>
+                    )}
+                    {canManageUsers && (
+                      <Button
+                        variant={user.active ? "destructive" : "default"}
+                        size="sm"
+                        onClick={() => onToggleStatus(user.user_id, user.active)}
+                        title={user.active ? "Suspender usuario" : "Activar usuario"}
+                      >
+                        <Power className="h-4 w-4" />
+                      </Button>
+                    )}
                   </div>
                 </TableCell>
               </TableRow>
