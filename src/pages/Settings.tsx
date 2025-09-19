@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Settings as SettingsIcon, MessageCircle, Ticket, Users, Palette, Shield, Eye, UserCog } from "lucide-react";
+import { Settings as SettingsIcon, MessageCircle, Ticket, Users, Palette, Shield, Eye, UserCog, Mail } from "lucide-react";
 import { ChatSettings } from "@/components/settings/ChatSettings";
 import { TicketSettings } from "@/components/settings/TicketSettings";
 import { UserPermissions } from "@/components/settings/UserPermissions";
 import { ViewSettings } from "@/components/settings/ViewSettings";
 import { UserTicketPreferences } from "@/components/settings/UserTicketPreferences";
+import { EmailNotificationSettings } from "@/components/settings/EmailNotificationSettings";
 
 export default function Settings() {
   return (
@@ -24,7 +25,7 @@ export default function Settings() {
       </div>
 
       <Tabs defaultValue="chat" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="chat" className="flex items-center gap-2">
             <MessageCircle className="h-4 w-4" />
             Chat de Soporte
@@ -32,6 +33,10 @@ export default function Settings() {
           <TabsTrigger value="tickets" className="flex items-center gap-2">
             <Ticket className="h-4 w-4" />
             Tickets
+          </TabsTrigger>
+          <TabsTrigger value="email" className="flex items-center gap-2">
+            <Mail className="h-4 w-4" />
+            Notificaciones
           </TabsTrigger>
           <TabsTrigger value="views" className="flex items-center gap-2">
             <Eye className="h-4 w-4" />
@@ -79,6 +84,10 @@ export default function Settings() {
               <TicketSettings />
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="email" className="space-y-6">
+          <EmailNotificationSettings />
         </TabsContent>
 
         <TabsContent value="views" className="space-y-6">
