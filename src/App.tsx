@@ -14,6 +14,7 @@ import TiTasks from "./pages/TiTasks";
 import Tickets from "./pages/Tickets";
 import Support from "./pages/Support";
 import ChatSupport from "./pages/ChatSupport";
+import Reports from "./pages/Reports";
 import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 
@@ -103,6 +104,16 @@ const App = () => (
                   <ProtectedRoute>
                     <PermissionProtectedRoute requiredPermission="chatsupport">
                       <ChatSupport />
+                    </PermissionProtectedRoute>
+                  </ProtectedRoute>
+                } 
+              />
+              <Route 
+                path="/reports" 
+                element={
+                  <ProtectedRoute>
+                    <PermissionProtectedRoute requiredPermission="reports">
+                      <Reports />
                     </PermissionProtectedRoute>
                   </ProtectedRoute>
                 } 

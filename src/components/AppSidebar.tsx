@@ -30,7 +30,7 @@ const menuItems = [
   { title: "Chat de Soporte", url: "/chatsupport", icon: MessageCircle, permission: "chatsupport" },
   { title: "Tareas de TI", url: "/ti-tasks", icon: Wrench, permission: "ti-tasks" },
   { title: "Tickets", url: "/tickets", icon: Ticket, permission: "tickets" },
-  { title: "Analíticas", url: "/analytics", icon: BarChart3, permission: "analytics" },
+  { title: "Reportes", url: "/reports", icon: BarChart3, permission: "reports" },
   { title: "Usuarios", url: "/users", icon: Users, permission: "users" },
   { title: "Notificaciones", url: "/notifications", icon: Bell, permission: "notifications" },
   { title: "Configuración", url: "/settings", icon: Settings, permission: "settings" },
