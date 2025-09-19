@@ -29,6 +29,49 @@ interface NotificationRequest {
   activityEndTime?: string;
 }
 
+// Function to check if notification type is enabled
+async function checkNotificationEnabled(supabase: any, notificationType: string): Promise<boolean> {
+  const settingKeyMap = {
+    'ticket_created': 'email_notifications_ticket_created',
+    'ticket_updated': 'email_notifications_ticket_updated', 
+    'activity_added': 'email_notifications_activity_added',
+    'activity_completed': 'email_notifications_activity_completed',
+    'activity_updated': 'email_notifications_activity_completed', // Same as activity_completed
+    'all_activities_completed': 'email_notifications_ticket_resolved', // When all activities complete, ticket is resolved
+    'status_changed': 'email_notifications_ticket_status_changed',
+    'message_added': 'email_notifications_ticket_updated' // Messages are ticket updates
+  };
+
+  const settingKey = settingKeyMap[notificationType];
+  if (!settingKey) {
+    console.log(`Unknown notification type: ${notificationType}, defaulting to disabled`);
+    return false;
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from('app_settings')
+      .select('value')
+      .eq('key', settingKey)
+      .single();
+
+    if (error) {
+      console.error(`Error fetching setting ${settingKey}:`, error);
+      // Default to enabled if we can't fetch the setting
+      return true;
+    }
+
+    // The value is stored as boolean in jsonb
+    const isEnabled = data?.value === true;
+    console.log(`Setting ${settingKey}: ${isEnabled}`);
+    return isEnabled;
+  } catch (error) {
+    console.error(`Error checking notification setting:`, error);
+    // Default to enabled if there's any error
+    return true;
+  }
+}
+
 const handler = async (req: Request): Promise<Response> => {
   // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
@@ -56,13 +99,35 @@ const handler = async (req: Request): Promise<Response> => {
       activityEndTime
     } = notificationData;
 
-    console.log(`Sending ${type} notification for ticket:`, ticketId);
+    console.log(`Checking ${type} notification for ticket:`, ticketId);
 
     // Create Supabase client
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_ANON_KEY') ?? ''
     );
+
+    // Check if this type of notification is enabled
+    const notificationEnabled = await checkNotificationEnabled(supabase, type);
+    if (!notificationEnabled) {
+      console.log(`Notification type '${type}' is disabled, skipping email send`);
+      return new Response(
+        JSON.stringify({ 
+          success: false, 
+          message: `Notification type '${type}' is disabled`,
+          type
+        }), 
+        {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json",
+            ...corsHeaders,
+          },
+        }
+      );
+    }
+
+    console.log(`Sending ${type} notification for ticket:`, ticketId);
 
     // Get TI users to send notifications
     const { data: tiUsers, error: tiError } = await supabase
