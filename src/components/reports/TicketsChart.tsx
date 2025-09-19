@@ -3,22 +3,22 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
 import { TrendingUp } from "lucide-react";
 
-interface TicketsChartProps {
-  data: Array<{
-    name?: string;
-    priority?: string;
-    value: number;
-    color: string;
-  }>;
-  title: string;
-  dataKey?: string;
+interface TicketsChartData {
+  name: string;
+  value: number;
+  color: string;
 }
 
-export function TicketsChart({ data, title, dataKey = "name" }: TicketsChartProps) {
+interface TicketsChartProps {
+  data: TicketsChartData[];
+  title: string;
+}
+
+export function TicketsChart({ data, title }: TicketsChartProps) {
   const chartConfig = data.reduce((config, item) => {
-    const key = item[dataKey as keyof typeof item] || item.name || item.priority || 'unknown';
-    config[key as string] = {
-      label: key as string,
+    const key = item.name || 'unknown';
+    config[key] = {
+      label: key,
       color: item.color,
     };
     return config;
@@ -73,10 +73,7 @@ export function TicketsChart({ data, title, dataKey = "name" }: TicketsChartProp
                 }
               />
               <Pie
-                data={data.map(item => ({
-                  ...item,
-                  name: item[dataKey as keyof typeof item] || item.name || item.priority,
-                }))}
+                data={data}
                 cx="50%"
                 cy="50%"
                 innerRadius={60}
@@ -101,7 +98,7 @@ export function TicketsChart({ data, title, dataKey = "name" }: TicketsChartProp
                 style={{ backgroundColor: item.color }}
               />
               <span className="text-muted-foreground">
-                {item[dataKey as keyof typeof item] || item.name || item.priority}
+                {item.name}
               </span>
               <span className="ml-auto font-medium">
                 {item.value}

@@ -25,7 +25,7 @@ export interface ReportData {
     color: string;
   }>;
   priorityData: Array<{
-    priority: string;
+    name: string;
     value: number;
     color: string;
   }>;
@@ -57,7 +57,7 @@ export function useReportsData(filters: ReportFilters) {
         };
       case "weekly":
         return {
-          from: startOfWeek(subDays(now, 7)),
+          from: startOfWeek(now),
           to: endOfWeek(now)
         };
       case "monthly":
@@ -75,7 +75,7 @@ export function useReportsData(filters: ReportFilters) {
         };
       default:
         return {
-          from: startOfWeek(subDays(now, 7)),
+          from: startOfWeek(now),
           to: endOfWeek(now)
         };
     }
@@ -139,14 +139,20 @@ export function useReportsData(filters: ReportFilters) {
   };
 
   const processTicketData = (tickets: any[]): ReportData => {
+    // Validate input data
+    if (!Array.isArray(tickets)) {
+      console.error('Invalid tickets data received:', tickets);
+      tickets = [];
+    }
+
     // Summary calculations - Clear separation between ticket status and activity progress
     const totalTickets = tickets.length;
     
     // Count tickets by ACTUAL status from database
-    const openTickets = tickets.filter(t => t.status === 'open').length;
-    const inProgressTickets = tickets.filter(t => t.status === 'in_progress').length;
-    const resolvedTickets = tickets.filter(t => t.status === 'resolved').length;
-    const closedTickets = tickets.filter(t => t.status === 'closed').length;
+    const openTickets = tickets.filter(t => t?.status === 'open').length;
+    const inProgressTickets = tickets.filter(t => t?.status === 'in_progress').length;
+    const resolvedTickets = tickets.filter(t => t?.status === 'resolved').length;
+    const closedTickets = tickets.filter(t => t?.status === 'closed').length;
     
     // For summary, combine resolved and closed as "completed"
     const completedTickets = resolvedTickets + closedTickets;
@@ -154,7 +160,7 @@ export function useReportsData(filters: ReportFilters) {
     
     // Calculate average resolution time
     const resolvedWithTimes = tickets.filter(t => 
-      (t.status === 'resolved' || t.status === 'closed') && t.updated_at && t.created_at
+      t && (t.status === 'resolved' || t.status === 'closed') && t.updated_at && t.created_at
     );
     
     const avgResolutionTime = resolvedWithTimes.length > 0 
@@ -165,7 +171,7 @@ export function useReportsData(filters: ReportFilters) {
         }, 0) / resolvedWithTimes.length / (1000 * 60 * 60 * 24) // Convert to days
       : 0;
 
-    // Status chart data - using ACTUAL database values
+    // Status chart data - using ACTUAL database values with consistent structure
     const statusCounts = {
       'Abierto': openTickets,
       'En Progreso': inProgressTickets,
@@ -188,10 +194,10 @@ export function useReportsData(filters: ReportFilters) {
         color: statusColors[status as keyof typeof statusColors] || '#6b7280'
       }));
 
-    // Priority chart data - using ACTUAL database values
+    // Priority chart data - using ACTUAL database values with consistent structure
     const priorityCounts = tickets.reduce((acc, ticket) => {
-      const priority = ticket.priority;
-      const priorityLabel = getPriorityLabel(priority);
+      if (!ticket?.priority) return acc;
+      const priorityLabel = getPriorityLabel(ticket.priority);
       acc[priorityLabel] = (acc[priorityLabel] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
@@ -206,26 +212,28 @@ export function useReportsData(filters: ReportFilters) {
     const priorityData = Object.entries(priorityCounts)
       .filter(([_, count]) => (count as number) > 0) // Only include priorities that have tickets
       .map(([priority, count]) => ({
-        priority: priority,
+        name: priority, // Use consistent 'name' property for charts
         value: count as number,
         color: priorityColors[priority as keyof typeof priorityColors] || '#6b7280'
       }));
 
-    // Table data
-    const tableData = tickets.map(ticket => ({
-      id: ticket.id,
-      code: ticket.code || 'N/A',
-      subject: ticket.subject || 'Sin asunto',
-      status: getStatusLabel(ticket.status),
-      priority: getPriorityLabel(ticket.priority),
-      created_at: new Date(ticket.created_at).toLocaleDateString('es-ES', {
-        year: 'numeric',
-        month: 'short',
-        day: '2-digit'
-      }),
-      requester: ticket.requester || 'Sin especificar',
-      area: ticket.requester_area || 'Sin área'
-    }));
+    // Table data with proper validation
+    const tableData = tickets
+      .filter(ticket => ticket && ticket.id) // Filter out invalid tickets
+      .map(ticket => ({
+        id: ticket.id,
+        code: ticket.code || 'N/A',
+        subject: ticket.subject || 'Sin asunto',
+        status: getStatusLabel(ticket.status),
+        priority: getPriorityLabel(ticket.priority),
+        created_at: ticket.created_at ? new Date(ticket.created_at).toLocaleDateString('es-ES', {
+          year: 'numeric',
+          month: 'short',
+          day: '2-digit'
+        }) : 'Fecha inválida',
+        requester: ticket.requester || 'Sin especificar',
+        area: ticket.requester_area || 'Sin área'
+      }));
 
     return {
       summary: {
@@ -248,7 +256,7 @@ export function useReportsData(filters: ReportFilters) {
       'resolved': 'Resuelto',
       'closed': 'Cerrado'
     };
-    return statusMap[status] || status;
+    return statusMap[status?.toLowerCase()] || status || 'Sin estado';
   };
 
   const getPriorityLabel = (priority: string): string => {
@@ -259,7 +267,7 @@ export function useReportsData(filters: ReportFilters) {
       'high': 'Alta', 
       'critical': 'Crítica'
     };
-    return priorityMap[priority] || priority;
+    return priorityMap[priority?.toLowerCase()] || priority || 'Sin prioridad';
   };
 
   useEffect(() => {

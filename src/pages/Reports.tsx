@@ -346,7 +346,6 @@ export default function Reports() {
             <TicketsChart 
               data={data.priorityData} 
               title="Tickets por Prioridad" 
-              dataKey="priority"
             />
           </div>
 
