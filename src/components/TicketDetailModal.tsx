@@ -114,6 +114,44 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
     loadUserRole();
   }, [ticket, user]);
 
+  // Real-time subscription for ticket updates
+  useEffect(() => {
+    if (!ticket?.id) return;
+
+    console.log('Setting up real-time subscription for ticket:', ticket.id);
+    
+    const channel = supabase
+      .channel('ticket-updates')
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'tickets',
+          filter: `id=eq.${ticket.id}`
+        },
+        (payload) => {
+          console.log('Ticket updated via real-time:', payload.new);
+          const updatedTicket = payload.new as Ticket;
+          
+          // Update local state immediately to reflect changes
+          setStatus(updatedTicket.status);
+          setPriority(updatedTicket.priority);
+          setDescription(updatedTicket.description || '');
+          setConformidadStatus(updatedTicket.conformidadStatus || false);
+          
+          // Also update the parent component
+          onUpdateTicket(updatedTicket);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      console.log('Cleaning up real-time subscription for ticket:', ticket.id);
+      supabase.removeChannel(channel);
+    };
+  }, [ticket?.id, onUpdateTicket]);
+
   if (!ticket) return null;
 
   const handleUpdateTicket = async () => {
