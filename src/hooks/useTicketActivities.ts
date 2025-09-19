@@ -110,6 +110,52 @@ export const useTicketActivities = (ticketId?: string) => {
         }
       }
 
+      // Check if this is the first activity and ticket is in 'open' status
+      // If so, automatically change status to 'in_progress'
+      const { data: currentTicket } = await supabase
+        .from('tickets')
+        .select('status')
+        .eq('id', ticketId)
+        .single();
+
+      if (currentTicket && currentTicket.status === 'open') {
+        console.log(`Auto-updating ticket ${ticketId} from 'open' to 'in_progress' after adding first activity`);
+        
+        const { error: statusUpdateError } = await supabase
+          .from('tickets')
+          .update({ status: 'in_progress' })
+          .eq('id', ticketId);
+
+        if (statusUpdateError) {
+          console.error('Error updating ticket status to in_progress:', statusUpdateError);
+        } else {
+          // Send status change notification
+          if (ticket) {
+            try {
+              await supabase.functions.invoke('send-ticket-notification', {
+                body: {
+                  type: 'status_changed',
+                  ticketId,
+                  ticketCode: ticket.code,
+                  subject: ticket.subject,
+                  requester: ticket.requester,
+                  requesterEmail: ticket.requester_email,
+                  oldStatus: 'open',
+                  newStatus: 'in_progress'
+                }
+              });
+            } catch (emailError) {
+              console.error('Error sending status change notification:', emailError);
+            }
+          }
+          
+          toast({
+            title: "Estado Actualizado",
+            description: "El ticket ha pasado automáticamente a 'En Progreso'",
+          });
+        }
+      }
+
       await loadActivities(ticketId);
       
       toast({
