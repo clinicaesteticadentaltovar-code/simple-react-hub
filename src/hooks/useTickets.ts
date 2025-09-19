@@ -343,17 +343,42 @@ export const useTickets = (context: 'dashboard' | 'page' = 'page') => {
   useEffect(() => {
     fetchTickets();
 
-    // Subscribe to real-time updates
+    // Subscribe to real-time updates with specific event handling
     const subscription = supabase
-      .channel('tickets_changes')
+      .channel('tickets_realtime_updates')
       .on(
         'postgres_changes',
         {
-          event: '*',
+          event: 'INSERT',
           schema: 'public',
           table: 'tickets'
         },
-        () => {
+        (payload) => {
+          console.log('Ticket created:', payload);
+          fetchTickets();
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'tickets'
+        },
+        (payload) => {
+          console.log('Ticket updated:', payload);
+          fetchTickets();
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'DELETE',
+          schema: 'public',
+          table: 'tickets'
+        },
+        (payload) => {
+          console.log('Ticket deleted:', payload);
           fetchTickets();
         }
       )
@@ -364,13 +389,17 @@ export const useTickets = (context: 'dashboard' | 'page' = 'page') => {
           schema: 'public',
           table: 'ticket_activities'
         },
-        () => {
+        (payload) => {
+          console.log('Ticket activity changed:', payload);
           fetchTickets();
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        console.log('Realtime subscription status:', status);
+      });
 
     return () => {
+      console.log('Unsubscribing from realtime updates');
       subscription.unsubscribe();
     };
   }, []);
