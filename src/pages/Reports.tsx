@@ -33,7 +33,7 @@ export default function Reports() {
     fetchUsers();
   }, [fetchUsers]);
 
-  const { data, loading, refetch } = useReportsData({
+  const { data, loading, error, refetch } = useReportsData({
     period,
     scope,
     selectedUser,
@@ -238,6 +238,26 @@ export default function Reports() {
         <div className="flex items-center justify-center h-64">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
         </div>
+      ) : error ? (
+        <Card>
+          <CardContent className="flex items-center justify-center h-64">
+            <div className="text-center">
+              <p className="text-destructive mb-2">{error}</p>
+              <Button variant="outline" onClick={handleRefresh}>
+                Reintentar
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      ) : (!data || (data.summary.totalTickets === 0)) ? (
+        <Card>
+          <CardContent className="flex items-center justify-center h-64">
+            <div className="text-center text-muted-foreground">
+              <p>No hay datos disponibles para los filtros seleccionados</p>
+              <p className="text-sm mt-2">Intente ajustar los filtros de fecha o alcance</p>
+            </div>
+          </CardContent>
+        </Card>
       ) : (
         <>
           {/* Summary Cards */}

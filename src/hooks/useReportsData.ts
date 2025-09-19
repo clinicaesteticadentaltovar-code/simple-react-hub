@@ -44,6 +44,7 @@ export interface ReportData {
 export function useReportsData(filters: ReportFilters) {
   const [data, setData] = useState<ReportData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const dateFilters = useMemo(() => {
     const now = new Date();
@@ -83,43 +84,45 @@ export function useReportsData(filters: ReportFilters) {
   const fetchReportData = async () => {
     try {
       setLoading(true);
+      setError(null);
 
-      // Build base query
+      // Build base query without join initially
       let query = supabase
         .from('tickets')
-        .select(`
-          *,
-          profiles:created_by (
-            id,
-            full_name,
-            area
-          )
-        `)
+        .select('*')
         .gte('created_at', dateFilters.from.toISOString())
         .lte('created_at', dateFilters.to.toISOString());
 
-      // Apply scope filters
+      // Apply user filter directly if needed
       if (filters.scope === "user" && filters.selectedUser) {
         query = query.eq('created_by', filters.selectedUser);
-      } else if (filters.scope === "area" && filters.selectedArea) {
-        // We need to join with profiles to filter by area
-        query = query.eq('profiles.area', filters.selectedArea);
       }
 
-      const { data: tickets, error } = await query;
+      const { data: allTickets, error } = await query;
 
       if (error) {
-        toast.error("Error al cargar datos del reporte");
         console.error("Report data error:", error);
+        setError("Error al cargar datos del reporte");
+        toast.error("Error al cargar datos del reporte");
         return;
       }
 
+      // Apply area filter after fetching data if needed
+      let filteredTickets = allTickets || [];
+      
+      if (filters.scope === "area" && filters.selectedArea) {
+        filteredTickets = filteredTickets.filter(ticket => 
+          ticket.requester_area === filters.selectedArea
+        );
+      }
+
       // Process data for charts and summary
-      const processedData = processTicketData(tickets || []);
+      const processedData = processTicketData(filteredTickets);
       setData(processedData);
 
     } catch (error) {
       console.error("Error fetching report data:", error);
+      setError("Error al cargar los datos del reporte");
       toast.error("Error al cargar los datos del reporte");
     } finally {
       setLoading(false);
@@ -129,11 +132,11 @@ export function useReportsData(filters: ReportFilters) {
   const processTicketData = (tickets: any[]): ReportData => {
     // Summary calculations
     const totalTickets = tickets.length;
-    const openTickets = tickets.filter(t => t.status === 'open').length;
-    const resolvedTickets = tickets.filter(t => t.status === 'resolved').length;
+    const openTickets = tickets.filter(t => t.status === 'open' || t.status === 'ingresado').length;
+    const resolvedTickets = tickets.filter(t => t.status === 'resolved' || t.status === 'closed').length;
     
     // Calculate average resolution time (simplified)
-    const resolvedWithTimes = tickets.filter(t => t.status === 'resolved' && t.updated_at);
+    const resolvedWithTimes = tickets.filter(t => (t.status === 'resolved' || t.status === 'closed') && t.updated_at);
     const avgResolutionTime = resolvedWithTimes.length > 0 
       ? resolvedWithTimes.reduce((acc, ticket) => {
           const created = new Date(ticket.created_at).getTime();
@@ -150,7 +153,9 @@ export function useReportsData(filters: ReportFilters) {
 
     const statusColors = {
       open: '#3b82f6',
-      in_progress: '#f59e0b', 
+      ingresado: '#3b82f6',
+      in_progress: '#f59e0b',
+      en_progreso: '#f59e0b',
       resolved: '#10b981',
       closed: '#6b7280'
     };
@@ -208,7 +213,9 @@ export function useReportsData(filters: ReportFilters) {
   const getStatusLabel = (status: string) => {
     const labels = {
       open: 'Abierto',
+      ingresado: 'Ingresado',
       in_progress: 'En Progreso',
+      en_progreso: 'En Progreso',
       resolved: 'Resuelto',
       closed: 'Cerrado'
     };
@@ -232,6 +239,7 @@ export function useReportsData(filters: ReportFilters) {
   return {
     data,
     loading,
+    error,
     refetch: fetchReportData
   };
 }
