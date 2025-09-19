@@ -8,23 +8,7 @@ interface ReportsSummaryProps {
 
 export function ReportsSummary({ data }: ReportsSummaryProps) {
   if (!data) {
-    return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {[...Array(4)].map((_, i) => (
-          <Card key={i}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                <div className="h-4 bg-muted animate-pulse rounded"></div>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="h-8 bg-muted animate-pulse rounded mb-2"></div>
-              <div className="h-3 bg-muted animate-pulse rounded w-2/3"></div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-    );
+    return null;
   }
 
   const cards = [

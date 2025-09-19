@@ -1,10 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DatePickerWithRange } from "@/components/DatePickerWithRange";
-import { Badge } from "@/components/ui/badge";
-import { Calendar, Download, RefreshCw, Users, Building, TrendingUp } from "lucide-react";
+import { Calendar, Download, RefreshCw, Users, Building, TrendingUp, AlertCircle } from "lucide-react";
 import { TicketsChart } from "@/components/reports/TicketsChart";
 import { ReportsTable } from "@/components/reports/ReportsTable";
 import { ReportsSummary } from "@/components/reports/ReportsSummary";
@@ -13,7 +12,8 @@ import { DateRange } from "react-day-picker";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { useUsers } from "@/hooks/useUsers";
-import { useEffect } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 type ReportPeriod = "daily" | "weekly" | "monthly" | "custom";
 type ReportScope = "all" | "user" | "area";
@@ -43,13 +43,37 @@ export default function Reports() {
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    await refetch();
-    setIsRefreshing(false);
+    try {
+      await refetch();
+    } finally {
+      setIsRefreshing(false);
+    }
   };
 
   const handleExport = () => {
-    // Export functionality will be implemented later
-    console.log("Exporting report...");
+    if (!data) return;
+    
+    // Create CSV content
+    const headers = ['Código', 'Asunto', 'Estado', 'Prioridad', 'Fecha', 'Solicitante', 'Área'];
+    const csvContent = [
+      headers.join(','),
+      ...data.tableData.map(row => [
+        row.code,
+        `"${row.subject}"`,
+        row.status,
+        row.priority,
+        row.created_at,
+        `"${row.requester}"`,
+        row.area
+      ].join(','))
+    ].join('\n');
+
+    // Download file
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `reporte_tickets_${format(new Date(), 'yyyy-MM-dd')}.csv`;
+    link.click();
   };
 
   const getFilterDescription = () => {
@@ -86,13 +110,13 @@ export default function Reports() {
     return description;
   };
 
-  const uniqueAreas = Array.from(new Set(users.map(user => user.area).filter(Boolean)));
+  const uniqueAreas = Array.from(new Set(users.map(user => user.area).filter(Boolean))).sort();
 
   return (
     <div className="flex-1 space-y-6 p-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight text-foreground">Reportes</h2>
+          <h2 className="text-3xl font-bold tracking-tight">Reportes</h2>
           <p className="text-muted-foreground">
             Análisis detallado de tickets y rendimiento del sistema
           </p>
@@ -102,14 +126,19 @@ export default function Reports() {
             variant="outline" 
             size="sm" 
             onClick={handleRefresh}
-            disabled={isRefreshing}
+            disabled={isRefreshing || loading}
           >
             <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
             Actualizar
           </Button>
-          <Button variant="outline" size="sm" onClick={handleExport}>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={handleExport}
+            disabled={!data || loading}
+          >
             <Download className="h-4 w-4 mr-2" />
-            Exportar
+            Exportar CSV
           </Button>
         </div>
       </div>
@@ -234,48 +263,96 @@ export default function Reports() {
         </CardContent>
       </Card>
 
+      {/* Content */}
       {loading ? (
-        <div className="flex items-center justify-center h-64">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+        <div className="space-y-6">
+          {/* Summary Skeletons */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[...Array(4)].map((_, i) => (
+              <Card key={i}>
+                <CardHeader className="pb-2">
+                  <Skeleton className="h-4 w-24" />
+                </CardHeader>
+                <CardContent>
+                  <Skeleton className="h-8 w-16 mb-1" />
+                  <Skeleton className="h-3 w-32" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          
+          {/* Charts Skeletons */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {[...Array(2)].map((_, i) => (
+              <Card key={i}>
+                <CardHeader>
+                  <Skeleton className="h-6 w-40" />
+                  <Skeleton className="h-4 w-32" />
+                </CardHeader>
+                <CardContent>
+                  <Skeleton className="h-[300px] w-full" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          
+          {/* Table Skeleton */}
+          <Card>
+            <CardHeader>
+              <Skeleton className="h-6 w-32" />
+              <Skeleton className="h-4 w-48" />
+            </CardHeader>
+            <CardContent>
+              <Skeleton className="h-[400px] w-full" />
+            </CardContent>
+          </Card>
         </div>
       ) : error ? (
-        <Card>
-          <CardContent className="flex items-center justify-center h-64">
-            <div className="text-center">
-              <p className="text-destructive mb-2">{error}</p>
-              <Button variant="outline" onClick={handleRefresh}>
-                Reintentar
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription className="flex items-center justify-between">
+            <span>{error}</span>
+            <Button variant="outline" size="sm" onClick={handleRefresh}>
+              Reintentar
+            </Button>
+          </AlertDescription>
+        </Alert>
       ) : (!data || (data.summary.totalTickets === 0)) ? (
         <Card>
           <CardContent className="flex items-center justify-center h-64">
             <div className="text-center text-muted-foreground">
-              <p>No hay datos disponibles para los filtros seleccionados</p>
-              <p className="text-sm mt-2">Intente ajustar los filtros de fecha o alcance</p>
+              <TrendingUp className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <p className="text-lg font-medium mb-2">No hay datos disponibles</p>
+              <p className="text-sm">
+                No se encontraron tickets para los filtros seleccionados.
+              </p>
+              <p className="text-xs mt-2 opacity-75">
+                Intente ajustar el período de tiempo o los filtros de alcance.
+              </p>
             </div>
           </CardContent>
         </Card>
       ) : (
-        <>
+        <div className="space-y-6">
           {/* Summary Cards */}
           <ReportsSummary data={data} />
 
           {/* Charts Section */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <TicketsChart data={data?.chartData || []} title="Tickets por Estado" />
             <TicketsChart 
-              data={data?.priorityData || []} 
+              data={data.chartData} 
+              title="Tickets por Estado" 
+            />
+            <TicketsChart 
+              data={data.priorityData} 
               title="Tickets por Prioridad" 
               dataKey="priority"
             />
           </div>
 
           {/* Detailed Table */}
-          <ReportsTable data={data?.tableData || []} />
-        </>
+          <ReportsTable data={data.tableData} />
+        </div>
       )}
     </div>
   );
