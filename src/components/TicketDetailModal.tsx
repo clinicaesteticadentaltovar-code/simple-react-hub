@@ -121,15 +121,7 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Usuario no autenticado');
 
-      const updatedTicket: Ticket = {
-        ...ticket,
-        status,
-        priority,
-        description,
-        updatedAt: new Date()
-      };
-      
-      // Update ticket in database
+      // Update ticket in database - the realtime subscription will handle UI updates
       const { error } = await supabase
         .from('tickets')
         .update({
@@ -166,13 +158,12 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
         }
       }
       
-      onUpdateTicket(updatedTicket);
-      
       toast({
         title: "Ticket actualizado",
         description: "Los cambios han sido guardados exitosamente.",
       });
       
+      // Close modal - the parent component will update via realtime subscription
       onClose();
     } catch (error) {
       console.error('Error updating ticket:', error);
@@ -194,6 +185,7 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
       const conformidadUserId = newConformidadStatus ? user.id : null;
       const newStatus = newConformidadStatus ? 'closed' : 'resolved';
 
+      // Update in database - realtime subscription will handle UI updates
       const { error } = await supabase
         .from('tickets')
         .update({
@@ -206,18 +198,9 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
 
       if (error) throw error;
 
+      // Update local state immediately for UI responsiveness
       setConformidadStatus(newConformidadStatus);
       setStatus(newStatus as TicketStatus);
-      
-      const updatedTicket: Ticket = {
-        ...ticket,
-        status: newStatus as TicketStatus,
-        conformidadStatus: newConformidadStatus,
-        conformidadDate: conformidadDate ? new Date(conformidadDate) : undefined,
-        conformidadUserId: conformidadUserId || undefined
-      };
-      
-      onUpdateTicket(updatedTicket);
 
       toast({
         title: newConformidadStatus ? "Conformidad registrada" : "Conformidad retirada",
