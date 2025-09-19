@@ -10,7 +10,8 @@ import {
   Grid3X3,
   Table,
   Inbox,
-  Kanban
+  Kanban,
+  RefreshCw
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -33,7 +34,7 @@ type ViewMode = 'cards' | 'table' | 'inbox' | 'kanban';
 
 export default function Tickets() {
   const [searchParams] = useSearchParams();
-  const { tickets, loading, createTicket, updateTicket, deleteTicket } = useTickets('page');
+  const { tickets, loading, createTicket, updateTicket, deleteTicket, refreshTickets } = useTickets('page');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<TicketStatus | 'all'>('all');
   const [viewMode, setViewMode] = useState<ViewMode>('table');
@@ -136,6 +137,17 @@ export default function Tickets() {
                   className="pl-9"
                 />
               </div>
+
+              {/* Refresh Button */}
+              <Button 
+                variant="outline" 
+                onClick={refreshTickets}
+                disabled={loading}
+                className="gap-2"
+              >
+                <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+                Actualizar Panel
+              </Button>
 
               {/* Status Filter */}
               <DropdownMenu>
