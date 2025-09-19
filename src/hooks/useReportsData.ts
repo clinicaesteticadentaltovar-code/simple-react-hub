@@ -139,10 +139,18 @@ export function useReportsData(filters: ReportFilters) {
   };
 
   const processTicketData = (tickets: any[]): ReportData => {
-    // Summary calculations
+    // Summary calculations - Clear separation between ticket status and activity progress
     const totalTickets = tickets.length;
-    const openTickets = tickets.filter(t => t.status === 'open' || t.status === 'in_progress').length;
-    const resolvedTickets = tickets.filter(t => t.status === 'resolved' || t.status === 'closed').length;
+    
+    // Count tickets by ACTUAL status from database
+    const openTickets = tickets.filter(t => t.status === 'open').length;
+    const inProgressTickets = tickets.filter(t => t.status === 'in_progress').length;
+    const resolvedTickets = tickets.filter(t => t.status === 'resolved').length;
+    const closedTickets = tickets.filter(t => t.status === 'closed').length;
+    
+    // For summary, combine resolved and closed as "completed"
+    const completedTickets = resolvedTickets + closedTickets;
+    const activeTickets = openTickets + inProgressTickets;
     
     // Calculate average resolution time
     const resolvedWithTimes = tickets.filter(t => 
@@ -157,45 +165,51 @@ export function useReportsData(filters: ReportFilters) {
         }, 0) / resolvedWithTimes.length / (1000 * 60 * 60 * 24) // Convert to days
       : 0;
 
-    // Status chart data
-    const statusCounts = tickets.reduce((acc, ticket) => {
-      const statusKey = getStatusLabel(ticket.status);
-      acc[statusKey] = (acc[statusKey] || 0) + 1;
-      return acc;
-    }, {} as Record<string, number>);
-
-    const statusColors = {
-      'Abierto': '#3b82f6',
-      'En Progreso': '#f59e0b',
-      'Resuelto': '#10b981',
-      'Cerrado': '#6b7280'
+    // Status chart data - using ACTUAL database values
+    const statusCounts = {
+      'Abierto': openTickets,
+      'En Progreso': inProgressTickets,
+      'Resuelto': resolvedTickets,
+      'Cerrado': closedTickets
     };
 
-    const chartData = Object.entries(statusCounts).map(([status, count]) => ({
-      name: status,
-      value: count as number,
-      color: statusColors[status as keyof typeof statusColors] || '#6b7280'
-    }));
+    const statusColors = {
+      'Abierto': '#3b82f6',      // Blue for open
+      'En Progreso': '#f59e0b',   // Orange for in progress  
+      'Resuelto': '#10b981',      // Green for resolved
+      'Cerrado': '#6b7280'        // Gray for closed
+    };
 
-    // Priority chart data
+    const chartData = Object.entries(statusCounts)
+      .filter(([_, count]) => (count as number) > 0) // Only include statuses that have tickets
+      .map(([status, count]) => ({
+        name: status,
+        value: count as number,
+        color: statusColors[status as keyof typeof statusColors] || '#6b7280'
+      }));
+
+    // Priority chart data - using ACTUAL database values
     const priorityCounts = tickets.reduce((acc, ticket) => {
-      const priorityKey = getPriorityLabel(ticket.priority);
-      acc[priorityKey] = (acc[priorityKey] || 0) + 1;
+      const priority = ticket.priority;
+      const priorityLabel = getPriorityLabel(priority);
+      acc[priorityLabel] = (acc[priorityLabel] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
 
     const priorityColors = {
-      'Baja': '#10b981',
-      'Media': '#f59e0b',
-      'Alta': '#f97316',
-      'Crítica': '#ef4444'
+      'Baja': '#10b981',        // Green for low
+      'Media': '#f59e0b',       // Orange for medium
+      'Alta': '#f97316',        // Red-orange for high  
+      'Crítica': '#ef4444'      // Red for critical
     };
 
-    const priorityData = Object.entries(priorityCounts).map(([priority, count]) => ({
-      priority: priority,
-      value: count as number,
-      color: priorityColors[priority as keyof typeof priorityColors] || '#6b7280'
-    }));
+    const priorityData = Object.entries(priorityCounts)
+      .filter(([_, count]) => (count as number) > 0) // Only include priorities that have tickets
+      .map(([priority, count]) => ({
+        priority: priority,
+        value: count as number,
+        color: priorityColors[priority as keyof typeof priorityColors] || '#6b7280'
+      }));
 
     // Table data
     const tableData = tickets.map(ticket => ({
@@ -216,8 +230,8 @@ export function useReportsData(filters: ReportFilters) {
     return {
       summary: {
         totalTickets,
-        openTickets,
-        resolvedTickets,
+        openTickets: activeTickets, // Combined open + in_progress for summary
+        resolvedTickets: completedTickets, // Combined resolved + closed for summary
         averageResolutionTime: Math.round(avgResolutionTime * 10) / 10
       },
       chartData,
@@ -227,23 +241,25 @@ export function useReportsData(filters: ReportFilters) {
   };
 
   const getStatusLabel = (status: string): string => {
-    const statusMap = {
+    // Map database status values to Spanish labels
+    const statusMap: Record<string, string> = {
       'open': 'Abierto',
-      'in_progress': 'En Progreso',
+      'in_progress': 'En Progreso', 
       'resolved': 'Resuelto',
       'closed': 'Cerrado'
     };
-    return statusMap[status as keyof typeof statusMap] || status;
+    return statusMap[status] || status;
   };
 
   const getPriorityLabel = (priority: string): string => {
-    const priorityMap = {
+    // Map database priority values to Spanish labels
+    const priorityMap: Record<string, string> = {
       'low': 'Baja',
       'medium': 'Media',
-      'high': 'Alta',
+      'high': 'Alta', 
       'critical': 'Crítica'
     };
-    return priorityMap[priority as keyof typeof priorityMap] || priority;
+    return priorityMap[priority] || priority;
   };
 
   useEffect(() => {

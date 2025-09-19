@@ -20,17 +20,17 @@ export function ReportsSummary({ data }: ReportsSummaryProps) {
       color: "text-primary"
     },
     {
-      title: "Tickets Abiertos",
+      title: "Tickets Activos",
       value: data.summary.openTickets,
       icon: Clock,
-      description: "Tickets pendientes de resolución",
+      description: "Tickets abiertos y en progreso",
       color: "text-warning"
     },
     {
-      title: "Tickets Resueltos",
+      title: "Tickets Completados", 
       value: data.summary.resolvedTickets,
       icon: CheckCircle,
-      description: "Tickets completados",
+      description: "Tickets resueltos y cerrados",
       color: "text-success"
     },
     {
