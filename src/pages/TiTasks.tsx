@@ -29,7 +29,7 @@ export default function TiTasks() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [viewMode, setViewMode] = useState<ViewMode>('cards');
-  const [mainView, setMainView] = useState<MainView>('dashboard');
+  const [mainView, setMainView] = useState<MainView>('legacy');
   const [selectedTask, setSelectedTask] = useState<TiTaskWithActivities | null>(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);

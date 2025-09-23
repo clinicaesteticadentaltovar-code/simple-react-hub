@@ -235,21 +235,12 @@ export function CreateTiTaskModal({ onTaskCreated, open, onOpenChange }: CreateT
 
           <div className="space-y-2">
             <Label htmlFor="assignee">Asignado a</Label>
-            <Select 
-              value={formData.assignee} 
-              onValueChange={(value) => handleInputChange('assignee', value)}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Seleccionar usuario" />
-              </SelectTrigger>
-              <SelectContent>
-                {users.map((user) => (
-                  <SelectItem key={user.user_id} value={user.user_id}>
-                    {user.full_name} ({user.email})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Input
+              id="assignee"
+              value="Ronald Meza (supervisorti@livigui.com)"
+              readOnly
+              className="bg-muted cursor-not-allowed"
+            />
           </div>
 
           <div className="space-y-2">
