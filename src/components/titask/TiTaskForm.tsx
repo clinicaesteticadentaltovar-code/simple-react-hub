@@ -144,12 +144,12 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       {/* Header with edit controls */}
       {isAdmin && (
-        <div className="flex items-center justify-between mb-6">
-          <h3 className="text-lg font-semibold flex items-center gap-2">
-            <FileText className="h-5 w-5" />
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-base font-semibold flex items-center gap-2">
+            <FileText className="h-4 w-4" />
             Información de la Tarea
           </h3>
           {!isEditing ? (
@@ -158,7 +158,7 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
               size="sm"
               onClick={() => setIsEditing(true)}
             >
-              <Edit3 className="h-4 w-4 mr-2" />
+              <Edit3 className="h-4 w-4 mr-1" />
               Editar
             </Button>
           ) : (
@@ -169,7 +169,7 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
                 onClick={handleCancel}
                 disabled={isLoading}
               >
-                <X className="h-4 w-4 mr-2" />
+                <X className="h-4 w-4 mr-1" />
                 Cancelar
               </Button>
               <Button
@@ -177,7 +177,7 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
                 onClick={handleSave}
                 disabled={isLoading}
               >
-                <Save className="h-4 w-4 mr-2" />
+                <Save className="h-4 w-4 mr-1" />
                 Guardar
               </Button>
             </div>
@@ -187,37 +187,38 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
 
       {/* Form Container */}
       <Card>
-        <CardContent className="p-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <CardContent className="p-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {/* Task Code */}
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">Código</Label>
-              <div className="flex items-center gap-2">
-                <Badge variant="outline" className="font-mono">
+            <div className="space-y-1">
+              <Label className="text-xs font-medium">Código</Label>
+              <div className="flex items-center">
+                <Badge variant="outline" className="font-mono text-xs">
                   {task.code}
                 </Badge>
               </div>
             </div>
 
             {/* Subject */}
-            <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="subject" className="text-sm font-medium">Asunto</Label>
+            <div className="space-y-1 md:col-span-2">
+              <Label htmlFor="subject" className="text-xs font-medium">Asunto</Label>
               {isEditing ? (
                 <Input
                   id="subject"
                   value={formData.subject}
                   onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                  className="h-8"
                 />
               ) : (
-                <p className="text-sm text-muted-foreground py-2 px-3 bg-muted/30 rounded-md">
+                <p className="text-xs text-muted-foreground py-1.5 px-2 bg-muted/30 rounded-md">
                   {task.subject}
                 </p>
               )}
             </div>
 
             {/* Status */}
-            <div className="space-y-2">
-              <Label htmlFor="status" className="text-sm font-medium">Estado</Label>
+            <div className="space-y-1">
+              <Label htmlFor="status" className="text-xs font-medium">Estado</Label>
               {isEditing ? (
                 <Select
                   value={formData.status}
@@ -225,7 +226,7 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
                     setFormData({ ...formData, status: value })
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="h-8">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -236,15 +237,15 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
                   </SelectContent>
                 </Select>
               ) : (
-                <Badge className={getStatusColor(task.status)}>
+                <Badge className={`${getStatusColor(task.status)} text-xs`}>
                   {getStatusText(task.status)}
                 </Badge>
               )}
             </div>
 
             {/* Priority */}
-            <div className="space-y-2">
-              <Label htmlFor="priority" className="text-sm font-medium">Prioridad</Label>
+            <div className="space-y-1">
+              <Label htmlFor="priority" className="text-xs font-medium">Prioridad</Label>
               {isEditing ? (
                 <Select
                   value={formData.priority}
@@ -252,7 +253,7 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
                     setFormData({ ...formData, priority: value })
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="h-8">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -263,37 +264,38 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
                   </SelectContent>
                 </Select>
               ) : (
-                <Badge className={getPriorityColor(task.priority)}>
+                <Badge className={`${getPriorityColor(task.priority)} text-xs`}>
                   {getPriorityText(task.priority)}
                 </Badge>
               )}
             </div>
 
             {/* Category */}
-            <div className="space-y-2">
-              <Label htmlFor="category" className="text-sm font-medium">Categoría</Label>
+            <div className="space-y-1">
+              <Label htmlFor="category" className="text-xs font-medium">Categoría</Label>
               {isEditing ? (
                 <Input
                   id="category"
                   value={formData.category}
                   onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                  className="h-8"
                 />
               ) : (
-                <p className="text-sm text-muted-foreground py-2 px-3 bg-muted/30 rounded-md">
+                <p className="text-xs text-muted-foreground py-1.5 px-2 bg-muted/30 rounded-md">
                   {task.category}
                 </p>
               )}
             </div>
 
             {/* Assignee */}
-            <div className="space-y-2">
-              <Label htmlFor="assignee" className="text-sm font-medium">Asignado a</Label>
+            <div className="space-y-1">
+              <Label htmlFor="assignee" className="text-xs font-medium">Asignado a</Label>
               {isEditing ? (
                 <Select 
                   value={formData.assignee} 
                   onValueChange={(value) => setFormData({ ...formData, assignee: value })}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="h-8">
                     <SelectValue placeholder="Seleccionar usuario" />
                   </SelectTrigger>
                   <SelectContent>
@@ -305,21 +307,21 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
                   </SelectContent>
                 </Select>
               ) : (
-                <p className="text-sm text-muted-foreground py-2 px-3 bg-muted/30 rounded-md">
+                <p className="text-xs text-muted-foreground py-1.5 px-2 bg-muted/30 rounded-md">
                   {task.assignee_name || 'Sin asignar'}
                 </p>
               )}
             </div>
 
             {/* Sede */}
-            <div className="space-y-2">
-              <Label htmlFor="sede" className="text-sm font-medium">Sede</Label>
+            <div className="space-y-1">
+              <Label htmlFor="sede" className="text-xs font-medium">Sede</Label>
               {isEditing ? (
                 <Select
                   value={formData.sede}
                   onValueChange={(value) => setFormData({ ...formData, sede: value })}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="h-8">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -328,31 +330,62 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
                   </SelectContent>
                 </Select>
               ) : (
-                <p className="text-sm text-muted-foreground py-2 px-3 bg-muted/30 rounded-md">
+                <p className="text-xs text-muted-foreground py-1.5 px-2 bg-muted/30 rounded-md">
                   {task.sede}
                 </p>
               )}
             </div>
 
             {/* Area */}
-            <div className="space-y-2">
-              <Label htmlFor="area" className="text-sm font-medium">Área</Label>
+            <div className="space-y-1">
+              <Label htmlFor="area" className="text-xs font-medium">Área</Label>
               {isEditing ? (
                 <Input
                   id="area"
                   value={formData.area}
                   onChange={(e) => setFormData({ ...formData, area: e.target.value })}
+                  className="h-8"
                 />
               ) : (
-                <p className="text-sm text-muted-foreground py-2 px-3 bg-muted/30 rounded-md">
+                <p className="text-xs text-muted-foreground py-1.5 px-2 bg-muted/30 rounded-md">
                   {task.area}
                 </p>
               )}
             </div>
 
+            {/* Progress */}
+            <div className="space-y-1">
+              <Label className="text-xs font-medium">Progreso</Label>
+              <p className="text-xs text-muted-foreground py-1.5 px-2 bg-muted/30 rounded-md">
+                {task.activities_progress_avg || 0}%
+              </p>
+            </div>
+
+            {/* Created Date */}
+            <div className="space-y-1">
+              <Label className="text-xs font-medium flex items-center gap-1">
+                <Calendar className="h-3 w-3 text-muted-foreground" />
+                Creado
+              </Label>
+              <p className="text-xs text-muted-foreground py-1.5 px-2 bg-muted/30 rounded-md">
+                {formatDate(task.created_at)}
+              </p>
+            </div>
+
+            {/* Updated Date */}
+            <div className="space-y-1">
+              <Label className="text-xs font-medium flex items-center gap-1">
+                <Clock className="h-3 w-3 text-muted-foreground" />
+                Actualizado
+              </Label>
+              <p className="text-xs text-muted-foreground py-1.5 px-2 bg-muted/30 rounded-md">
+                {formatDate(task.updated_at)}
+              </p>
+            </div>
+
             {/* Description */}
-            <div className="space-y-2 md:col-span-2 lg:col-span-3">
-              <Label htmlFor="description" className="text-sm font-medium">Descripción</Label>
+            <div className="space-y-1 md:col-span-2 lg:col-span-3">
+              <Label htmlFor="description" className="text-xs font-medium">Descripción</Label>
               {isEditing ? (
                 <RichTextEditor
                   content={formData.description}
@@ -361,7 +394,7 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
                 />
               ) : (
                 <div 
-                  className="text-sm text-muted-foreground py-2 px-3 bg-muted/30 rounded-md min-h-20"
+                  className="text-xs text-muted-foreground py-1.5 px-2 bg-muted/30 rounded-md min-h-16"
                   dangerouslySetInnerHTML={{ 
                     __html: task.description || '<span class="text-muted-foreground">Sin descripción</span>' 
                   }}
@@ -369,48 +402,16 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
               )}
             </div>
 
-            <Separator className="md:col-span-2 lg:col-span-3" />
-
-            {/* Created Date */}
-            <div className="space-y-2">
-              <Label className="text-sm font-medium flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-muted-foreground" />
-                Creado
-              </Label>
-              <p className="text-sm text-muted-foreground py-2 px-3 bg-muted/30 rounded-md">
-                {formatDate(task.created_at)}
-              </p>
-            </div>
-
-            {/* Updated Date */}
-            <div className="space-y-2">
-              <Label className="text-sm font-medium flex items-center gap-2">
-                <Clock className="h-4 w-4 text-muted-foreground" />
-                Actualizado
-              </Label>
-              <p className="text-sm text-muted-foreground py-2 px-3 bg-muted/30 rounded-md">
-                {formatDate(task.updated_at)}
-              </p>
-            </div>
-
-            {/* Progress */}
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">Progreso de Actividades</Label>
-              <p className="text-sm text-muted-foreground py-2 px-3 bg-muted/30 rounded-md">
-                {task.activities_progress_avg || 0}%
-              </p>
-            </div>
-
             {/* Tags */}
             {task.tags && task.tags.length > 0 && (
-              <div className="space-y-2 md:col-span-2 lg:col-span-3">
-                <Label className="text-sm font-medium flex items-center gap-2">
-                  <Tag className="h-4 w-4 text-muted-foreground" />
+              <div className="space-y-1 md:col-span-2 lg:col-span-3">
+                <Label className="text-xs font-medium flex items-center gap-1">
+                  <Tag className="h-3 w-3 text-muted-foreground" />
                   Etiquetas
                 </Label>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-1">
                   {task.tags.map((tag, index) => (
-                    <Badge key={index} variant="secondary" className="text-xs">
+                    <Badge key={index} variant="secondary" className="text-xs px-2 py-0">
                       {tag}
                     </Badge>
                   ))}
