@@ -431,22 +431,6 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
               </div>
             </div>
 
-            {/* Tags */}
-            {task.tags && task.tags.length > 0 && (
-              <div className="space-y-1">
-                <Label className="text-xs font-medium flex items-center gap-1">
-                  <Tag className="h-3 w-3 text-muted-foreground" />
-                  Etiquetas
-                </Label>
-                <div className="flex flex-wrap gap-1">
-                  {task.tags.map((tag, index) => (
-                    <Badge key={index} variant="secondary" className="text-xs px-2 py-0">
-                      {tag}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         </CardContent>
       </Card>
