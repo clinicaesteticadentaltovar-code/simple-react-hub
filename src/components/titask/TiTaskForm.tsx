@@ -185,6 +185,48 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
         </div>
       )}
 
+      {/* Header Info Section */}
+      <Card>
+        <CardContent className="p-3">
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-3">
+            {/* Assignee */}
+            <div className="flex items-center gap-2">
+              <User className="h-3 w-3 text-muted-foreground" />
+              <span className="text-xs text-muted-foreground">Asignado a:</span>
+              <Badge variant="secondary" className="text-xs">
+                {task.assignee_name || 'Sin asignar'}
+              </Badge>
+            </div>
+
+            {/* Created and Updated dates */}
+            <div className="flex items-center gap-4 text-xs text-muted-foreground">
+              <div className="flex items-center gap-1">
+                <Calendar className="h-3 w-3" />
+                <span>Creado: {formatDate(task.created_at)}</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <Clock className="h-3 w-3" />
+                <span>Actualizado: {formatDate(task.updated_at)}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Progress Bar */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs font-medium">Progreso de Actividades</Label>
+              <span className="text-xs font-medium">{task.activities_progress_avg || 0}%</span>
+            </div>
+            <div className="w-full bg-secondary rounded-full h-2">
+              <div 
+                className="bg-primary h-2 rounded-full transition-all duration-300 ease-in-out"
+                style={{ width: `${task.activities_progress_avg || 0}%` }}
+              />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Form Container */}
       <Card>
         <CardContent className="p-4">
@@ -274,41 +316,29 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
             <div className="space-y-1">
               <Label htmlFor="category" className="text-xs font-medium">Categoría</Label>
               {isEditing ? (
-                <Input
-                  id="category"
+                <Select
                   value={formData.category}
-                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  className="h-8"
-                />
-              ) : (
-                <p className="text-xs text-muted-foreground py-1.5 px-2 bg-muted/30 rounded-md">
-                  {task.category}
-                </p>
-              )}
-            </div>
-
-            {/* Assignee */}
-            <div className="space-y-1">
-              <Label htmlFor="assignee" className="text-xs font-medium">Asignado a</Label>
-              {isEditing ? (
-                <Select 
-                  value={formData.assignee} 
-                  onValueChange={(value) => setFormData({ ...formData, assignee: value })}
+                  onValueChange={(value) => setFormData({ ...formData, category: value })}
                 >
                   <SelectTrigger className="h-8">
-                    <SelectValue placeholder="Seleccionar usuario" />
+                    <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {users.map((user) => (
-                      <SelectItem key={user.user_id} value={user.user_id}>
-                        {user.full_name} ({user.email})
-                      </SelectItem>
-                    ))}
+                    <SelectItem value="Desarrollo">Desarrollo</SelectItem>
+                    <SelectItem value="Soporte">Soporte</SelectItem>
+                    <SelectItem value="Mantenimiento">Mantenimiento</SelectItem>
+                    <SelectItem value="Infraestructura">Infraestructura</SelectItem>
+                    <SelectItem value="Seguridad">Seguridad</SelectItem>
+                    <SelectItem value="Base de Datos">Base de Datos</SelectItem>
+                    <SelectItem value="Redes">Redes</SelectItem>
+                    <SelectItem value="Hardware">Hardware</SelectItem>
+                    <SelectItem value="Software">Software</SelectItem>
+                    <SelectItem value="Otros">Otros</SelectItem>
                   </SelectContent>
                 </Select>
               ) : (
                 <p className="text-xs text-muted-foreground py-1.5 px-2 bg-muted/30 rounded-md">
-                  {task.assignee_name || 'Sin asignar'}
+                  {task.category}
                 </p>
               )}
             </div>
@@ -351,36 +381,6 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
                   {task.area}
                 </p>
               )}
-            </div>
-
-            {/* Progress */}
-            <div className="space-y-1">
-              <Label className="text-xs font-medium">Progreso</Label>
-              <p className="text-xs text-muted-foreground py-1.5 px-2 bg-muted/30 rounded-md">
-                {task.activities_progress_avg || 0}%
-              </p>
-            </div>
-
-            {/* Created Date */}
-            <div className="space-y-1">
-              <Label className="text-xs font-medium flex items-center gap-1">
-                <Calendar className="h-3 w-3 text-muted-foreground" />
-                Creado
-              </Label>
-              <p className="text-xs text-muted-foreground py-1.5 px-2 bg-muted/30 rounded-md">
-                {formatDate(task.created_at)}
-              </p>
-            </div>
-
-            {/* Updated Date */}
-            <div className="space-y-1">
-              <Label className="text-xs font-medium flex items-center gap-1">
-                <Clock className="h-3 w-3 text-muted-foreground" />
-                Actualizado
-              </Label>
-              <p className="text-xs text-muted-foreground py-1.5 px-2 bg-muted/30 rounded-md">
-                {formatDate(task.updated_at)}
-              </p>
             </div>
 
             {/* Description */}
