@@ -231,34 +231,21 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
       <Card>
         <CardContent className="p-3">
           <div className="space-y-3">
-            {/* Task Code and Subject Row */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-              {/* Task Code */}
-              <div className="space-y-1">
-                <Label className="text-xs font-medium">Código</Label>
-                <div className="flex items-center">
-                  <Badge variant="outline" className="font-mono text-xs">
-                    {task.code}
-                  </Badge>
-                </div>
-              </div>
-
-              {/* Subject */}
-              <div className="space-y-1 md:col-span-3">
-                <Label htmlFor="subject" className="text-xs font-medium">Asunto</Label>
-                {isEditing ? (
-                  <Input
-                    id="subject"
-                    value={formData.subject}
-                    onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                    className="h-8"
-                  />
-                ) : (
-                  <p className="text-xs text-muted-foreground py-1.5 px-2 bg-muted/30 rounded-md">
-                    {task.subject}
-                  </p>
-                )}
-              </div>
+            {/* Subject */}
+            <div className="space-y-1">
+              <Label htmlFor="subject" className="text-xs font-medium">Asunto</Label>
+              {isEditing ? (
+                <Input
+                  id="subject"
+                  value={formData.subject}
+                  onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                  className="h-8"
+                />
+              ) : (
+                <p className="text-xs text-muted-foreground py-1.5 px-2 bg-muted/30 rounded-md">
+                  {task.subject}
+                </p>
+              )}
             </div>
 
             {/* Status, Priority, Category Row */}
@@ -419,16 +406,6 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
                   }}
                 />
               )}
-            </div>
-
-            {/* Asignado a */}
-            <div className="space-y-1">
-              <Label className="text-xs font-medium">Asignado a</Label>
-              <div className="flex items-center h-8">
-                <Badge variant="secondary" className="text-xs">
-                  {task.assignee_name || 'Sin asignar'}
-                </Badge>
-              </div>
             </div>
 
           </div>
