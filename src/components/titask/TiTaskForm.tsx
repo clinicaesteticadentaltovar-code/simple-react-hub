@@ -229,162 +229,181 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
 
       {/* Form Container */}
       <Card>
-        <CardContent className="p-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {/* Task Code */}
-            <div className="space-y-1">
-              <Label className="text-xs font-medium">Código</Label>
-              <div className="flex items-center">
-                <Badge variant="outline" className="font-mono text-xs">
-                  {task.code}
-                </Badge>
+        <CardContent className="p-3">
+          <div className="space-y-3">
+            {/* Task Code and Subject Row */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+              {/* Task Code */}
+              <div className="space-y-1">
+                <Label className="text-xs font-medium">Código</Label>
+                <div className="flex items-center">
+                  <Badge variant="outline" className="font-mono text-xs">
+                    {task.code}
+                  </Badge>
+                </div>
+              </div>
+
+              {/* Subject */}
+              <div className="space-y-1 md:col-span-3">
+                <Label htmlFor="subject" className="text-xs font-medium">Asunto</Label>
+                {isEditing ? (
+                  <Input
+                    id="subject"
+                    value={formData.subject}
+                    onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                    className="h-8"
+                  />
+                ) : (
+                  <p className="text-xs text-muted-foreground py-1.5 px-2 bg-muted/30 rounded-md">
+                    {task.subject}
+                  </p>
+                )}
               </div>
             </div>
 
-            {/* Subject */}
-            <div className="space-y-1 md:col-span-2">
-              <Label htmlFor="subject" className="text-xs font-medium">Asunto</Label>
-              {isEditing ? (
-                <Input
-                  id="subject"
-                  value={formData.subject}
-                  onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                  className="h-8"
-                />
-              ) : (
-                <p className="text-xs text-muted-foreground py-1.5 px-2 bg-muted/30 rounded-md">
-                  {task.subject}
-                </p>
-              )}
+            {/* Status, Priority, Category Row */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {/* Status */}
+              <div className="space-y-1">
+                <Label htmlFor="status" className="text-xs font-medium">Estado</Label>
+                {isEditing ? (
+                  <Select
+                    value={formData.status}
+                    onValueChange={(value: TiTaskStatus) => 
+                      setFormData({ ...formData, status: value })
+                    }
+                  >
+                    <SelectTrigger className="h-8">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="open">Abierta</SelectItem>
+                      <SelectItem value="in_progress">En Progreso</SelectItem>
+                      <SelectItem value="resolved">Resuelta</SelectItem>
+                      <SelectItem value="closed">Cerrada</SelectItem>
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <div className="flex items-center h-8">
+                    <Badge className={`${getStatusColor(task.status)} text-xs`}>
+                      {getStatusText(task.status)}
+                    </Badge>
+                  </div>
+                )}
+              </div>
+
+              {/* Priority */}
+              <div className="space-y-1">
+                <Label htmlFor="priority" className="text-xs font-medium">Prioridad</Label>
+                {isEditing ? (
+                  <Select
+                    value={formData.priority}
+                    onValueChange={(value: TiTaskPriority) => 
+                      setFormData({ ...formData, priority: value })
+                    }
+                  >
+                    <SelectTrigger className="h-8">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="low">Baja</SelectItem>
+                      <SelectItem value="medium">Media</SelectItem>
+                      <SelectItem value="high">Alta</SelectItem>
+                      <SelectItem value="critical">Crítica</SelectItem>
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <div className="flex items-center h-8">
+                    <Badge className={`${getPriorityColor(task.priority)} text-xs`}>
+                      {getPriorityText(task.priority)}
+                    </Badge>
+                  </div>
+                )}
+              </div>
+
+              {/* Category */}
+              <div className="space-y-1">
+                <Label htmlFor="category" className="text-xs font-medium">Categoría</Label>
+                {isEditing ? (
+                  <Select
+                    value={formData.category}
+                    onValueChange={(value) => setFormData({ ...formData, category: value })}
+                  >
+                    <SelectTrigger className="h-8">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Desarrollo">Desarrollo</SelectItem>
+                      <SelectItem value="Soporte">Soporte</SelectItem>
+                      <SelectItem value="Mantenimiento">Mantenimiento</SelectItem>
+                      <SelectItem value="Infraestructura">Infraestructura</SelectItem>
+                      <SelectItem value="Seguridad">Seguridad</SelectItem>
+                      <SelectItem value="Base de Datos">Base de Datos</SelectItem>
+                      <SelectItem value="Redes">Redes</SelectItem>
+                      <SelectItem value="Hardware">Hardware</SelectItem>
+                      <SelectItem value="Software">Software</SelectItem>
+                      <SelectItem value="Otros">Otros</SelectItem>
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <div className="flex items-center h-8">
+                    <Badge variant="outline" className="text-xs">
+                      {task.category}
+                    </Badge>
+                  </div>
+                )}
+              </div>
             </div>
 
-            {/* Status */}
-            <div className="space-y-1">
-              <Label htmlFor="status" className="text-xs font-medium">Estado</Label>
-              {isEditing ? (
-                <Select
-                  value={formData.status}
-                  onValueChange={(value: TiTaskStatus) => 
-                    setFormData({ ...formData, status: value })
-                  }
-                >
-                  <SelectTrigger className="h-8">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="open">Abierta</SelectItem>
-                    <SelectItem value="in_progress">En Progreso</SelectItem>
-                    <SelectItem value="resolved">Resuelta</SelectItem>
-                    <SelectItem value="closed">Cerrada</SelectItem>
-                  </SelectContent>
-                </Select>
-              ) : (
-                <Badge className={`${getStatusColor(task.status)} text-xs`}>
-                  {getStatusText(task.status)}
-                </Badge>
-              )}
-            </div>
+            {/* Sede and Area Row */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {/* Sede */}
+              <div className="space-y-1">
+                <Label htmlFor="sede" className="text-xs font-medium">Sede</Label>
+                {isEditing ? (
+                  <Select
+                    value={formData.sede}
+                    onValueChange={(value) => setFormData({ ...formData, sede: value })}
+                  >
+                    <SelectTrigger className="h-8">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Arequipa">Arequipa</SelectItem>
+                      <SelectItem value="Lima">Lima</SelectItem>
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <div className="flex items-center h-8">
+                    <Badge variant="outline" className="text-xs">
+                      {task.sede}
+                    </Badge>
+                  </div>
+                )}
+              </div>
 
-            {/* Priority */}
-            <div className="space-y-1">
-              <Label htmlFor="priority" className="text-xs font-medium">Prioridad</Label>
-              {isEditing ? (
-                <Select
-                  value={formData.priority}
-                  onValueChange={(value: TiTaskPriority) => 
-                    setFormData({ ...formData, priority: value })
-                  }
-                >
-                  <SelectTrigger className="h-8">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="low">Baja</SelectItem>
-                    <SelectItem value="medium">Media</SelectItem>
-                    <SelectItem value="high">Alta</SelectItem>
-                    <SelectItem value="critical">Crítica</SelectItem>
-                  </SelectContent>
-                </Select>
-              ) : (
-                <Badge className={`${getPriorityColor(task.priority)} text-xs`}>
-                  {getPriorityText(task.priority)}
-                </Badge>
-              )}
-            </div>
-
-            {/* Category */}
-            <div className="space-y-1">
-              <Label htmlFor="category" className="text-xs font-medium">Categoría</Label>
-              {isEditing ? (
-                <Select
-                  value={formData.category}
-                  onValueChange={(value) => setFormData({ ...formData, category: value })}
-                >
-                  <SelectTrigger className="h-8">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Desarrollo">Desarrollo</SelectItem>
-                    <SelectItem value="Soporte">Soporte</SelectItem>
-                    <SelectItem value="Mantenimiento">Mantenimiento</SelectItem>
-                    <SelectItem value="Infraestructura">Infraestructura</SelectItem>
-                    <SelectItem value="Seguridad">Seguridad</SelectItem>
-                    <SelectItem value="Base de Datos">Base de Datos</SelectItem>
-                    <SelectItem value="Redes">Redes</SelectItem>
-                    <SelectItem value="Hardware">Hardware</SelectItem>
-                    <SelectItem value="Software">Software</SelectItem>
-                    <SelectItem value="Otros">Otros</SelectItem>
-                  </SelectContent>
-                </Select>
-              ) : (
-                <p className="text-xs text-muted-foreground py-1.5 px-2 bg-muted/30 rounded-md">
-                  {task.category}
-                </p>
-              )}
-            </div>
-
-            {/* Sede */}
-            <div className="space-y-1">
-              <Label htmlFor="sede" className="text-xs font-medium">Sede</Label>
-              {isEditing ? (
-                <Select
-                  value={formData.sede}
-                  onValueChange={(value) => setFormData({ ...formData, sede: value })}
-                >
-                  <SelectTrigger className="h-8">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Arequipa">Arequipa</SelectItem>
-                    <SelectItem value="Lima">Lima</SelectItem>
-                  </SelectContent>
-                </Select>
-              ) : (
-                <p className="text-xs text-muted-foreground py-1.5 px-2 bg-muted/30 rounded-md">
-                  {task.sede}
-                </p>
-              )}
-            </div>
-
-            {/* Area */}
-            <div className="space-y-1">
-              <Label htmlFor="area" className="text-xs font-medium">Área</Label>
-              {isEditing ? (
-                <Input
-                  id="area"
-                  value={formData.area}
-                  onChange={(e) => setFormData({ ...formData, area: e.target.value })}
-                  className="h-8"
-                />
-              ) : (
-                <p className="text-xs text-muted-foreground py-1.5 px-2 bg-muted/30 rounded-md">
-                  {task.area}
-                </p>
-              )}
+              {/* Area */}
+              <div className="space-y-1">
+                <Label htmlFor="area" className="text-xs font-medium">Área</Label>
+                {isEditing ? (
+                  <Input
+                    id="area"
+                    value={formData.area}
+                    onChange={(e) => setFormData({ ...formData, area: e.target.value })}
+                    className="h-8"
+                  />
+                ) : (
+                  <div className="flex items-center h-8">
+                    <Badge variant="outline" className="text-xs">
+                      {task.area}
+                    </Badge>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Description */}
-            <div className="space-y-1 md:col-span-2 lg:col-span-3">
+            <div className="space-y-1">
               <Label htmlFor="description" className="text-xs font-medium">Descripción</Label>
               {isEditing ? (
                 <RichTextEditor
@@ -402,9 +421,19 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
               )}
             </div>
 
+            {/* Asignado a */}
+            <div className="space-y-1">
+              <Label className="text-xs font-medium">Asignado a</Label>
+              <div className="flex items-center h-8">
+                <Badge variant="secondary" className="text-xs">
+                  {task.assignee_name || 'Sin asignar'}
+                </Badge>
+              </div>
+            </div>
+
             {/* Tags */}
             {task.tags && task.tags.length > 0 && (
-              <div className="space-y-1 md:col-span-2 lg:col-span-3">
+              <div className="space-y-1">
                 <Label className="text-xs font-medium flex items-center gap-1">
                   <Tag className="h-3 w-3 text-muted-foreground" />
                   Etiquetas
