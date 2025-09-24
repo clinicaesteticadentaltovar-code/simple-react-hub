@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Bell, User, LogOut, Settings, Moon, Sun } from "lucide-react";
+import { Bell, User, LogOut, Settings, Moon, Sun, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -43,6 +43,7 @@ export function NotificationBar() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [currentDateTime, setCurrentDateTime] = useState(new Date());
 
   useEffect(() => {
     if (user) {
@@ -52,6 +53,15 @@ export function NotificationBar() {
       fetchNotifications();
     }
   }, [user]);
+
+  // Update current date/time every second
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentDateTime(new Date());
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, []);
 
   const fetchProfile = async () => {
     if (!user) return;
@@ -109,6 +119,18 @@ export function NotificationBar() {
     });
   };
 
+  const formatCurrentDateTime = () => {
+    return currentDateTime.toLocaleDateString('es-ES', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    });
+  };
+
   return (
     <div className="h-14 bg-card border-b border-border flex items-center justify-between px-4 shadow-soft">
       <div className="flex items-center gap-2">
@@ -116,6 +138,14 @@ export function NotificationBar() {
       </div>
 
       <div className="flex items-center gap-3">
+        {/* System Date/Time */}
+        <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-muted/50 rounded-md">
+          <Clock className="h-4 w-4 text-muted-foreground" />
+          <span className="text-sm font-mono text-muted-foreground">
+            {formatCurrentDateTime()}
+          </span>
+        </div>
+
         {/* Theme Toggle */}
         <Button
           variant="ghost"
