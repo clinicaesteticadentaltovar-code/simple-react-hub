@@ -8,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Slider } from '@/components/ui/slider';
 import { TiTaskActivity } from '@/types/tiTask';
 import { useToast } from '@/hooks/use-toast';
-import { isDateInPast, getTodayDateString } from '@/utils/dateUtils';
+import { isDateInPast, getTodayDateString, formatDateSafe } from '@/utils/dateUtils';
 import { 
   CheckCircle2, 
   Circle, 
@@ -120,13 +120,7 @@ export function ActivityCard({
     setIsEditing(false);
   };
 
-  const formatDate = (date: string) => {
-    return new Date(date).toLocaleDateString('es-ES', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric'
-    });
-  };
+  // Remove local formatDate function - using formatDateSafe from dateUtils instead
 
   const formatTime = (time: string) => {
     if (!time) return null;
@@ -292,7 +286,7 @@ export function ActivityCard({
                 <>
                   <div className="flex items-center gap-2">
                     <Calendar className="h-4 w-4" />
-                    <span>{formatDate(activity.due_date)}</span>
+                    <span>{formatDateSafe(activity.due_date)}</span>
                   </div>
                   {activity.end_time && (
                     <div className="flex items-center gap-2">

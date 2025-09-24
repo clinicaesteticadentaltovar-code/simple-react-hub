@@ -10,7 +10,7 @@ import { Slider } from '@/components/ui/slider';
 import { ActivityCard } from './ActivityCard';
 import { TiTaskActivity } from '@/types/tiTask';
 import { useToast } from '@/hooks/use-toast';
-import { isDateInPast, getTodayDateString } from '@/utils/dateUtils';
+import { isDateInPast, getTodayDateString, formatDateSafe } from '@/utils/dateUtils';
 import { 
   CheckCircle2, 
   Clock, 
@@ -46,14 +46,7 @@ export function ActivityList({
   const [isUpdating, setIsUpdating] = useState(false);
   const { toast } = useToast();
 
-  // Helper functions
-  const formatDate = (date: string) => {
-    return new Date(date).toLocaleDateString('es-ES', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric'
-    });
-  };
+  // Remove local formatDate function - using formatDateSafe from dateUtils instead
 
   const formatTime = (time: string) => {
     if (!time) return '';
@@ -196,7 +189,7 @@ export function ActivityList({
           ) : (
             <div className="flex items-center gap-1 text-sm">
               <Calendar className="h-3 w-3 text-muted-foreground" />
-              {formatDate(activity.due_date)}
+              {formatDateSafe(activity.due_date)}
             </div>
           )}
         </TableCell>

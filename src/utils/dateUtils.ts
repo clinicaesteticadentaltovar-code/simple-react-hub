@@ -61,6 +61,31 @@ export const normalizeDateString = (dateString: string): string => {
 };
 
 /**
+ * Safely formats a date string without timezone conversion
+ * @param dateString Date in YYYY-MM-DD format
+ * @returns Formatted date string in DD/MM/YYYY format
+ */
+export const formatDateSafe = (dateString: string): string => {
+  if (!dateString) return '';
+  
+  // Split the date string to avoid timezone conversion
+  const [year, month, day] = dateString.split('-');
+  
+  if (!year || !month || !day) return dateString;
+  
+  // Create date parts without timezone conversion
+  const formattedDate = `${day.padStart(2, '0')}/${month.padStart(2, '0')}/${year}`;
+  
+  console.log('🔍 formatDateSafe:', {
+    input: dateString,
+    output: formattedDate,
+    parts: { year, month, day }
+  });
+  
+  return formattedDate;
+};
+
+/**
  * Gets current date and time info for debugging
  */
 export const getDateDebugInfo = () => {
