@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Plus, X } from 'lucide-react';
 import { isToday, parseISO } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
+import { getTodayDateString } from '@/utils/dateUtils';
 
 interface AddActivitySectionProps {
   taskId: string;
@@ -30,15 +31,6 @@ export function AddActivitySection({ taskId, onAddActivity }: AddActivitySection
     endTime: '',
     progress: 0
   });
-
-  // Helper function to get today's date in YYYY-MM-DD format (local timezone)
-  const getTodayDateString = () => {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

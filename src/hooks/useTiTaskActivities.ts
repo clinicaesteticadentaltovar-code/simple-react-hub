@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { TiTaskActivity } from '@/types/tiTask';
 import { useToast } from '@/hooks/use-toast';
+import { getTodayDateString, isDateInPast, normalizeDateString, getDateDebugInfo } from '@/utils/dateUtils';
 
 export const useTiTaskActivities = (tiTaskId?: string) => {
   const [activities, setActivities] = useState<TiTaskActivity[]>([]);
@@ -29,21 +30,6 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
       setIsLoading(false);
     }
   }, []);
-
-  // Helper function to get today's date in YYYY-MM-DD format (local timezone)
-  const getTodayDateString = () => {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
-
-  // Helper function to validate date is not in the past
-  const isDateInPast = (dateString: string) => {
-    const today = getTodayDateString();
-    return dateString < today;
-  };
 
   // Helper function to validate user permissions
   const validateUserPermissions = async () => {
@@ -112,15 +98,22 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
         return null;
       }
 
+      // Debug date information before validation
+      console.log('🚀 Activity creation started:', {
+        taskId,
+        rawDueDate: dueDate,
+        dateDebugInfo: getDateDebugInfo()
+      });
+
       // Normalize date string (remove time part if present)
-      const normalizedDueDate = dueDate.split('T')[0];
-      const today = getTodayDateString();
+      const normalizedDueDate = normalizeDateString(dueDate);
       
-      console.log('Activity creation - Date validation:', {
+      console.log('📅 Activity creation - Date validation:', {
         dueDate: normalizedDueDate,
-        today,
-        isInPast: normalizedDueDate < today,
-        rawInput: dueDate
+        today: getTodayDateString(),
+        isInPast: isDateInPast(normalizedDueDate),
+        rawInput: dueDate,
+        debugInfo: getDateDebugInfo()
       });
 
       // Validate due date is not in the past
@@ -281,13 +274,14 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
 
       // Validate due date if provided
       if (updates.due_date) {
-        const normalizedDueDate = updates.due_date.split('T')[0];
+        const normalizedDueDate = normalizeDateString(updates.due_date);
         
-        console.log('Update activity - Date validation:', {
+        console.log('📝 Update activity - Date validation:', {
           dueDate: normalizedDueDate,
           today: getTodayDateString(),
           isInPast: isDateInPast(normalizedDueDate),
-          rawInput: updates.due_date
+          rawInput: updates.due_date,
+          debugInfo: getDateDebugInfo()
         });
         
         if (isDateInPast(normalizedDueDate)) {

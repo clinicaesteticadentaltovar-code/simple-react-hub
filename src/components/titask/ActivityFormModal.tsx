@@ -8,6 +8,7 @@ import { Slider } from '@/components/ui/slider';
 import { useTiTaskActivities } from '@/hooks/useTiTaskActivities';
 import { useToast } from '@/hooks/use-toast';
 import { Plus, Clock, Calendar } from 'lucide-react';
+import { getTodayDateString } from '@/utils/dateUtils';
 
 interface ActivityFormModalProps {
   taskId: string;
@@ -27,15 +28,6 @@ export function ActivityFormModal({ taskId, isOpen, onClose, onActivityAdded }: 
 
   const { addActivity } = useTiTaskActivities(taskId);
   const { toast } = useToast();
-
-  // Helper function to get today's date in YYYY-MM-DD format (local timezone)
-  const getTodayDateString = () => {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
 
   const handleClose = () => {
     setFormData({
