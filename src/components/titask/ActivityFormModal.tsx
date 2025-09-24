@@ -28,6 +28,15 @@ export function ActivityFormModal({ taskId, isOpen, onClose, onActivityAdded }: 
   const { addActivity } = useTiTaskActivities(taskId);
   const { toast } = useToast();
 
+  // Helper function to get today's date in YYYY-MM-DD format (local timezone)
+  const getTodayDateString = () => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
   const handleClose = () => {
     setFormData({
       description: '',
@@ -41,10 +50,30 @@ export function ActivityFormModal({ taskId, isOpen, onClose, onActivityAdded }: 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.description.trim() || !formData.dueDate) {
+    if (!formData.description.trim()) {
       toast({
         title: "Campos requeridos",
-        description: "Por favor completa la descripción y fecha límite",
+        description: "La descripción es obligatoria",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!formData.dueDate) {
+      toast({
+        title: "Campos requeridos",
+        description: "La fecha límite es obligatoria",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Additional client-side validation for date
+    const today = getTodayDateString();
+    if (formData.dueDate < today) {
+      toast({
+        title: "Error de validación",
+        description: "La fecha límite no puede ser anterior a hoy",
         variant: "destructive",
       });
       return;
@@ -55,18 +84,13 @@ export function ActivityFormModal({ taskId, isOpen, onClose, onActivityAdded }: 
       
       const result = await addActivity(
         taskId,
-        formData.description,
+        formData.description.trim(),
         formData.dueDate,
         formData.progress,
         formData.endTime || undefined
       );
 
       if (result) {
-        toast({
-          title: "Actividad creada",
-          description: "La nueva actividad ha sido agregada correctamente",
-        });
-        
         setFormData({
           description: '',
           dueDate: '',
@@ -78,6 +102,7 @@ export function ActivityFormModal({ taskId, isOpen, onClose, onActivityAdded }: 
         onClose();
       }
     } catch (error) {
+      console.error('Error creating activity:', error);
       toast({
         title: "Error",
         description: "No se pudo crear la actividad",
@@ -90,9 +115,8 @@ export function ActivityFormModal({ taskId, isOpen, onClose, onActivityAdded }: 
 
   const isDueDateToday = () => {
     if (!formData.dueDate) return false;
-    const selectedDate = new Date(formData.dueDate);
-    const today = new Date();
-    return selectedDate.toDateString() === today.toDateString();
+    const today = getTodayDateString();
+    return formData.dueDate === today;
   };
 
   return (
@@ -133,7 +157,7 @@ export function ActivityFormModal({ taskId, isOpen, onClose, onActivityAdded }: 
                   onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
                   className="mt-1"
                   required
-                  min={new Date().toISOString().split('T')[0]}
+                  min={getTodayDateString()}
                 />
               </div>
 

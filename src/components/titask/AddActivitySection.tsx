@@ -16,7 +16,7 @@ interface AddActivitySectionProps {
     dueDate: string,
     progress: number,
     endTime?: string
-  ) => Promise<void>;
+  ) => Promise<any>; // Changed from Promise<void> to Promise<any>
 }
 
 export function AddActivitySection({ taskId, onAddActivity }: AddActivitySectionProps) {
@@ -31,13 +31,42 @@ export function AddActivitySection({ taskId, onAddActivity }: AddActivitySection
     progress: 0
   });
 
+  // Helper function to get today's date in YYYY-MM-DD format (local timezone)
+  const getTodayDateString = () => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.description.trim() || !formData.dueDate) {
+    if (!formData.description.trim()) {
       toast({
         title: "Error",
-        description: "La descripción y fecha límite son obligatorias",
+        description: "La descripción es obligatoria",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (!formData.dueDate) {
+      toast({
+        title: "Error", 
+        description: "La fecha límite es obligatoria",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Additional client-side validation for date
+    const today = getTodayDateString();
+    if (formData.dueDate < today) {
+      toast({
+        title: "Error",
+        description: "La fecha límite no puede ser anterior a hoy",
         variant: "destructive"
       });
       return;
@@ -45,7 +74,7 @@ export function AddActivitySection({ taskId, onAddActivity }: AddActivitySection
 
     setIsLoading(true);
     try {
-      await onAddActivity(
+      const result = await onAddActivity(
         taskId,
         formData.description.trim(),
         formData.dueDate,
@@ -53,15 +82,13 @@ export function AddActivitySection({ taskId, onAddActivity }: AddActivitySection
         formData.endTime || undefined
       );
 
-      // Reset form
-      setFormData({ description: '', dueDate: '', endTime: '', progress: 0 });
-      setIsAdding(false);
-      
-      toast({
-        title: "Éxito",
-        description: "Actividad agregada correctamente"
-      });
+      if (result) {
+        // Reset form only if activity was created successfully 
+        setFormData({ description: '', dueDate: '', endTime: '', progress: 0 });
+        setIsAdding(false);
+      }
     } catch (error) {
+      console.error('Error in form submission:', error);
       toast({
         title: "Error",
         description: "No se pudo agregar la actividad",
@@ -119,7 +146,7 @@ export function AddActivitySection({ taskId, onAddActivity }: AddActivitySection
                   type="date"
                   value={formData.dueDate}
                   onChange={(e) => setFormData(prev => ({ ...prev, dueDate: e.target.value }))}
-                  min={new Date().toISOString().split('T')[0]}
+                  min={getTodayDateString()}
                   required
                 />
               </div>

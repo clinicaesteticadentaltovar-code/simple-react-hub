@@ -30,6 +30,52 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
     }
   }, []);
 
+  // Helper function to get today's date in YYYY-MM-DD format (local timezone)
+  const getTodayDateString = () => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  // Helper function to validate date is not in the past
+  const isDateInPast = (dateString: string) => {
+    const today = getTodayDateString();
+    return dateString < today;
+  };
+
+  // Helper function to validate user permissions
+  const validateUserPermissions = async () => {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) {
+      toast({
+        title: "Error de autenticación",
+        description: "No se pudo verificar la identidad del usuario",
+        variant: "destructive",
+      });
+      return null;
+    }
+
+    // Check if user has TI or gerencia role
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('user_id', user.id)
+      .single();
+
+    if (!profile || (profile.role !== 'ti' && profile.role !== 'gerencia')) {
+      toast({
+        title: "Error de permisos",
+        description: "No tienes permisos para realizar esta acción",
+        variant: "destructive",
+      });
+      return null;
+    }
+
+    return user;
+  };
+
   const addActivity = async (
     taskId: string, 
     description: string, 
@@ -38,39 +84,47 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
     endTime?: string
   ) => {
     try {
-      // Validate inputs
-      if (!taskId || !description?.trim() || !dueDate) {
+      // Validate required inputs
+      if (!taskId?.trim()) {
         toast({
           title: "Error de validación",
-          description: "Todos los campos obligatorios deben estar completos",
+          description: "ID de tarea inválido",
           variant: "destructive",
         });
         return null;
       }
 
-      // Validate due date is not in the past
-      const today = new Date();
-      const todayStr = today.getFullYear() + '-' + 
-        String(today.getMonth() + 1).padStart(2, '0') + '-' + 
-        String(today.getDate()).padStart(2, '0');
+      if (!description?.trim()) {
+        toast({
+          title: "Error de validación",
+          description: "La descripción es obligatoria",
+          variant: "destructive",
+        });
+        return null;
+      }
+
+      if (!dueDate?.trim()) {
+        toast({
+          title: "Error de validación",
+          description: "La fecha límite es obligatoria",
+          variant: "destructive",
+        });
+        return null;
+      }
+
+      // Normalize date string (remove time part if present)
+      const normalizedDueDate = dueDate.split('T')[0];
+      const today = getTodayDateString();
       
-      const selectedDateStr = dueDate.split('T')[0]; // Get just the date part
-      
-      console.log('Date validation debug:', {
-        today: today,
-        todayStr,
-        selectedDateStr,
-        dueDate,
-        comparison: selectedDateStr < todayStr,
-        todayGetTime: today.getTime(),
-        selectedDateGetTime: new Date(selectedDateStr).getTime()
+      console.log('Activity creation - Date validation:', {
+        dueDate: normalizedDueDate,
+        today,
+        isInPast: normalizedDueDate < today,
+        rawInput: dueDate
       });
-      
-      // Use Date objects for more reliable comparison
-      const todayDate = new Date(todayStr);
-      const selectedDate = new Date(selectedDateStr);
-      
-      if (selectedDate < todayDate) {
+
+      // Validate due date is not in the past
+      if (isDateInPast(normalizedDueDate)) {
         toast({
           title: "Error de validación",
           description: "La fecha límite no puede ser anterior a hoy",
@@ -79,21 +133,41 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
         return null;
       }
 
-      // Validate progress range
-      const validProgress = Math.max(0, Math.min(100, progress || 0));
-      
-      // Get current user
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
-      if (userError || !user) {
+      // Validate and normalize progress
+      const validProgress = Math.max(0, Math.min(100, Math.floor(progress || 0)));
+
+      // Validate end time format if provided
+      if (endTime && !/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(endTime)) {
         toast({
-          title: "Error de autenticación",
-          description: "No se pudo verificar la identidad del usuario",
+          title: "Error de validación",
+          description: "Formato de hora inválido (HH:MM)",
           variant: "destructive",
         });
         return null;
       }
 
-      // Get the next activity number
+      // Validate user permissions
+      const user = await validateUserPermissions();
+      if (!user) return null;
+
+      // Verify task exists and user has access
+      const { data: taskExists, error: taskError } = await supabase
+        .from('ti_tasks')
+        .select('id')
+        .eq('id', taskId)
+        .single();
+
+      if (taskError || !taskExists) {
+        console.error('Task validation error:', taskError);
+        toast({
+          title: "Error de validación",
+          description: "La tarea especificada no existe o no tienes acceso",
+          variant: "destructive",
+        });
+        return null;
+      }
+
+      // Get next activity number
       const { data: existingActivities, error: fetchError } = await supabase
         .from('ti_task_activities')
         .select('activity_number')
@@ -111,21 +185,27 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
         return null;
       }
 
-      const nextActivityNumber = existingActivities && existingActivities.length > 0 
-        ? existingActivities[0].activity_number + 1 
-        : 1;
+      const nextActivityNumber = (existingActivities?.[0]?.activity_number || 0) + 1;
 
+      // Create activity object
+      const activityData = {
+        ti_task_id: taskId,
+        activity_number: nextActivityNumber,
+        description: description.trim(),
+        due_date: normalizedDueDate,
+        progress: validProgress,
+        end_time: endTime?.trim() || null,
+        created_by: user.id,
+        completed: validProgress === 100,
+        completed_at: validProgress === 100 ? new Date().toISOString() : null
+      };
+
+      console.log('Creating activity with data:', activityData);
+
+      // Insert activity
       const { data, error } = await supabase
         .from('ti_task_activities')
-        .insert([{
-          ti_task_id: taskId,
-          activity_number: nextActivityNumber,
-          description: description.trim(),
-          due_date: dueDate,
-          progress: validProgress,
-          end_time: endTime || null,
-          created_by: user.id
-        }])
+        .insert([activityData])
         .select()
         .single();
 
@@ -133,7 +213,7 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
         console.error('Error adding TI task activity:', error);
         toast({
           title: "Error",
-          description: "No se pudo agregar la actividad",
+          description: `No se pudo agregar la actividad: ${error.message}`,
           variant: "destructive",
         });
         return null;
@@ -148,7 +228,7 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
       await loadActivities(taskId);
       return data;
     } catch (error) {
-      console.error('Error adding TI task activity:', error);
+      console.error('Unexpected error adding TI task activity:', error);
       toast({
         title: "Error",
         description: "Error inesperado al agregar la actividad",
@@ -160,8 +240,8 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
 
   const updateActivity = async (activityId: string, updates: Partial<TiTaskActivity>) => {
     try {
-      // Validate inputs
-      if (!activityId) {
+      // Validate required inputs
+      if (!activityId?.trim()) {
         toast({
           title: "Error de validación",
           description: "ID de actividad inválido",
@@ -169,6 +249,10 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
         });
         return null;
       }
+
+      // Validate user permissions
+      const user = await validateUserPermissions();
+      if (!user) return null;
 
       // Validate description if provided
       if (updates.description !== undefined && !updates.description?.trim()) {
@@ -180,38 +264,53 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
         return null;
       }
 
-      // Validate progress if provided
+      // Validate and normalize progress if provided
       if (updates.progress !== undefined) {
-        updates.progress = Math.max(0, Math.min(100, updates.progress));
+        updates.progress = Math.max(0, Math.min(100, Math.floor(updates.progress)));
+        
+        // Auto-complete if progress is 100%
+        if (updates.progress === 100) {
+          updates.completed = true;
+          updates.completed_at = new Date().toISOString();
+        } else if (updates.progress < 100 && updates.completed) {
+          // If progress is less than 100% but marked as completed, unmark it
+          updates.completed = false;
+          updates.completed_at = null;
+        }
       }
 
       // Validate due date if provided
       if (updates.due_date) {
-        const today = new Date();
-        const todayStr = today.getFullYear() + '-' + 
-          String(today.getMonth() + 1).padStart(2, '0') + '-' + 
-          String(today.getDate()).padStart(2, '0');
+        const normalizedDueDate = updates.due_date.split('T')[0];
         
-        const selectedDateStr = updates.due_date.split('T')[0]; // Get just the date part
-        
-        console.log('Update date validation debug:', {
-          today: today,
-          todayStr,
-          selectedDateStr,
-          dueDate: updates.due_date,
-          comparison: selectedDateStr < todayStr,
-          todayGetTime: today.getTime(),
-          selectedDateGetTime: new Date(selectedDateStr).getTime()
+        console.log('Update activity - Date validation:', {
+          dueDate: normalizedDueDate,
+          today: getTodayDateString(),
+          isInPast: isDateInPast(normalizedDueDate),
+          rawInput: updates.due_date
         });
         
-        // Use Date objects for more reliable comparison
-        const todayDate = new Date(todayStr);
-        const selectedDate = new Date(selectedDateStr);
-        
-        if (selectedDate < todayDate) {
+        if (isDateInPast(normalizedDueDate)) {
           toast({
             title: "Error de validación",
             description: "La fecha límite no puede ser anterior a hoy",
+            variant: "destructive",
+          });
+          return null;
+        }
+        
+        // Normalize the date
+        updates.due_date = normalizedDueDate;
+      }
+
+      // Validate end time format if provided
+      if (updates.end_time !== undefined) {
+        if (updates.end_time === '') {
+          updates.end_time = null;
+        } else if (updates.end_time && !/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(updates.end_time)) {
+          toast({
+            title: "Error de validación",
+            description: "Formato de hora inválido (HH:MM)",
             variant: "destructive",
           });
           return null;
@@ -223,12 +322,10 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
       if (cleanUpdates.description) {
         cleanUpdates.description = cleanUpdates.description.trim();
       }
-      
-      // Handle empty end_time - convert empty string to null
-      if (cleanUpdates.end_time === '') {
-        cleanUpdates.end_time = null;
-      }
 
+      console.log('Updating activity with data:', { activityId, updates: cleanUpdates });
+
+      // Update activity
       const { data, error } = await supabase
         .from('ti_task_activities')
         .update(cleanUpdates)
@@ -240,7 +337,7 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
         console.error('Error updating TI task activity:', error);
         toast({
           title: "Error",
-          description: "No se pudo actualizar la actividad",
+          description: `No se pudo actualizar la actividad: ${error.message}`,
           variant: "destructive",
         });
         return null;
@@ -258,7 +355,7 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
 
       return data;
     } catch (error) {
-      console.error('Error updating TI task activity:', error);
+      console.error('Unexpected error updating TI task activity:', error);
       toast({
         title: "Error",
         description: "Error inesperado al actualizar la actividad",
