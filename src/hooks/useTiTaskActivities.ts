@@ -56,7 +56,21 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
       
       const selectedDateStr = dueDate.split('T')[0]; // Get just the date part
       
-      if (selectedDateStr < todayStr) {
+      console.log('Date validation debug:', {
+        today: today,
+        todayStr,
+        selectedDateStr,
+        dueDate,
+        comparison: selectedDateStr < todayStr,
+        todayGetTime: today.getTime(),
+        selectedDateGetTime: new Date(selectedDateStr).getTime()
+      });
+      
+      // Use Date objects for more reliable comparison
+      const todayDate = new Date(todayStr);
+      const selectedDate = new Date(selectedDateStr);
+      
+      if (selectedDate < todayDate) {
         toast({
           title: "Error de validación",
           description: "La fecha límite no puede ser anterior a hoy",
@@ -180,7 +194,21 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
         
         const selectedDateStr = updates.due_date.split('T')[0]; // Get just the date part
         
-        if (selectedDateStr < todayStr) {
+        console.log('Update date validation debug:', {
+          today: today,
+          todayStr,
+          selectedDateStr,
+          dueDate: updates.due_date,
+          comparison: selectedDateStr < todayStr,
+          todayGetTime: today.getTime(),
+          selectedDateGetTime: new Date(selectedDateStr).getTime()
+        });
+        
+        // Use Date objects for more reliable comparison
+        const todayDate = new Date(todayStr);
+        const selectedDate = new Date(selectedDateStr);
+        
+        if (selectedDate < todayDate) {
           toast({
             title: "Error de validación",
             description: "La fecha límite no puede ser anterior a hoy",
