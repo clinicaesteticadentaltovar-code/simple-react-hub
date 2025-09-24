@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { getTodayDateString, isDateInPast, normalizeDateString, getDateDebugInfo } from '@/utils/dateUtils';
 
 export interface TicketActivity {
   id: string;
@@ -55,6 +56,75 @@ export const useTicketActivities = (ticketId?: string) => {
     endTime?: string
   ) => {
     try {
+      // Validate required inputs
+      if (!ticketId?.trim()) {
+        toast({
+          title: "Error de validación",
+          description: "ID de ticket inválido",
+          variant: "destructive",
+        });
+        return null;
+      }
+
+      if (!description?.trim()) {
+        toast({
+          title: "Error de validación",
+          description: "La descripción es obligatoria",
+          variant: "destructive",
+        });
+        return null;
+      }
+
+      if (!dueDate?.trim()) {
+        toast({
+          title: "Error de validación",
+          description: "La fecha límite es obligatoria",
+          variant: "destructive",
+        });
+        return null;
+      }
+
+      // Debug date information before validation
+      console.log('🚀 Ticket activity creation started:', {
+        ticketId,
+        rawDueDate: dueDate,
+        dateDebugInfo: getDateDebugInfo()
+      });
+
+      // Normalize date string (remove time part if present)
+      const normalizedDueDate = normalizeDateString(dueDate);
+      
+      console.log('📅 Ticket activity creation - Date validation:', {
+        dueDate: normalizedDueDate,
+        today: getTodayDateString(),
+        isInPast: isDateInPast(normalizedDueDate),
+        rawInput: dueDate,
+        debugInfo: getDateDebugInfo()
+      });
+
+      // Validate due date is not in the past
+      if (isDateInPast(normalizedDueDate)) {
+        toast({
+          title: "Error de validación",
+          description: "La fecha límite no puede ser anterior a hoy",
+          variant: "destructive",
+        });
+        return null;
+      }
+
+      // Validate and normalize progress
+      const validProgress = Math.max(0, Math.min(100, Math.floor(progress || 0)));
+
+      // Validate end time format if provided
+      if (endTime && !/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(endTime)) {
+        toast({
+          title: "Error de validación",
+          description: "Formato de hora inválido (HH:MM)",
+          variant: "destructive",
+        });
+        return null;
+      }
+
       const { data: user } = await supabase.auth.getUser();
       if (!user.user) throw new Error('Usuario no autenticado');
 
@@ -77,17 +147,24 @@ export const useTicketActivities = (ticketId?: string) => {
         ? existingActivities[0].activity_number + 1 
         : 1;
 
+      // Create activity object
+      const activityData = {
+        ticket_id: ticketId,
+        activity_number: nextNumber,
+        description: description.trim(),
+        due_date: normalizedDueDate,
+        end_time: endTime?.trim() || null,
+        progress: validProgress,
+        created_by: user.user.id,
+        completed: validProgress === 100,
+        completed_at: validProgress === 100 ? new Date().toISOString() : null
+      };
+
+      console.log('Creating ticket activity with data:', activityData);
+
       const { error } = await supabase
         .from('ticket_activities')
-        .insert({
-          ticket_id: ticketId,
-          activity_number: nextNumber,
-          description,
-          due_date: dueDate,
-          end_time: endTime,
-          progress,
-          created_by: user.user.id
-        });
+        .insert([activityData]);
 
       if (error) throw error;
 

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Calendar, CheckSquare, Plus, Trash2, Edit, Clock } from "lucide-react";
 import { format, isToday } from "date-fns";
+import { getTodayDateString, normalizeDateString } from "@/utils/dateUtils";
 import {
   Dialog,
   DialogContent,
@@ -63,10 +64,20 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
   const handleAddActivity = async () => {
     if (!newDescription.trim() || !newDueDate) return;
 
+    // Use normalized date string to ensure consistency
+    const normalizedDate = normalizeDateString(format(newDueDate, "yyyy-MM-dd"));
+    
+    console.log('🎯 TicketActivitiesModal - Adding activity:', {
+      rawDate: newDueDate,
+      formattedDate: format(newDueDate, "yyyy-MM-dd"),
+      normalizedDate,
+      description: newDescription
+    });
+
     await addActivity(
       ticket.id,
       newDescription,
-      format(newDueDate, "yyyy-MM-dd"),
+      normalizedDate,
       newProgress,
       newEndTime || undefined
     );
@@ -284,7 +295,7 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
                                   ? new Date(editActivityData[activity.id].due_date!) 
                                   : new Date(activity.due_date)
                                 }
-                                onSelect={(date) => date && updateEditData(activity.id, 'due_date', format(date, "yyyy-MM-dd"))}
+                                onSelect={(date) => date && updateEditData(activity.id, 'due_date', normalizeDateString(format(date, "yyyy-MM-dd")))}
                                 initialFocus
                                 className={cn("p-3 pointer-events-auto")}
                               />
