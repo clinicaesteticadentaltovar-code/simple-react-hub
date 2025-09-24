@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { TiTaskWithActivities, TiTaskStats } from '@/types/tiTask';
+import { isDateInPast } from '@/utils/dateUtils';
 import { 
   CheckCircle, 
   AlertTriangle, 
@@ -42,10 +43,10 @@ export function TiTasksDashboard({ tiTasks, stats, onViewTask }: TiTasksDashboar
     weekAgo.setDate(weekAgo.getDate() - 7);
     const recentTasks = tiTasks.filter(task => task.created_at >= weekAgo).length;
 
-    // Overdue tasks (tasks with activities past due date)
+    // Overdue tasks (tasks with activities past due date)  
     const overdueTasks = tiTasks.filter(task => 
       task.activities?.some(activity => 
-        !activity.completed && new Date(activity.due_date) < new Date()
+        !activity.completed && isDateInPast(activity.due_date)
       )
     ).length;
 

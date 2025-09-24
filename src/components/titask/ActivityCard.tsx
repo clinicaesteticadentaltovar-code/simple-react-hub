@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Slider } from '@/components/ui/slider';
 import { TiTaskActivity } from '@/types/tiTask';
 import { useToast } from '@/hooks/use-toast';
+import { isDateInPast, getTodayDateString } from '@/utils/dateUtils';
 import { 
   CheckCircle2, 
   Circle, 
@@ -137,17 +138,12 @@ export function ActivityCard({
 
   const isOverdue = () => {
     if (activity.completed) return false;
-    const dueDate = new Date(activity.due_date);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return dueDate < today;
+    return isDateInPast(activity.due_date);
   };
 
   const isDueDateToday = () => {
     if (!editData.due_date) return false;
-    const selectedDate = new Date(editData.due_date);
-    const today = new Date();
-    return selectedDate.toDateString() === today.toDateString();
+    return editData.due_date === getTodayDateString();
   };
 
   const getCardStyles = () => {

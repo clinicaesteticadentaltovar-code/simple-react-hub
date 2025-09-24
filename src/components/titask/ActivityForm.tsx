@@ -8,6 +8,7 @@ import { Slider } from '@/components/ui/slider';
 import { useTiTaskActivities } from '@/hooks/useTiTaskActivities';
 import { useToast } from '@/hooks/use-toast';
 import { Plus, Clock, Calendar } from 'lucide-react';
+import { getTodayDateString } from '@/utils/dateUtils';
 
 interface ActivityFormProps {
   taskId: string;
@@ -78,9 +79,7 @@ export function ActivityForm({ taskId, onActivityAdded, onCancel }: ActivityForm
 
   const isDueDateToday = () => {
     if (!formData.dueDate) return false;
-    const selectedDate = new Date(formData.dueDate);
-    const today = new Date();
-    return selectedDate.toDateString() === today.toDateString();
+    return formData.dueDate === getTodayDateString();
   };
 
   return (
@@ -118,7 +117,7 @@ export function ActivityForm({ taskId, onActivityAdded, onCancel }: ActivityForm
                 onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
                 className="mt-1"
                 required
-                min={new Date().toISOString().split('T')[0]}
+                min={getTodayDateString()}
               />
             </div>
 

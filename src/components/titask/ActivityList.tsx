@@ -10,6 +10,7 @@ import { Slider } from '@/components/ui/slider';
 import { ActivityCard } from './ActivityCard';
 import { TiTaskActivity } from '@/types/tiTask';
 import { useToast } from '@/hooks/use-toast';
+import { isDateInPast, getTodayDateString } from '@/utils/dateUtils';
 import { 
   CheckCircle2, 
   Clock, 
@@ -64,10 +65,7 @@ export function ActivityList({
 
   const isOverdue = (activity: TiTaskActivity) => {
     if (activity.completed) return false;
-    const dueDate = new Date(activity.due_date);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return dueDate < today;
+    return isDateInPast(activity.due_date);
   };
 
   const handleEdit = (activity: TiTaskActivity) => {
@@ -328,19 +326,9 @@ export function ActivityList({
   const pendingActivities = activities.filter(a => !a.completed);
   
   // Further separate pending activities by overdue status
-  const overdueActivities = pendingActivities.filter(a => {
-    const dueDate = new Date(a.due_date);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return dueDate < today;
-  });
+  const overdueActivities = pendingActivities.filter(a => isOverdue(a));
   
-  const upcomingActivities = pendingActivities.filter(a => {
-    const dueDate = new Date(a.due_date);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return dueDate >= today;
-  });
+  const upcomingActivities = pendingActivities.filter(a => !isOverdue(a));
 
   return (
     <div className="space-y-6">

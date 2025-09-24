@@ -7,6 +7,7 @@ import { Progress } from '@/components/ui/progress';
 import { ActivityFormModal } from './ActivityFormModal';
 import { ActivityList } from './ActivityList';
 import { useTiTaskActivities } from '@/hooks/useTiTaskActivities';
+import { isDateInPast } from '@/utils/dateUtils';
 import { 
   Plus, 
   Activity, 
@@ -46,10 +47,7 @@ export function ActivityManager({ taskId, isAdmin }: ActivityManagerProps) {
   
   const overdueActivities = activities.filter(a => {
     if (a.completed) return false;
-    const dueDate = new Date(a.due_date);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return dueDate < today;
+    return isDateInPast(a.due_date);
   }).length;
 
   return (

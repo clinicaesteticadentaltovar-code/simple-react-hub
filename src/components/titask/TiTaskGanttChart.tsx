@@ -9,6 +9,7 @@ import { TiTaskActivity } from '@/types/tiTask';
 import { format, parseISO, differenceInDays, startOfDay, addDays, min, max, subDays, isToday, isWithinInterval } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Calendar, Clock, CheckCircle, Circle, AlertTriangle, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Maximize2 } from 'lucide-react';
+import { isDateInPast, getTodayDateString } from '@/utils/dateUtils';
 
 interface TiTaskGanttChartProps {
   activities: TiTaskActivity[];
@@ -70,9 +71,9 @@ export function TiTaskGanttChart({
         startPosition,
         endPosition,
         width,
-        isOverdue: !activity.completed && activity.dueDate < new Date(),
-        daysUntilDue: differenceInDays(activity.dueDate, new Date()),
-        isActive: isWithinInterval(new Date(), { start: activity.startDate, end: activity.dueDate }),
+        isOverdue: !activity.completed && isDateInPast(activity.due_date),
+        daysUntilDue: differenceInDays(parseISO(activity.due_date), parseISO(getTodayDateString())),
+        isActive: isWithinInterval(parseISO(getTodayDateString()), { start: activity.startDate, end: activity.dueDate }),
         progressWidth: (activity.progress / 100) * width
       };
     });
