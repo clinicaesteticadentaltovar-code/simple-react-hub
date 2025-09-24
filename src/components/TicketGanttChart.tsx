@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { format, differenceInDays, min, max } from "date-fns";
+import { formatDateSafe } from "@/utils/dateUtils";
 import { TicketActivity } from "@/hooks/useTicketActivities";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -111,8 +112,8 @@ export const TicketGanttChart = ({ activities }: TicketGanttChartProps) => {
 
         {isExpanded && chartData && (
           <div className="flex justify-between text-sm text-muted-foreground">
-            <span>{format(chartData.startDate, "dd/MM/yyyy")}</span>
-            <span>{format(chartData.endDate, "dd/MM/yyyy")}</span>
+            <span>{formatDateSafe(format(chartData.startDate, "yyyy-MM-dd"))}</span>
+            <span>{formatDateSafe(format(chartData.endDate, "yyyy-MM-dd"))}</span>
           </div>
         )}
 
@@ -185,7 +186,7 @@ export const TicketGanttChart = ({ activities }: TicketGanttChartProps) => {
                       className="absolute -bottom-4 text-xs text-muted-foreground transform -translate-x-1/2"
                       style={{ left: `${activity.position}%` }}
                     >
-                      {format(activity.activityDate, "dd/MM")}
+                      {formatDateSafe(activity.due_date).substring(0, 5)}
                     </div>
                   </div>
                 </div>

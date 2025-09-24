@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Calendar, CheckSquare, Plus, Trash2, Edit, Clock } from "lucide-react";
 import { format, isToday } from "date-fns";
-import { getTodayDateString, normalizeDateString } from "@/utils/dateUtils";
+import { getTodayDateString, normalizeDateString, formatDateSafe } from "@/utils/dateUtils";
 import {
   Dialog,
   DialogContent,
@@ -302,7 +302,7 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
                             </PopoverContent>
                           </Popover>
                         ) : (
-                          format(new Date(activity.due_date), "dd/MM/yyyy")
+                          formatDateSafe(activity.due_date)
                         )}
                       </TableCell>
                       <TableCell>
@@ -318,7 +318,7 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
                             <span className="text-muted-foreground text-sm">-</span>
                           )
                         ) : (
-                          activity.end_time && isToday(new Date(activity.due_date)) ? (
+                          activity.end_time ? (
                             <span className="text-sm">{activity.end_time}</span>
                           ) : (
                             <span className="text-muted-foreground text-sm">-</span>
