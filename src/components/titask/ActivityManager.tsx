@@ -1,20 +1,36 @@
-import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import React, { useState } from 'react';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar as CalendarComponent } from '@/components/ui/calendar';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { ActivityFormModal } from './ActivityFormModal';
-import { ModernActivityList } from './ModernActivityList';
 import { useTiTaskActivities } from '@/hooks/useTiTaskActivities';
-import { isDateInPast } from '@/utils/dateUtils';
+import { isDateInPast, formatDateSafe, normalizeDateString } from '@/utils/dateUtils';
+import { format, isToday } from 'date-fns';
+import { cn } from '@/lib/utils';
 import { 
   Plus, 
   Activity, 
   CheckCircle2, 
   Clock, 
-  TrendingUp,
-  AlertTriangle
+  AlertTriangle,
+  Calendar,
+  Edit,
+  Trash2
 } from 'lucide-react';
 
 interface ActivityManagerProps {
@@ -22,8 +38,20 @@ interface ActivityManagerProps {
   isAdmin: boolean;
 }
 
+const getActivityStatus = (progress: number) => {
+  if (progress === 0) return { status: "Pendiente", variant: "secondary" as const };
+  if (progress >= 1 && progress < 50) return { status: "En Progreso", variant: "outline" as const };
+  if (progress >= 50 && progress < 85) return { status: "Por Terminar", variant: "default" as const };
+  return { status: "Terminado", variant: "default" as const };
+};
+
 export function ActivityManager({ taskId, isAdmin }: ActivityManagerProps) {
   const [showFormModal, setShowFormModal] = useState(false);
+  const [editingActivity, setEditingActivity] = useState<string | null>(null);
+  const [editProgress, setEditProgress] = useState<{ [key: string]: number }>({});
+  const [editingFullActivity, setEditingFullActivity] = useState<string | null>(null);
+  const [editActivityData, setEditActivityData] = useState<{[key: string]: any}>({});
+  
   const {
     activities,
     isLoading,
@@ -33,10 +61,37 @@ export function ActivityManager({ taskId, isAdmin }: ActivityManagerProps) {
     loadActivities
   } = useTiTaskActivities(taskId);
 
-  // Activities are automatically loaded by the hook when taskId changes
-
   const handleActivityAdded = async () => {
     await loadActivities(taskId);
+  };
+
+  const handleProgressUpdate = async (activityId: string, progress: number) => {
+    await updateActivity(activityId, { progress });
+    setEditingActivity(null);
+    setEditProgress(prev => ({ ...prev, [activityId]: progress }));
+  };
+
+  const handleDeleteActivity = async (activityId: string) => {
+    await deleteActivity(activityId, taskId);
+  };
+
+  const handleFullActivityEdit = async (activityId: string) => {
+    const data = editActivityData[activityId];
+    if (!data) return;
+
+    await updateActivity(activityId, data);
+    setEditingFullActivity(null);
+    setEditActivityData(prev => ({ ...prev, [activityId]: {} }));
+  };
+
+  const updateEditData = (activityId: string, field: string, value: any) => {
+    setEditActivityData(prev => ({
+      ...prev,
+      [activityId]: {
+        ...prev[activityId],
+        [field]: value
+      }
+    }));
   };
 
   const completedCount = activities.filter(a => a.completed).length;
@@ -153,14 +208,239 @@ export function ActivityManager({ taskId, isAdmin }: ActivityManagerProps) {
         <div className="flex-1 overflow-hidden">
           <ScrollArea className="h-full">
             <div className="p-4">
-              <ModernActivityList
-                activities={activities}
-                isLoading={isLoading}
-                isAdmin={isAdmin}
-                onUpdateActivity={updateActivity}
-                onDeleteActivity={(activityId) => deleteActivity(activityId, taskId)}
-                onToggleComplete={toggleComplete}
-              />
+              {isLoading ? (
+                <div className="text-center py-8">Cargando actividades...</div>
+              ) : activities.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  No hay actividades asignadas a esta tarea
+                </div>
+              ) : (
+                <div className="border rounded-lg">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-12">Completado</TableHead>
+                        <TableHead className="w-20">Nro</TableHead>
+                        <TableHead>Descripción</TableHead>
+                        <TableHead className="w-32">Fecha Término</TableHead>
+                        <TableHead className="w-24">Hora</TableHead>
+                        <TableHead className="w-32">Fecha Creación</TableHead>
+                        <TableHead className="w-28">Progreso</TableHead>
+                        <TableHead className="w-24">Estado</TableHead>
+                        {isAdmin && <TableHead className="w-20">Acciones</TableHead>}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {activities.map((activity) => (
+                        <TableRow key={activity.id}>
+                          <TableCell>
+                            <Checkbox
+                              checked={activity.completed}
+                              onCheckedChange={() => isAdmin && toggleComplete(activity)}
+                              disabled={!isAdmin}
+                            />
+                          </TableCell>
+                          <TableCell className="font-mono text-sm">
+                            {activity.activity_number.toString().padStart(3, '0')}
+                          </TableCell>
+                          <TableCell>
+                            {isAdmin && editingFullActivity === activity.id ? (
+                              <Textarea
+                                value={editActivityData[activity.id]?.description ?? activity.description}
+                                onChange={(e) => updateEditData(activity.id, 'description', e.target.value)}
+                                className="min-h-[60px]"
+                              />
+                            ) : (
+                              <div 
+                                className={cn(
+                                  isAdmin && "cursor-pointer hover:bg-muted rounded px-2 py-1"
+                                )}
+                                onClick={() => {
+                                  if (isAdmin && editingFullActivity !== activity.id) {
+                                    setEditingFullActivity(activity.id);
+                                    setEditActivityData(prev => ({
+                                      ...prev,
+                                      [activity.id]: {
+                                        description: activity.description,
+                                        due_date: activity.due_date,
+                                        end_time: activity.end_time || '',
+                                        progress: activity.progress
+                                      }
+                                    }));
+                                  }
+                                }}
+                              >
+                                {activity.description}
+                              </div>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {isAdmin && editingFullActivity === activity.id ? (
+                              <Popover>
+                                <PopoverTrigger asChild>
+                                  <Button variant="outline" className="w-full justify-start text-left font-normal">
+                                    <Calendar className="mr-2 h-4 w-4" />
+                                    {editActivityData[activity.id]?.due_date 
+                                      ? format(new Date(editActivityData[activity.id].due_date!), "dd/MM/yyyy")
+                                      : format(new Date(activity.due_date), "dd/MM/yyyy")
+                                    }
+                                  </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="start">
+                                  <CalendarComponent
+                                    mode="single"
+                                    selected={editActivityData[activity.id]?.due_date 
+                                      ? new Date(editActivityData[activity.id].due_date!) 
+                                      : new Date(activity.due_date)
+                                    }
+                                    onSelect={(date) => date && updateEditData(activity.id, 'due_date', normalizeDateString(format(date, "yyyy-MM-dd")))}
+                                    initialFocus
+                                    className={cn("p-3 pointer-events-auto")}
+                                  />
+                                </PopoverContent>
+                              </Popover>
+                            ) : (
+                              formatDateSafe(activity.due_date)
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {isAdmin && editingFullActivity === activity.id ? (
+                              isToday(new Date(editActivityData[activity.id]?.due_date || activity.due_date)) ? (
+                                <Input
+                                  type="time"
+                                  value={editActivityData[activity.id]?.end_time ?? activity.end_time ?? ""}
+                                  onChange={(e) => updateEditData(activity.id, 'end_time', e.target.value)}
+                                  className="w-20"
+                                />
+                              ) : (
+                                <span className="text-muted-foreground text-sm">-</span>
+                              )
+                            ) : (
+                              activity.end_time ? (
+                                <span className="text-sm">{activity.end_time}</span>
+                              ) : (
+                                <span className="text-muted-foreground text-sm">-</span>
+                              )
+                            )}
+                          </TableCell>
+                          <TableCell className="text-sm text-muted-foreground">
+                            {format(new Date(activity.created_at), "dd/MM/yyyy HH:mm")}
+                          </TableCell>
+                          <TableCell>
+                            {isAdmin && editingFullActivity === activity.id ? (
+                              <Input
+                                type="number"
+                                min="0"
+                                max="100"
+                                value={editActivityData[activity.id]?.progress ?? activity.progress}
+                                onChange={(e) => updateEditData(activity.id, 'progress', Number(e.target.value))}
+                                className="w-16"
+                              />
+                            ) : isAdmin && editingActivity === activity.id ? (
+                              <div className="flex items-center gap-1">
+                                <Input
+                                  type="number"
+                                  min="0"
+                                  max="100"
+                                  value={editProgress[activity.id] ?? activity.progress}
+                                  onChange={(e) => setEditProgress(prev => ({ 
+                                    ...prev, 
+                                    [activity.id]: Number(e.target.value) 
+                                  }))}
+                                  className="w-16 h-7"
+                                />
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => handleProgressUpdate(activity.id, editProgress[activity.id] ?? activity.progress)}
+                                  className="h-7 px-1"
+                                >
+                                  ✓
+                                </Button>
+                              </div>
+                            ) : (
+                              <div 
+                                className={cn(
+                                  "flex items-center gap-1",
+                                  isAdmin && editingFullActivity !== activity.id && "cursor-pointer hover:bg-muted rounded px-1"
+                                )}
+                                onClick={() => isAdmin && editingFullActivity !== activity.id && setEditingActivity(activity.id)}
+                              >
+                                <span className="text-sm">{activity.progress}%</span>
+                                {isAdmin && editingFullActivity !== activity.id && <Edit className="w-3 h-3 opacity-50" />}
+                              </div>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={getActivityStatus(activity.progress).variant}>
+                              {getActivityStatus(activity.progress).status}
+                            </Badge>
+                          </TableCell>
+                          {isAdmin && (
+                            <TableCell>
+                              <div className="flex gap-1">
+                                {editingFullActivity === activity.id ? (
+                                  <>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={() => handleFullActivityEdit(activity.id)}
+                                      className="text-green-600 hover:text-green-700"
+                                    >
+                                      ✓
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={() => {
+                                        setEditingFullActivity(null);
+                                        setEditActivityData(prev => ({ ...prev, [activity.id]: {} }));
+                                      }}
+                                      className="text-muted-foreground hover:text-foreground"
+                                    >
+                                      ✕
+                                    </Button>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={() => {
+                                        setEditingFullActivity(activity.id);
+                                        setEditActivityData(prev => ({
+                                          ...prev,
+                                          [activity.id]: {
+                                            description: activity.description,
+                                            due_date: activity.due_date,
+                                            end_time: activity.end_time || '',
+                                            progress: activity.progress
+                                          }
+                                        }));
+                                      }}
+                                      className="text-blue-600 hover:text-blue-700"
+                                    >
+                                      <Edit className="w-3 h-3" />
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={() => handleDeleteActivity(activity.id)}
+                                      className="text-red-600 hover:text-red-700"
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                    </Button>
+                                  </>
+                                )}
+                              </div>
+                            </TableCell>
+                          )}
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
             </div>
           </ScrollArea>
         </div>
