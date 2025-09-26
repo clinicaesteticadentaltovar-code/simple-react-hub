@@ -132,6 +132,14 @@ export const useChatSupport = () => {
         // Load all available users
         await loadUsers(user.id);
         
+        // Force refresh user data periodically to handle database updates
+        const interval = setInterval(() => {
+          console.log('Auto-refreshing user data...');
+          loadUsers(user.id);
+        }, 30000); // Refresh every 30 seconds
+        
+        return () => clearInterval(interval);
+        
         // If we had a selected user before, try to reload their conversation
         if (selectedUserId) {
           console.log('Restoring conversation with previously selected user:', selectedUserId);
@@ -166,6 +174,14 @@ export const useChatSupport = () => {
     };
   }, [updateParticipantPresence, conversation, user]);
 
+  // Add refresh function to force reload user data
+  const refreshUsers = useCallback(async () => {
+    if (user?.id) {
+      console.log('Refreshing user data...');
+      await loadUsers(user.id);
+    }
+  }, [user?.id, loadUsers]);
+
   return {
     users,
     messages,
@@ -179,6 +195,7 @@ export const useChatSupport = () => {
     copyMessage,
     loadConversationHistory,
     moveUserToTop,
+    refreshUsers,
     updatePresence: (isOnline: boolean) => {
       if (conversation && user) {
         updateParticipantPresence(conversation.id, user.id, isOnline);

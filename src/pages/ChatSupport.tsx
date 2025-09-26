@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { ChatUserList } from "@/components/chat/ChatUserList";
 import { ChatWindow } from "@/components/chat/ChatWindow";
 import { useChatSupport } from "@/hooks/chat/useChatSupport";
-import { MessageSquare, Users } from "lucide-react";
+import { MessageSquare, Users, RefreshCw } from "lucide-react";
 import { ChatUser } from "@/hooks/chat/types";
 
 const ChatSupport = () => {
@@ -20,6 +21,7 @@ const ChatSupport = () => {
     sendFile,
     loadConversationHistory,
     moveUserToTop,
+    refreshUsers,
   } = useChatSupport();
 
   // Keep selectedUser in sync with the conversation
@@ -79,9 +81,20 @@ const ChatSupport = () => {
         {/* Users List */}
         <div className="lg:col-span-1">
           <Card className="h-full p-4">
-            <div className="flex items-center space-x-2 mb-4">
-              <Users className="h-5 w-5 text-primary" />
-              <h2 className="text-lg font-semibold">Usuarios</h2>
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center space-x-2">
+                <Users className="h-5 w-5 text-primary" />
+                <h2 className="text-lg font-semibold">Usuarios</h2>
+              </div>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={refreshUsers}
+                className="h-8 w-8 p-0"
+                title="Actualizar lista de usuarios"
+              >
+                <RefreshCw className="h-4 w-4" />
+              </Button>
             </div>
             <ChatUserList
               users={users}
