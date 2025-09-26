@@ -1,0 +1,439 @@
+import React, { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Slider } from '@/components/ui/slider';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { TiTaskActivity } from '@/types/tiTask';
+import { useToast } from '@/hooks/use-toast';
+import { isDateInPast, formatDateSafe } from '@/utils/dateUtils';
+import { 
+  CheckCircle2, 
+  Clock, 
+  AlertTriangle,
+  Activity as ActivityIcon,
+  Save,
+  X,
+  Circle,
+  Calendar,
+  Trash2
+} from 'lucide-react';
+
+interface ModernActivityListProps {
+  activities: TiTaskActivity[];
+  isLoading: boolean;
+  isAdmin: boolean;
+  onUpdateActivity: (activityId: string, updates: Partial<TiTaskActivity>) => Promise<any>;
+  onDeleteActivity: (activityId: string) => Promise<void>;
+  onToggleComplete: (activity: TiTaskActivity) => Promise<any>;
+}
+
+export function ModernActivityList({
+  activities,
+  isLoading,
+  isAdmin,
+  onUpdateActivity,
+  onDeleteActivity,
+  onToggleComplete
+}: ModernActivityListProps) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editData, setEditData] = useState<any>({});
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [activityToDelete, setActivityToDelete] = useState<string | null>(null);
+  const { toast } = useToast();
+
+  const formatTime = (time: string) => {
+    if (!time) return '';
+    return new Date(`2000-01-01T${time}`).toLocaleTimeString('es-ES', {
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  const isOverdue = (activity: TiTaskActivity) => {
+    if (activity.completed) return false;
+    return isDateInPast(activity.due_date);
+  };
+
+  const handleRowClick = (activity: TiTaskActivity, event: React.MouseEvent) => {
+    // Don't edit if clicking on the checkbox or delete button
+    if ((event.target as HTMLElement).closest('button')) {
+      return;
+    }
+    
+    if (!isAdmin || editingId === activity.id) {
+      return;
+    }
+
+    setEditingId(activity.id);
+    setEditData({
+      description: activity.description,
+      due_date: activity.due_date,
+      end_time: activity.end_time || '',
+      progress: activity.progress
+    });
+  };
+
+  const handleSave = async (activityId: string) => {
+    try {
+      setIsUpdating(true);
+      await onUpdateActivity(activityId, editData);
+      setEditingId(null);
+      toast({
+        title: "✅ Actividad actualizada",
+        description: "Los cambios han sido guardados correctamente",
+      });
+    } catch (error) {
+      toast({
+        title: "❌ Error",
+        description: "No se pudo actualizar la actividad",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleCancel = () => {
+    setEditingId(null);
+    setEditData({});
+  };
+
+  const handleToggle = async (activity: TiTaskActivity, event: React.MouseEvent) => {
+    event.stopPropagation();
+    try {
+      await onToggleComplete(activity);
+    } catch (error) {
+      toast({
+        title: "❌ Error",
+        description: "No se pudo cambiar el estado de la actividad",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDeleteClick = (activityId: string, event: React.MouseEvent) => {
+    event.stopPropagation();
+    setActivityToDelete(activityId);
+    setDeleteDialogOpen(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!activityToDelete) return;
+    
+    try {
+      await onDeleteActivity(activityToDelete);
+      toast({
+        title: "🗑️ Actividad eliminada",
+        description: "La actividad ha sido eliminada correctamente",
+      });
+    } catch (error) {
+      toast({
+        title: "❌ Error",
+        description: "No se pudo eliminar la actividad",
+        variant: "destructive",
+      });
+    } finally {
+      setDeleteDialogOpen(false);
+      setActivityToDelete(null);
+    }
+  };
+
+  const ActivityRow = ({ activity, isOverdueRow = false }: { activity: TiTaskActivity, isOverdueRow?: boolean }) => {
+    const isEditing = editingId === activity.id;
+    const overdueStatus = isOverdue(activity);
+
+    return (
+      <div 
+        className={`
+          group relative border rounded-lg p-4 transition-all duration-200 cursor-pointer
+          ${isEditing ? 'ring-2 ring-primary shadow-md bg-background' : 'hover:shadow-sm hover:bg-muted/30'}
+          ${overdueStatus && isOverdueRow ? 'border-red-200 bg-red-50/30' : 'border-border'}
+          ${activity.completed ? 'bg-green-50/30 border-green-200' : ''}
+        `}
+        onClick={(e) => handleRowClick(activity, e)}
+      >
+        <div className="grid grid-cols-12 gap-4 items-center">
+          {/* Checkbox & Number */}
+          <div className="col-span-1 flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={(e) => handleToggle(activity, e)}
+              className="p-1 h-auto hover:bg-transparent"
+            >
+              {activity.completed ? (
+                <CheckCircle2 className="h-5 w-5 text-green-600" />
+              ) : (
+                <Circle className="h-5 w-5 text-muted-foreground" />
+              )}
+            </Button>
+            <Badge variant="outline" className="font-mono text-xs min-w-[2.5rem] justify-center">
+              #{activity.activity_number}
+            </Badge>
+          </div>
+
+          {/* Description */}
+          <div className="col-span-5">
+            {isEditing ? (
+              <Textarea
+                value={editData.description}
+                onChange={(e) => setEditData({ ...editData, description: e.target.value })}
+                className="min-h-[60px] resize-none text-sm"
+                placeholder="Descripción de la actividad..."
+              />
+            ) : (
+              <div className="space-y-1">
+                <p className={`text-sm leading-relaxed ${activity.completed ? 'line-through text-muted-foreground' : ''}`}>
+                  {activity.description}
+                </p>
+                {overdueStatus && (
+                  <Badge className="bg-red-100 text-red-800 border-red-300 text-xs">
+                    <AlertTriangle className="h-3 w-3 mr-1" />
+                    Vencida
+                  </Badge>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Due Date */}
+          <div className="col-span-2">
+            {isEditing ? (
+              <Input
+                type="date"
+                value={editData.due_date}
+                onChange={(e) => setEditData({ ...editData, due_date: e.target.value })}
+                className="text-sm"
+              />
+            ) : (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Calendar className="h-4 w-4" />
+                <span>{formatDateSafe(activity.due_date)}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Time */}
+          <div className="col-span-1">
+            {isEditing ? (
+              <Input
+                type="time"
+                value={editData.end_time}
+                onChange={(e) => setEditData({ ...editData, end_time: e.target.value })}
+                className="text-sm"
+              />
+            ) : (
+              <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                {activity.end_time && (
+                  <>
+                    <Clock className="h-3 w-3" />
+                    <span className="text-xs">{formatTime(activity.end_time)}</span>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Progress */}
+          <div className="col-span-2">
+            {isEditing ? (
+              <div className="space-y-2">
+                <Slider
+                  value={[editData.progress]}
+                  onValueChange={(value) => setEditData({ ...editData, progress: value[0] })}
+                  max={100}
+                  step={5}
+                  className="w-full"
+                />
+                <div className="text-center text-xs font-medium">{editData.progress}%</div>
+              </div>
+            ) : (
+              <div className="space-y-1">
+                <Progress value={activity.progress} className="h-2" />
+                <div className="text-center text-xs text-muted-foreground font-medium">{activity.progress}%</div>
+              </div>
+            )}
+          </div>
+
+          {/* Actions */}
+          <div className="col-span-1 flex justify-end">
+            {isEditing ? (
+              <div className="flex gap-1">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleCancel}
+                  disabled={isUpdating}
+                  className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleSave(activity.id)}
+                  disabled={isUpdating}
+                  className="h-8 w-8 p-0 text-green-600 hover:text-green-700 hover:bg-green-50"
+                >
+                  <Save className="h-4 w-4" />
+                </Button>
+              </div>
+            ) : (
+              isAdmin && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={(e) => handleDeleteClick(activity.id, e)}
+                  className="h-8 w-8 p-0 text-muted-foreground hover:text-red-600 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-opacity"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              )
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardContent className="flex items-center justify-center py-12">
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <Clock className="h-5 w-5 animate-spin" />
+            <span>Cargando actividades...</span>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (activities.length === 0) {
+    return (
+      <Card>
+        <CardContent className="text-center py-12">
+          <div className="text-muted-foreground">
+            <ActivityIcon className="h-12 w-12 mx-auto mb-4 opacity-30" />
+            <h3 className="font-medium mb-2">No hay actividades</h3>
+            <p className="text-sm">
+              {isAdmin 
+                ? "Comienza agregando la primera actividad para esta tarea"
+                : "Aún no se han creado actividades para esta tarea"
+              }
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // Separate activities by status
+  const completedActivities = activities.filter(a => a.completed);
+  const pendingActivities = activities.filter(a => !a.completed);
+  const overdueActivities = pendingActivities.filter(a => isOverdue(a));
+  const upcomingActivities = pendingActivities.filter(a => !isOverdue(a));
+
+  return (
+    <>
+      <div className="space-y-6">
+        {/* Helper text for admins */}
+        {isAdmin && activities.length > 0 && (
+          <div className="text-sm text-muted-foreground bg-muted/30 p-3 rounded-lg border">
+            💡 <strong>Consejo:</strong> Haz clic en cualquier fila para editar la actividad. El botón de eliminar aparece al pasar el mouse.
+          </div>
+        )}
+
+        {/* Overdue Activities */}
+        {overdueActivities.length > 0 && (
+          <Card className="border-red-200 shadow-sm">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-red-700">
+                <AlertTriangle className="h-5 w-5" />
+                Actividades Vencidas ({overdueActivities.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {overdueActivities.map((activity) => (
+                <ActivityRow
+                  key={activity.id}
+                  activity={activity}
+                  isOverdueRow={true}
+                />
+              ))}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Pending Activities */}
+        {upcomingActivities.length > 0 && (
+          <Card className="shadow-sm">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2">
+                <Clock className="h-5 w-5 text-orange-500" />
+                Actividades Pendientes ({upcomingActivities.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {upcomingActivities.map((activity) => (
+                <ActivityRow
+                  key={activity.id}
+                  activity={activity}
+                />
+              ))}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Completed Activities */}
+        {completedActivities.length > 0 && (
+          <Card className="shadow-sm">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2">
+                <CheckCircle2 className="h-5 w-5 text-green-500" />
+                Actividades Completadas ({completedActivities.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {completedActivities.map((activity) => (
+                <ActivityRow
+                  key={activity.id}
+                  activity={activity}
+                />
+              ))}
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Trash2 className="h-5 w-5 text-red-600" />
+              Confirmar eliminación
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              ¿Estás seguro de que deseas eliminar esta actividad? Esta acción no se puede deshacer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={confirmDelete}
+              className="bg-red-600 hover:bg-red-700 focus:ring-red-600"
+            >
+              Eliminar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}

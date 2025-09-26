@@ -5,7 +5,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { ActivityFormModal } from './ActivityFormModal';
-import { ActivityList } from './ActivityList';
+import { ModernActivityList } from './ModernActivityList';
 import { useTiTaskActivities } from '@/hooks/useTiTaskActivities';
 import { isDateInPast } from '@/utils/dateUtils';
 import { 
@@ -153,7 +153,7 @@ export function ActivityManager({ taskId, isAdmin }: ActivityManagerProps) {
         <div className="flex-1 overflow-hidden">
           <ScrollArea className="h-full">
             <div className="p-4">
-              <ActivityList
+              <ModernActivityList
                 activities={activities}
                 isLoading={isLoading}
                 isAdmin={isAdmin}
