@@ -429,7 +429,7 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
     if (tiTaskId) {
       loadActivities(tiTaskId);
     }
-  }, [tiTaskId, loadActivities]);
+  }, [tiTaskId]);
 
   return {
     activities,
