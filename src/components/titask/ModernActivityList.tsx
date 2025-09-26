@@ -19,7 +19,8 @@ import {
   X,
   Circle,
   Calendar,
-  Trash2
+  Trash2,
+  Edit3
 } from 'lucide-react';
 
 interface ModernActivityListProps {
@@ -60,12 +61,49 @@ export function ModernActivityList({
   };
 
   const handleRowClick = (activity: TiTaskActivity, event: React.MouseEvent) => {
-    // Don't edit if clicking on the checkbox or delete button
-    if ((event.target as HTMLElement).closest('button')) {
+    console.log('Row click event:', { 
+      target: event.target, 
+      currentTarget: event.currentTarget,
+      activityId: activity.id,
+      isAdmin,
+      editingId 
+    });
+    
+    // Don't edit if clicking on interactive elements
+    const target = event.target as HTMLElement;
+    if (
+      target.closest('button') || 
+      target.closest('input') || 
+      target.closest('textarea') || 
+      target.closest('[role="slider"]') ||
+      target.tagName === 'INPUT' ||
+      target.tagName === 'TEXTAREA' ||
+      target.tagName === 'BUTTON'
+    ) {
+      console.log('Click on interactive element, ignoring');
       return;
     }
     
     if (!isAdmin || editingId === activity.id) {
+      console.log('Cannot edit:', { isAdmin, editingId, activityId: activity.id });
+      return;
+    }
+
+    console.log('Starting edit mode for activity:', activity.id);
+    setEditingId(activity.id);
+    setEditData({
+      description: activity.description,
+      due_date: activity.due_date,
+      end_time: activity.end_time || '',
+      progress: activity.progress
+    });
+  };
+
+  const handleEditButtonClick = (activity: TiTaskActivity, event: React.MouseEvent) => {
+    event.stopPropagation();
+    console.log('Edit button clicked for activity:', activity.id);
+    
+    if (editingId === activity.id) {
       return;
     }
 
@@ -150,16 +188,36 @@ export function ModernActivityList({
     return (
       <div 
         className={`
-          group relative border rounded-lg p-4 transition-all duration-200 cursor-pointer
+          group relative border rounded-lg p-4 transition-all duration-200
           ${isEditing ? 'ring-2 ring-primary shadow-md bg-background' : 'hover:shadow-sm hover:bg-muted/30'}
           ${overdueStatus && isOverdueRow ? 'border-red-200 bg-red-50/30' : 'border-border'}
           ${activity.completed ? 'bg-green-50/30 border-green-200' : ''}
         `}
-        onClick={(e) => handleRowClick(activity, e)}
       >
-        <div className="grid grid-cols-12 gap-4 items-center">
+        {/* Edit Button (visible on hover or when editing) */}
+        {isAdmin && !isEditing && (
+          <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={(e) => handleEditButtonClick(activity, e)}
+              className="h-8 w-8 p-0 bg-background/80 hover:bg-background shadow-sm border"
+              title="Editar actividad"
+            >
+              <Edit3 className="h-4 w-4" />
+            </Button>
+          </div>
+        )}
+
+        <div 
+          className={`grid gap-4 items-center ${isEditing ? '' : 'cursor-pointer'}`}
+          onClick={isEditing ? undefined : (e) => handleRowClick(activity, e)}
+          style={{
+            gridTemplateColumns: 'auto 1fr auto auto auto auto'
+          }}
+        >
           {/* Checkbox & Number */}
-          <div className="col-span-1 flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-[100px]">
             <Button
               variant="ghost"
               size="sm"
@@ -178,7 +236,7 @@ export function ModernActivityList({
           </div>
 
           {/* Description */}
-          <div className="col-span-5">
+          <div className="flex-1 min-w-0">
             {isEditing ? (
               <Textarea
                 value={editData.description}
@@ -202,7 +260,7 @@ export function ModernActivityList({
           </div>
 
           {/* Due Date */}
-          <div className="col-span-2">
+          <div className="min-w-[120px]">
             {isEditing ? (
               <Input
                 type="date"
@@ -219,7 +277,7 @@ export function ModernActivityList({
           </div>
 
           {/* Time */}
-          <div className="col-span-1">
+          <div className="min-w-[80px]">
             {isEditing ? (
               <Input
                 type="time"
@@ -240,7 +298,7 @@ export function ModernActivityList({
           </div>
 
           {/* Progress */}
-          <div className="col-span-2">
+          <div className="min-w-[120px]">
             {isEditing ? (
               <div className="space-y-2">
                 <Slider
@@ -261,7 +319,7 @@ export function ModernActivityList({
           </div>
 
           {/* Actions */}
-          <div className="col-span-1 flex justify-end">
+          <div className="min-w-[80px] flex justify-end">
             {isEditing ? (
               <div className="flex gap-1">
                 <Button
@@ -345,7 +403,7 @@ export function ModernActivityList({
         {/* Helper text for admins */}
         {isAdmin && activities.length > 0 && (
           <div className="text-sm text-muted-foreground bg-muted/30 p-3 rounded-lg border">
-            💡 <strong>Consejo:</strong> Haz clic en cualquier fila para editar la actividad. El botón de eliminar aparece al pasar el mouse.
+            💡 <strong>Consejo:</strong> Haz clic en cualquier fila o usa el botón de editar que aparece al pasar el mouse para editar la actividad.
           </div>
         )}
 
