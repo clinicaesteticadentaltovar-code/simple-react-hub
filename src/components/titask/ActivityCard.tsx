@@ -26,7 +26,7 @@ interface ActivityCardProps {
   activity: TiTaskActivity;
   isAdmin: boolean;
   onUpdate: (activityId: string, updates: Partial<TiTaskActivity>) => Promise<any>;
-  onDelete: (activityId: string) => Promise<void>;
+  onDelete: (activityId: string, taskId: string) => Promise<boolean>;
   onToggleComplete: (activity: TiTaskActivity) => Promise<any>;
   variant?: 'default' | 'overdue' | 'completed';
 }
@@ -74,7 +74,7 @@ export function ActivityCard({
     if (window.confirm('¿Estás seguro de eliminar esta actividad?')) {
       try {
         setIsLoading(true);
-        await onDelete(activity.id);
+        await onDelete(activity.id, activity.ti_task_id);
         toast({
           title: "Actividad eliminada",
           description: "La actividad ha sido eliminada correctamente",

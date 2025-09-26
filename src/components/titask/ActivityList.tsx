@@ -8,18 +8,15 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Slider } from '@/components/ui/slider';
 import { ActivityCard } from './ActivityCard';
+import { ActivityActions } from './ActivityActions';
 import { TiTaskActivity } from '@/types/tiTask';
 import { useToast } from '@/hooks/use-toast';
-import { isDateInPast, getTodayDateString, formatDateSafe } from '@/utils/dateUtils';
+import { isDateInPast, formatDateSafe } from '@/utils/dateUtils';
 import { 
   CheckCircle2, 
   Clock, 
   AlertTriangle,
   Activity as ActivityIcon,
-  Edit3,
-  Save,
-  X,
-  Trash2,
   Circle,
   Calendar
 } from 'lucide-react';
@@ -28,8 +25,10 @@ interface ActivityListProps {
   activities: TiTaskActivity[];
   isLoading: boolean;
   isAdmin: boolean;
+  isUpdating?: string | null;
+  isDeleting?: string | null;
   onUpdateActivity: (activityId: string, updates: Partial<TiTaskActivity>) => Promise<any>;
-  onDeleteActivity: (activityId: string) => Promise<void>;
+  onDeleteActivity: (activityId: string, taskId: string) => Promise<boolean>;
   onToggleComplete: (activity: TiTaskActivity) => Promise<any>;
 }
 
@@ -37,13 +36,14 @@ export function ActivityList({
   activities,
   isLoading,
   isAdmin,
+  isUpdating,
+  isDeleting,
   onUpdateActivity,
   onDeleteActivity,
   onToggleComplete
 }: ActivityListProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editData, setEditData] = useState<any>({});
-  const [isUpdating, setIsUpdating] = useState(false);
+  const [editData, setEditData] = useState<Partial<TiTaskActivity>>({});
   const { toast } = useToast();
 
   // Remove local formatDate function - using formatDateSafe from dateUtils instead
@@ -62,6 +62,7 @@ export function ActivityList({
   };
 
   const handleEdit = (activity: TiTaskActivity) => {
+    console.log('🖊️ Starting edit for activity:', activity.id);
     setEditingId(activity.id);
     setEditData({
       description: activity.description,
@@ -72,34 +73,40 @@ export function ActivityList({
   };
 
   const handleSave = async (activityId: string) => {
-    try {
-      setIsUpdating(true);
-      await onUpdateActivity(activityId, editData);
-      setEditingId(null);
+    console.log('💾 Saving activity:', { activityId, editData });
+    
+    if (!editData.description?.trim()) {
       toast({
-        title: "Actividad actualizada",
-        description: "Los cambios han sido guardados correctamente",
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "No se pudo actualizar la actividad",
+        title: "Error de validación",
+        description: "La descripción no puede estar vacía",
         variant: "destructive",
       });
-    } finally {
-      setIsUpdating(false);
+      return;
+    }
+
+    try {
+      const result = await onUpdateActivity(activityId, editData);
+      if (result) {
+        setEditingId(null);
+        setEditData({});
+      }
+    } catch (error) {
+      console.error('Error in handleSave:', error);
     }
   };
 
   const handleCancel = () => {
+    console.log('❌ Cancelling edit');
     setEditingId(null);
     setEditData({});
   };
 
   const handleToggle = async (activity: TiTaskActivity) => {
+    console.log('🔄 Toggling activity completion:', activity.id);
     try {
       await onToggleComplete(activity);
     } catch (error) {
+      console.error('Error in handleToggle:', error);
       toast({
         title: "Error",
         description: "No se pudo cambiar el estado de la actividad",
@@ -108,23 +115,35 @@ export function ActivityList({
     }
   };
 
-  const handleDelete = async (activityId: string) => {
-    if (window.confirm('¿Estás seguro de eliminar esta actividad?')) {
-      try {
-        await onDeleteActivity(activityId);
-        toast({
-          title: "Actividad eliminada",
-          description: "La actividad ha sido eliminada correctamente",
-        });
-      } catch (error) {
-        toast({
-          title: "Error",
-          description: "No se pudo eliminar la actividad",
-          variant: "destructive",
-        });
-      }
+  const handleDelete = async (activity: TiTaskActivity) => {
+    console.log('🗑️ Attempting to delete activity:', activity.id);
+    
+    // Extract taskId from the activity or use a prop - we need to get this from somewhere
+    // For now, let's get it from the first activity's ti_task_id
+    const taskId = activity.ti_task_id;
+    
+    if (!taskId) {
+      toast({
+        title: "Error",
+        description: "No se pudo obtener el ID de la tarea",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      await onDeleteActivity(activity.id, taskId);
+    } catch (error) {
+      console.error('Error in handleDelete:', error);
     }
   };
+
+  const handleDeleteForCard = async (activityId: string, taskId: string) => {
+    console.log('📋 Delete for card called:', { activityId, taskId });
+    return await onDeleteActivity(activityId, taskId);
+  };
+
+  // ... keep existing code
 
   // Activity Table Row Component
   const ActivityTableRow = ({ activity, isOverdueRow = false }: { activity: TiTaskActivity, isOverdueRow?: boolean }) => {
@@ -234,49 +253,17 @@ export function ActivityList({
         {/* Actions */}
         {isAdmin && (
           <TableCell className="w-24">
-            <div className="flex gap-1">
-              {!isEditing ? (
-                <>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleEdit(activity)}
-                    className="h-8 w-8 p-0"
-                  >
-                    <Edit3 className="h-3 w-3" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleDelete(activity.id)}
-                    className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleCancel}
-                    disabled={isUpdating}
-                    className="h-8 w-8 p-0"
-                  >
-                    <X className="h-3 w-3" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleSave(activity.id)}
-                    disabled={isUpdating}
-                    className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
-                  >
-                    <Save className="h-3 w-3" />
-                  </Button>
-                </>
-              )}
-            </div>
+            <ActivityActions
+              activity={activity}
+              isAdmin={isAdmin}
+              isEditing={isEditing}
+              isUpdating={isUpdating === activity.id}
+              isDeleting={isDeleting === activity.id}
+              onEdit={() => handleEdit(activity)}
+              onCancel={handleCancel}
+              onSave={() => handleSave(activity.id)}
+              onDelete={() => handleDelete(activity)}
+            />
           </TableCell>
         )}
       </TableRow>
@@ -411,7 +398,7 @@ export function ActivityList({
                   activity={activity}
                   isAdmin={isAdmin}
                   onUpdate={onUpdateActivity}
-                  onDelete={onDeleteActivity}
+                  onDelete={handleDeleteForCard}
                   onToggleComplete={onToggleComplete}
                   variant="completed"
                 />
