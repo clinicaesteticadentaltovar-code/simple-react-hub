@@ -27,8 +27,6 @@ export function ActivityManager({ taskId, isAdmin }: ActivityManagerProps) {
   const {
     activities,
     isLoading,
-    isUpdating,
-    isDeleting,
     updateActivity,
     deleteActivity,
     toggleComplete,
@@ -159,10 +157,8 @@ export function ActivityManager({ taskId, isAdmin }: ActivityManagerProps) {
                 activities={activities}
                 isLoading={isLoading}
                 isAdmin={isAdmin}
-                isUpdating={isUpdating}
-                isDeleting={isDeleting}
                 onUpdateActivity={updateActivity}
-                onDeleteActivity={deleteActivity}
+                onDeleteActivity={(activityId) => deleteActivity(activityId, taskId)}
                 onToggleComplete={toggleComplete}
               />
             </div>

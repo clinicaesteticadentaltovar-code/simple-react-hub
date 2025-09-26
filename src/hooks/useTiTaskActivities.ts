@@ -7,8 +7,6 @@ import { getTodayDateString, isDateInPast, normalizeDateString, getDateDebugInfo
 export const useTiTaskActivities = (tiTaskId?: string) => {
   const [activities, setActivities] = useState<TiTaskActivity[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [isUpdating, setIsUpdating] = useState<string | null>(null);
-  const [isDeleting, setIsDeleting] = useState<string | null>(null);
   const { toast } = useToast();
 
   const loadActivities = useCallback(async (taskId: string) => {
@@ -234,103 +232,94 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
   };
 
   const updateActivity = async (activityId: string, updates: Partial<TiTaskActivity>) => {
-    console.log('🔄 Starting activity update:', { activityId, updates });
-    
-    if (!activityId?.trim()) {
-      toast({
-        title: "Error de validación",
-        description: "ID de actividad inválido",
-        variant: "destructive",
-      });
-      return null;
-    }
-
     try {
-      setIsUpdating(activityId);
-
-      // Validate user permissions
-      const user = await validateUserPermissions();
-      if (!user) {
-        setIsUpdating(null);
+      // Validate required inputs
+      if (!activityId?.trim()) {
+        toast({
+          title: "Error de validación",
+          description: "ID de actividad inválido",
+          variant: "destructive",
+        });
         return null;
       }
 
-      // Prepare clean updates
-      const cleanUpdates: Partial<TiTaskActivity> = {};
+      // Validate user permissions
+      const user = await validateUserPermissions();
+      if (!user) return null;
 
-      // Validate and clean description
-      if (updates.description !== undefined) {
-        const trimmedDescription = updates.description.trim();
-        if (!trimmedDescription) {
-          toast({
-            title: "Error de validación",
-            description: "La descripción no puede estar vacía",
-            variant: "destructive",
-          });
-          setIsUpdating(null);
-          return null;
-        }
-        cleanUpdates.description = trimmedDescription;
+      // Validate description if provided
+      if (updates.description !== undefined && !updates.description?.trim()) {
+        toast({
+          title: "Error de validación",
+          description: "La descripción no puede estar vacía",
+          variant: "destructive",
+        });
+        return null;
       }
 
-      // Validate and normalize progress
+      // Validate and normalize progress if provided
       if (updates.progress !== undefined) {
-        cleanUpdates.progress = Math.max(0, Math.min(100, Math.floor(updates.progress)));
+        updates.progress = Math.max(0, Math.min(100, Math.floor(updates.progress)));
         
-        // Auto-complete logic
-        if (cleanUpdates.progress === 100) {
-          cleanUpdates.completed = true;
-          cleanUpdates.completed_at = new Date().toISOString();
-        } else if (cleanUpdates.progress < 100 && updates.completed) {
-          cleanUpdates.completed = false;
-          cleanUpdates.completed_at = null;
+        // Auto-complete if progress is 100%
+        if (updates.progress === 100) {
+          updates.completed = true;
+          updates.completed_at = new Date().toISOString();
+        } else if (updates.progress < 100 && updates.completed) {
+          // If progress is less than 100% but marked as completed, unmark it
+          updates.completed = false;
+          updates.completed_at = null;
         }
       }
 
-      // Handle completion status changes
-      if (updates.completed !== undefined && updates.progress === undefined) {
-        cleanUpdates.completed = updates.completed;
-        cleanUpdates.completed_at = updates.completed ? new Date().toISOString() : null;
-        if (updates.completed) {
-          cleanUpdates.progress = 100;
-        }
-      }
-
-      // Validate due date
+      // Validate due date if provided
       if (updates.due_date) {
         const normalizedDueDate = normalizeDateString(updates.due_date);
+        
+        console.log('📝 Update activity - Date validation:', {
+          dueDate: normalizedDueDate,
+          today: getTodayDateString(),
+          isInPast: isDateInPast(normalizedDueDate),
+          rawInput: updates.due_date,
+          debugInfo: getDateDebugInfo()
+        });
+        
         if (isDateInPast(normalizedDueDate)) {
           toast({
             title: "Error de validación",
             description: "La fecha límite no puede ser anterior a hoy",
             variant: "destructive",
           });
-          setIsUpdating(null);
           return null;
         }
-        cleanUpdates.due_date = normalizedDueDate;
+        
+        // Normalize the date
+        updates.due_date = normalizedDueDate;
       }
 
-      // Validate end time
+      // Validate end time format if provided
       if (updates.end_time !== undefined) {
-        if (updates.end_time === '' || updates.end_time === null) {
-          cleanUpdates.end_time = null;
-        } else if (!/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(updates.end_time)) {
+        if (updates.end_time === '') {
+          updates.end_time = null;
+        } else if (updates.end_time && !/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(updates.end_time)) {
           toast({
             title: "Error de validación",
             description: "Formato de hora inválido (HH:MM)",
             variant: "destructive",
           });
-          setIsUpdating(null);
           return null;
-        } else {
-          cleanUpdates.end_time = updates.end_time;
         }
       }
 
-      console.log('📝 Sending update to database:', { activityId, cleanUpdates });
+      // Clean up the updates object
+      const cleanUpdates = { ...updates };
+      if (cleanUpdates.description) {
+        cleanUpdates.description = cleanUpdates.description.trim();
+      }
 
-      // Perform database update
+      console.log('Updating activity with data:', { activityId, updates: cleanUpdates });
+
+      // Update activity
       const { data, error } = await supabase
         .from('ti_task_activities')
         .update(cleanUpdates)
@@ -339,109 +328,67 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
         .single();
 
       if (error) {
-        console.error('❌ Database update error:', error);
+        console.error('Error updating TI task activity:', error);
         toast({
           title: "Error",
           description: `No se pudo actualizar la actividad: ${error.message}`,
           variant: "destructive",
         });
-        setIsUpdating(null);
         return null;
       }
 
-      console.log('✅ Activity updated successfully:', data);
-
-      // Update local state
+      // Update local state optimistically
       setActivities(prev => prev.map(activity => 
         activity.id === activityId ? { ...activity, ...cleanUpdates } : activity
       ));
 
       toast({
-        title: "Actividad actualizada",
-        description: "Los cambios han sido guardados correctamente",
+        title: "Éxito",
+        description: "Actividad actualizada correctamente",
       });
 
-      setIsUpdating(null);
       return data;
-
     } catch (error) {
-      console.error('❌ Unexpected error updating activity:', error);
+      console.error('Unexpected error updating TI task activity:', error);
       toast({
         title: "Error",
         description: "Error inesperado al actualizar la actividad",
         variant: "destructive",
       });
-      setIsUpdating(null);
       return null;
     }
   };
 
   const deleteActivity = async (activityId: string, taskId: string) => {
-    console.log('🗑️ Starting activity deletion:', { activityId, taskId });
-
-    if (!activityId?.trim() || !taskId?.trim()) {
-      toast({
-        title: "Error de validación",
-        description: "IDs inválidos para eliminar actividad",
-        variant: "destructive",
-      });
-      return false;
-    }
-
     try {
-      setIsDeleting(activityId);
-
-      // Validate user permissions
-      const user = await validateUserPermissions();
-      if (!user) {
-        setIsDeleting(null);
-        return false;
-      }
-
-      console.log('🔍 Deleting activity from database...');
-
       const { error } = await supabase
         .from('ti_task_activities')
         .delete()
         .eq('id', activityId);
 
       if (error) {
-        console.error('❌ Database deletion error:', error);
+        console.error('Error deleting TI task activity:', error);
         toast({
           title: "Error",
-          description: `No se pudo eliminar la actividad: ${error.message}`,
+          description: "No se pudo eliminar la actividad",
           variant: "destructive",
         });
-        setIsDeleting(null);
-        return false;
+        return;
       }
 
-      console.log('✅ Activity deleted successfully');
-
-      // Update local state immediately
-      setActivities(prev => prev.filter(activity => activity.id !== activityId));
-
       toast({
-        title: "Actividad eliminada",
-        description: "La actividad ha sido eliminada correctamente",
+        title: "Éxito",
+        description: "Actividad eliminada correctamente",
       });
 
-      setIsDeleting(null);
-      
-      // Refresh activities to ensure consistency
       await loadActivities(taskId);
-      
-      return true;
-
     } catch (error) {
-      console.error('❌ Unexpected error deleting activity:', error);
+      console.error('Error deleting TI task activity:', error);
       toast({
         title: "Error",
-        description: "Error inesperado al eliminar la actividad",
+        description: "Error al eliminar la actividad",
         variant: "destructive",
       });
-      setIsDeleting(null);
-      return false;
     }
   };
 
@@ -487,8 +434,6 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
   return {
     activities,
     isLoading,
-    isUpdating,
-    isDeleting,
     loadActivities,
     addActivity,
     updateActivity,
