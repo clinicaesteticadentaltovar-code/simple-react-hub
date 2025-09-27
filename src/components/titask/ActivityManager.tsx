@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/table';
 import { ActivityFormModal } from './ActivityFormModal';
 import { useTiTaskActivities } from '@/hooks/useTiTaskActivities';
-import { isDateInPast, formatDateSafe, normalizeDateString } from '@/utils/dateUtils';
+import { isDateInPast, formatDateSafe, normalizeDateString, getTodayDateString } from '@/utils/dateUtils';
 import { format, isToday } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { 
@@ -319,16 +319,22 @@ export function ActivityManager({ taskId, isAdmin }: ActivityManagerProps) {
                           </TableCell>
                           <TableCell>
                             {isAdmin && editingFullActivity === activity.id ? (
-                              isToday(new Date(editActivityData[activity.id]?.due_date || activity.due_date)) ? (
-                                <Input
-                                  type="time"
-                                  value={editActivityData[activity.id]?.end_time ?? activity.end_time ?? ""}
-                                  onChange={(e) => updateEditData(activity.id, 'end_time', e.target.value)}
-                                  className="w-20"
-                                />
-                              ) : (
-                                <span className="text-muted-foreground text-sm">-</span>
-                              )
+                              (() => {
+                                const selectedDate = editActivityData[activity.id]?.due_date || activity.due_date;
+                                const today = getTodayDateString();
+                                const isCurrentOrFuture = selectedDate >= today;
+                                
+                                return isCurrentOrFuture ? (
+                                  <Input
+                                    type="time"
+                                    value={editActivityData[activity.id]?.end_time ?? activity.end_time ?? ""}
+                                    onChange={(e) => updateEditData(activity.id, 'end_time', e.target.value)}
+                                    className="w-20"
+                                  />
+                                ) : (
+                                  <span className="text-muted-foreground text-sm">-</span>
+                                );
+                              })()
                             ) : (
                               activity.end_time ? (
                                 <span className="text-sm">{activity.end_time}</span>
