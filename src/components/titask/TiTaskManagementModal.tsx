@@ -6,7 +6,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { TiTaskWithActivities } from '@/types/tiTask';
 import { TiTaskForm } from './TiTaskForm';
 import { ActivityManager } from './ActivityManager';
-import { TiTaskGanttChart } from './TiTaskGanttChart';
+import { DhtmlxTiTaskGanttChart } from './DhtmlxTiTaskGanttChart';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { FileText, Activity, Info, Calendar } from 'lucide-react';
 
@@ -131,7 +131,7 @@ export function TiTaskManagementModal({
             <TabsContent value="gantt" className="mt-0 h-full">
               <ScrollArea className="h-[calc(85vh-150px)]">
                 <div className="p-4">
-                  <TiTaskGanttChart
+                  <DhtmlxTiTaskGanttChart
                     activities={task.activities || []}
                     taskTitle={task.subject}
                   />
