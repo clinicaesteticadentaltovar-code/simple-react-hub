@@ -22,7 +22,7 @@ export function TiTaskGanttChart({
   taskTitle,
   onActivityUpdate 
 }: TiTaskGanttChartProps) {
-  const [zoomLevel, setZoomLevel] = useState(1);
+  const [zoomLevel, setZoomLevel] = useState(2.25); // 225% zoom para mejor visibilidad de "Hoy"
   const [viewStartDate, setViewStartDate] = useState<Date | null>(null);
   const [hoveredActivity, setHoveredActivity] = useState<string | null>(null);
   const [selectedActivity, setSelectedActivity] = useState<string | null>(null);
@@ -175,7 +175,7 @@ export function TiTaskGanttChart({
   };
 
   const resetView = () => {
-    setZoomLevel(1);
+    setZoomLevel(2.25); // Reset to optimal zoom for viewing "Hoy" line
     setViewStartDate(null);
   };
 
@@ -195,6 +195,7 @@ export function TiTaskGanttChart({
   const completedActivities = activities.filter(a => a.completed).length;
   const totalActivities = activities.length;
   const overdueActivities = chartData?.activities.filter(a => a.isOverdue).length || 0;
+  const inProgressActivities = activities.filter(a => !a.completed && a.progress > 0 && !isDateInPast(a.due_date)).length;
 
   return (
     <Card className="w-full">
@@ -541,7 +542,7 @@ export function TiTaskGanttChart({
               <div className="text-sm text-muted-foreground">Completadas</div>
             </Card>
             <Card className="p-4 text-center">
-              <div className="text-2xl font-bold text-yellow-600">{totalActivities - completedActivities - overdueActivities}</div>
+              <div className="text-2xl font-bold text-yellow-600">{inProgressActivities}</div>
               <div className="text-sm text-muted-foreground">En progreso</div>
             </Card>
             <Card className="p-4 text-center">
