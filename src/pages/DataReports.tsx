@@ -1,13 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { AgGridReact } from 'ag-grid-react';
-import { Bar, Line, Pie } from 'react-chartjs-2';
+import React, { useState } from 'react';
+import { Bar, Pie } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
   CategoryScale,
   LinearScale,
   BarElement,
-  LineElement,
-  PointElement,
   Title,
   Tooltip,
   Legend,
@@ -18,24 +15,24 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { DatePickerWithRange } from "@/components/DatePickerWithRange";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Download, FileBarChart, Wrench, Ticket } from "lucide-react";
+import { Download, FileBarChart, Wrench, Ticket as TicketIcon } from "lucide-react";
 import { useTickets } from "@/hooks/useTickets";
 import { useTiTasks } from "@/hooks/useTiTasks";
 import { Badge } from "@/components/ui/badge";
 import { format, startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfQuarter, endOfQuarter, startOfYear, endOfYear, isWithinInterval } from "date-fns";
 import { es } from "date-fns/locale";
-import { ColDef } from "ag-grid-community";
 import { DateRange } from "react-day-picker";
-
-import 'ag-grid-community/styles/ag-grid.css';
-import 'ag-grid-community/styles/ag-theme-alpine.css';
+import { TicketTableView } from "@/components/TicketTableView";
+import { TiTaskTableView } from "@/components/TiTaskTableView";
+import { TicketDetailModal } from "@/components/TicketDetailModal";
+import { TiTaskManagementModal } from "@/components/titask/TiTaskManagementModal";
+import { Ticket } from "@/types/ticket";
+import { TiTaskWithActivities } from "@/types/tiTask";
 
 ChartJS.register(
   CategoryScale,
   LinearScale,
   BarElement,
-  LineElement,
-  PointElement,
   Title,
   Tooltip,
   Legend,
@@ -47,6 +44,8 @@ export default function DataReports() {
   const { tiTasks } = useTiTasks();
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [selectedPeriod, setSelectedPeriod] = useState('all');
+  const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
+  const [selectedTiTask, setSelectedTiTask] = useState<TiTaskWithActivities | null>(null);
 
   // Function to get date range based on selected period
   const getDateRangeFromPeriod = (period: string) => {
@@ -95,223 +94,47 @@ export default function DataReports() {
   const filteredTickets = filterByDate(tickets || [], 'createdAt');
   const filteredTiTasks = filterByDate(tiTasks || [], 'created_at');
 
-  // Procesar datos de tickets filtrados
-  const ticketRowData = filteredTickets?.map(ticket => ({
-    codigo: ticket.code,
-    titulo: ticket.subject,
-    estado: ticket.status,
-    prioridad: ticket.priority,
-    categoria: ticket.category,
-    solicitante: ticket.requester,
-    area: ticket.requesterArea,
-    sede: ticket.requesterSede,
-    fechaCreacion: format(new Date(ticket.createdAt), 'dd/MM/yyyy', { locale: es }),
-    progreso: ticket.activitiesProgressAvg || 0
-  })) || [];
+  // Handlers for viewing tickets and tasks
+  const handleViewTicket = (ticket: Ticket) => {
+    setSelectedTicket(ticket);
+  };
 
-  const ticketColumns: ColDef[] = [
-    { 
-      field: 'codigo', 
-      headerName: 'Código', 
-      width: 120,
-      filter: 'agTextColumnFilter',
-      pinned: 'left'
-    },
-    { 
-      field: 'titulo', 
-      headerName: 'Título', 
-      width: 250,
-      filter: 'agTextColumnFilter'
-    },
-    { 
-      field: 'estado', 
-      headerName: 'Estado', 
-      width: 120,
-      filter: 'agSetColumnFilter',
-      cellRenderer: (params: any) => {
-        const statusColors = {
-          'open': 'bg-blue-100 text-blue-800',
-          'in_progress': 'bg-yellow-100 text-yellow-800',
-          'resolved': 'bg-green-100 text-green-800',
-          'closed': 'bg-gray-100 text-gray-800'
-        };
-        const statusLabels = {
-          'open': 'Abierto',
-          'in_progress': 'En Progreso',
-          'resolved': 'Resuelto',
-          'closed': 'Cerrado'
-        };
-        return `<span class="px-2 py-1 rounded-full text-xs ${statusColors[params.value as keyof typeof statusColors] || 'bg-gray-100 text-gray-800'}">${statusLabels[params.value as keyof typeof statusLabels] || params.value}</span>`;
-      }
-    },
-    { 
-      field: 'prioridad', 
-      headerName: 'Prioridad', 
-      width: 120,
-      filter: 'agSetColumnFilter'
-    },
-    { 
-      field: 'categoria', 
-      headerName: 'Categoría', 
-      width: 150,
-      filter: 'agSetColumnFilter'
-    },
-    { 
-      field: 'solicitante', 
-      headerName: 'Solicitante', 
-      width: 180,
-      filter: 'agTextColumnFilter'
-    },
-    { 
-      field: 'area', 
-      headerName: 'Área', 
-      width: 120,
-      filter: 'agSetColumnFilter'
-    },
-    { 
-      field: 'sede', 
-      headerName: 'Sede', 
-      width: 120,
-      filter: 'agSetColumnFilter'
-    },
-    { 
-      field: 'fechaCreacion', 
-      headerName: 'Fecha Creación', 
-      width: 140,
-      filter: 'agDateColumnFilter',
-      filterParams: {
-        comparator: (filterDate: Date, cellValue: string) => {
-          const cellDate = new Date(cellValue.split('/').reverse().join('-'));
-          if (cellDate < filterDate) return -1;
-          if (cellDate > filterDate) return 1;
-          return 0;
-        },
-      }
-    },
-    { 
-      field: 'progreso', 
-      headerName: 'Progreso %', 
-      width: 120,
-      filter: 'agNumberColumnFilter',
-      cellRenderer: (params: any) => {
-        return `<div class="flex items-center">
-          <div class="w-full bg-gray-200 rounded-full h-2 mr-2">
-            <div class="bg-blue-600 h-2 rounded-full" style="width: ${params.value}%"></div>
-          </div>
-          <span class="text-xs">${params.value}%</span>
-        </div>`;
-      }
-    }
-  ];
+  const handleViewTiTask = (task: TiTaskWithActivities) => {
+    setSelectedTiTask(task);
+  };
 
-  // Procesar datos de TI Tasks filtrados
-  const tiTaskRowData = filteredTiTasks?.map(task => ({
-    codigo: task.code,
-    titulo: task.subject,
-    estado: task.status,
-    prioridad: task.priority,
-    categoria: task.category,
-    asignado: task.assignee,
-    area: task.area,
-    sede: task.sede,
-    fechaCreacion: format(new Date(task.created_at), 'dd/MM/yyyy', { locale: es }),
-    progreso: task.activities_progress_avg || 0
-  })) || [];
+  // Export functions
+  const exportTicketsToCSV = () => {
+    const ticketData = filteredTickets?.map(ticket => ({
+      codigo: ticket.code,
+      titulo: ticket.subject,
+      estado: ticket.status,
+      prioridad: ticket.priority,
+      categoria: ticket.category,
+      solicitante: ticket.requester,
+      area: ticket.requesterArea,
+      sede: ticket.requesterSede,
+      fechaCreacion: format(new Date(ticket.createdAt), 'dd/MM/yyyy', { locale: es }),
+      progreso: ticket.activitiesProgressAvg || 0
+    })) || [];
+    exportToCSV(ticketData, 'tickets-report');
+  };
 
-  const tiTaskColumns: ColDef[] = [
-    { 
-      field: 'codigo', 
-      headerName: 'Código', 
-      width: 120,
-      filter: 'agTextColumnFilter',
-      pinned: 'left'
-    },
-    { 
-      field: 'titulo', 
-      headerName: 'Título', 
-      width: 250,
-      filter: 'agTextColumnFilter'
-    },
-    { 
-      field: 'estado', 
-      headerName: 'Estado', 
-      width: 120,
-      filter: 'agSetColumnFilter',
-      cellRenderer: (params: any) => {
-        const statusColors = {
-          'open': 'bg-blue-100 text-blue-800',
-          'in_progress': 'bg-yellow-100 text-yellow-800',
-          'resolved': 'bg-green-100 text-green-800',
-          'closed': 'bg-gray-100 text-gray-800'
-        };
-        const statusLabels = {
-          'open': 'Abierto',
-          'in_progress': 'En Progreso',
-          'resolved': 'Resuelto',
-          'closed': 'Cerrado'
-        };
-        return `<span class="px-2 py-1 rounded-full text-xs ${statusColors[params.value as keyof typeof statusColors] || 'bg-gray-100 text-gray-800'}">${statusLabels[params.value as keyof typeof statusLabels] || params.value}</span>`;
-      }
-    },
-    { 
-      field: 'prioridad', 
-      headerName: 'Prioridad', 
-      width: 120,
-      filter: 'agSetColumnFilter'
-    },
-    { 
-      field: 'categoria', 
-      headerName: 'Categoría', 
-      width: 150,
-      filter: 'agSetColumnFilter'
-    },
-    { 
-      field: 'asignado', 
-      headerName: 'Asignado', 
-      width: 200,
-      filter: 'agTextColumnFilter'
-    },
-    { 
-      field: 'area', 
-      headerName: 'Área', 
-      width: 120,
-      filter: 'agSetColumnFilter'
-    },
-    { 
-      field: 'sede', 
-      headerName: 'Sede', 
-      width: 120,
-      filter: 'agSetColumnFilter'
-    },
-    { 
-      field: 'fechaCreacion', 
-      headerName: 'Fecha Creación', 
-      width: 140,
-      filter: 'agDateColumnFilter',
-      filterParams: {
-        comparator: (filterDate: Date, cellValue: string) => {
-          const cellDate = new Date(cellValue.split('/').reverse().join('-'));
-          if (cellDate < filterDate) return -1;
-          if (cellDate > filterDate) return 1;
-          return 0;
-        },
-      }
-    },
-    { 
-      field: 'progreso', 
-      headerName: 'Progreso %', 
-      width: 120,
-      filter: 'agNumberColumnFilter',
-      cellRenderer: (params: any) => {
-        return `<div class="flex items-center">
-          <div class="w-full bg-gray-200 rounded-full h-2 mr-2">
-            <div class="bg-green-600 h-2 rounded-full" style="width: ${params.value}%"></div>
-          </div>
-          <span class="text-xs">${params.value}%</span>
-        </div>`;
-      }
-    }
-  ];
+  const exportTiTasksToCSV = () => {
+    const tiTaskData = filteredTiTasks?.map(task => ({
+      codigo: task.code,
+      titulo: task.subject,
+      estado: task.status,
+      prioridad: task.priority,
+      categoria: task.category,
+      asignado: task.assignee,
+      area: task.area,
+      sede: task.sede,
+      fechaCreacion: format(new Date(task.created_at), 'dd/MM/yyyy', { locale: es }),
+      progreso: task.activities_progress_avg || 0
+    })) || [];
+    exportToCSV(tiTaskData, 'titasks-report');
+  };
 
   // Datos para gráficos de tickets filtrados
   const ticketStatusData = {
@@ -474,7 +297,7 @@ export default function DataReports() {
       <Tabs defaultValue="tickets" className="space-y-6">
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="tickets" className="flex items-center gap-2">
-            <Ticket className="h-4 w-4" />
+            <TicketIcon className="h-4 w-4" />
             Reportes de Tickets
           </TabsTrigger>
           <TabsTrigger value="titasks" className="flex items-center gap-2">
@@ -557,35 +380,21 @@ export default function DataReports() {
           {/* Tabla de Tickets */}
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle>Detalle de Tickets</CardTitle>
+              <CardTitle>Detalle de Tickets ({filteredTickets?.length || 0})</CardTitle>
               <Button 
                 variant="outline" 
                 size="sm" 
-                onClick={() => exportToCSV(ticketRowData, 'tickets-report')}
+                onClick={exportTicketsToCSV}
               >
                 <Download className="h-4 w-4 mr-2" />
                 Exportar CSV
               </Button>
             </CardHeader>
-            <CardContent>
-              <div className="ag-theme-alpine" style={{ height: 500, width: '100%' }}>
-                <AgGridReact
-                  rowData={ticketRowData}
-                  columnDefs={ticketColumns}
-                  pagination={true}
-                  paginationPageSize={20}
-                  defaultColDef={{
-                    sortable: true,
-                    filter: true,
-                    resizable: true,
-                    floatingFilter: true,
-                  }}
-                  enableRangeSelection={true}
-                  rowSelection="multiple"
-                  suppressMovableColumns={false}
-                  animateRows={true}
-                />
-              </div>
+            <CardContent className="p-0">
+              <TicketTableView
+                tickets={filteredTickets || []}
+                onViewTicket={handleViewTicket}
+              />
             </CardContent>
           </Card>
         </TabsContent>
@@ -674,39 +483,43 @@ export default function DataReports() {
           {/* Tabla de TI Tasks */}
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle>Detalle de Tareas TI</CardTitle>
+              <CardTitle>Detalle de Tareas TI ({filteredTiTasks?.length || 0})</CardTitle>
               <Button 
                 variant="outline" 
                 size="sm" 
-                onClick={() => exportToCSV(tiTaskRowData, 'titasks-report')}
+                onClick={exportTiTasksToCSV}
               >
                 <Download className="h-4 w-4 mr-2" />
                 Exportar CSV
               </Button>
             </CardHeader>
-            <CardContent>
-              <div className="ag-theme-alpine" style={{ height: 500, width: '100%' }}>
-                <AgGridReact
-                  rowData={tiTaskRowData}
-                  columnDefs={tiTaskColumns}
-                  pagination={true}
-                  paginationPageSize={20}
-                  defaultColDef={{
-                    sortable: true,
-                    filter: true,
-                    resizable: true,
-                    floatingFilter: true,
-                  }}
-                  enableRangeSelection={true}
-                  rowSelection="multiple"
-                  suppressMovableColumns={false}
-                  animateRows={true}
-                />
-              </div>
+            <CardContent className="p-0">
+              <TiTaskTableView
+                tiTasks={filteredTiTasks || []}
+                onViewTask={handleViewTiTask}
+              />
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Modals */}
+      {selectedTicket && (
+        <TicketDetailModal
+          open={true}
+          onClose={() => setSelectedTicket(null)}
+          ticket={selectedTicket}
+          onUpdateTicket={() => {}}
+        />
+      )}
+
+      {selectedTiTask && (
+        <TiTaskManagementModal
+          isOpen={true}
+          onClose={() => setSelectedTiTask(null)}
+          task={selectedTiTask}
+        />
+      )}
     </div>
   );
 }
