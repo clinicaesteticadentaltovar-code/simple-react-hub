@@ -1,0 +1,333 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import { Trash2, Plus, Edit, Clock, Users } from "lucide-react";
+import { useAutomaticReports } from "@/hooks/useAutomaticReports";
+import { useToast } from "@/hooks/use-toast";
+
+export function AutomaticReportSettings() {
+  const { configs, sentHistory, loading, createConfig, updateConfig, deleteConfig } = useAutomaticReports();
+  const { toast } = useToast();
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingConfig, setEditingConfig] = useState<any>(null);
+  const [formData, setFormData] = useState({
+    name: "",
+    report_type: "both" as "tickets" | "ti_tasks" | "both",
+    recipient_emails: "",
+    work_start_time: "08:00",
+    work_end_time: "18:00",
+    is_active: true
+  });
+
+  const resetForm = () => {
+    setFormData({
+      name: "",
+      report_type: "both",
+      recipient_emails: "",
+      work_start_time: "08:00",
+      work_end_time: "18:00",
+      is_active: true
+    });
+    setEditingConfig(null);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // Validate emails
+    const emailArray = formData.recipient_emails.split(',').map(email => email.trim()).filter(email => email);
+    if (emailArray.length === 0) {
+      toast({
+        title: "Error",
+        description: "Debe agregar al menos un email destinatario",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Validate email format
+    const emailRegex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+    const invalidEmails = emailArray.filter(email => !emailRegex.test(email));
+    if (invalidEmails.length > 0) {
+      toast({
+        title: "Error",
+        description: `Emails inválidos: ${invalidEmails.join(', ')}`,
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      const configData = {
+        ...formData,
+        recipient_emails: emailArray
+      };
+
+      if (editingConfig) {
+        await updateConfig(editingConfig.id, configData);
+      } else {
+        await createConfig(configData);
+      }
+
+      setIsDialogOpen(false);
+      resetForm();
+    } catch (error) {
+      // Error is handled in the hook
+    }
+  };
+
+  const handleEdit = (config: any) => {
+    setEditingConfig(config);
+    setFormData({
+      name: config.name,
+      report_type: config.report_type,
+      recipient_emails: config.recipient_emails.join(', '),
+      work_start_time: config.work_start_time,
+      work_end_time: config.work_end_time,
+      is_active: config.is_active
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleDelete = async (id: string) => {
+    if (window.confirm('¿Está seguro de que desea eliminar esta configuración?')) {
+      await deleteConfig(id);
+    }
+  };
+
+  const formatDateTime = (dateString: string) => {
+    return new Date(dateString).toLocaleString('es-ES');
+  };
+
+  if (loading) {
+    return <div>Cargando configuraciones de reportes...</div>;
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Existing Configurations */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle>Configuraciones de Reportes Automáticos</CardTitle>
+            <CardDescription>
+              Gestiona el envío automático de reportes al final de cada jornada laboral
+            </CardDescription>
+          </div>
+          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <DialogTrigger asChild>
+              <Button onClick={resetForm}>
+                <Plus className="h-4 w-4 mr-2" />
+                Nueva Configuración
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl">
+              <DialogHeader>
+                <DialogTitle>
+                  {editingConfig ? 'Editar Configuración' : 'Nueva Configuración de Reporte'}
+                </DialogTitle>
+                <DialogDescription>
+                  Configure el envío automático de reportes diarios
+                </DialogDescription>
+              </DialogHeader>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="name">Nombre de la Configuración</Label>
+                    <Input
+                      id="name"
+                      value={formData.name}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      placeholder="Ej: Reporte Diario Gerencia"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="report_type">Tipo de Reporte</Label>
+                    <Select value={formData.report_type} onValueChange={(value: any) => setFormData({ ...formData, report_type: value })}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="tickets">Solo Tickets</SelectItem>
+                        <SelectItem value="ti_tasks">Solo Tareas TI</SelectItem>
+                        <SelectItem value="both">Tickets y Tareas TI</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="emails">Emails Destinatarios</Label>
+                  <Textarea
+                    id="emails"
+                    value={formData.recipient_emails}
+                    onChange={(e) => setFormData({ ...formData, recipient_emails: e.target.value })}
+                    placeholder="gerencia@empresa.com, supervisor@empresa.com"
+                    className="min-h-[100px]"
+                    required
+                  />
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Separe múltiples emails con comas
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="start_time">Hora de Inicio de Jornada</Label>
+                    <Input
+                      id="start_time"
+                      type="time"
+                      value={formData.work_start_time}
+                      onChange={(e) => setFormData({ ...formData, work_start_time: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="end_time">Hora de Fin de Jornada</Label>
+                    <Input
+                      id="end_time"
+                      type="time"
+                      value={formData.work_end_time}
+                      onChange={(e) => setFormData({ ...formData, work_end_time: e.target.value })}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center space-x-2">
+                  <Switch
+                    id="is_active"
+                    checked={formData.is_active}
+                    onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked })}
+                  />
+                  <Label htmlFor="is_active">Configuración Activa</Label>
+                </div>
+
+                <DialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                    Cancelar
+                  </Button>
+                  <Button type="submit">
+                    {editingConfig ? 'Actualizar' : 'Crear'} Configuración
+                  </Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </CardHeader>
+        <CardContent>
+          {configs.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              No hay configuraciones de reportes automáticos.
+              <br />
+              Crea una nueva configuración para comenzar.
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {configs.map((config) => (
+                <Card key={config.id} className="border-l-4 border-l-primary">
+                  <CardContent className="p-4">
+                    <div className="flex items-start justify-between">
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                          <h4 className="font-semibold">{config.name}</h4>
+                          <Badge variant={config.is_active ? "default" : "secondary"}>
+                            {config.is_active ? "Activa" : "Inactiva"}
+                          </Badge>
+                          <Badge variant="outline">
+                            {config.report_type === 'both' ? 'Tickets y TI' : 
+                             config.report_type === 'tickets' ? 'Solo Tickets' : 'Solo TI'}
+                          </Badge>
+                        </div>
+                        
+                        <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                          <div className="flex items-center gap-1">
+                            <Clock className="h-3 w-3" />
+                            {config.work_start_time} - {config.work_end_time}
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <Users className="h-3 w-3" />
+                            {config.recipient_emails.length} destinatario(s)
+                          </div>
+                        </div>
+
+                        <div className="text-sm text-muted-foreground">
+                          <strong>Destinatarios:</strong> {config.recipient_emails.join(', ')}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleEdit(config)}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDelete(config.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Sent Reports History */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Historial de Reportes Enviados</CardTitle>
+          <CardDescription>
+            Últimos reportes enviados automáticamente
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {sentHistory.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              No hay reportes enviados aún.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {sentHistory.map((report) => (
+                <div key={report.id} className="flex items-center justify-between p-3 border rounded-lg">
+                  <div>
+                    <div className="font-medium">{report.email_subject || `Reporte ${report.report_type}`}</div>
+                    <div className="text-sm text-muted-foreground">
+                      Enviado a: {report.recipient_emails.join(', ')}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-sm font-medium">
+                      <Badge variant={report.email_status === 'sent' ? 'default' : 'destructive'}>
+                        {report.email_status === 'sent' ? 'Enviado' : 'Error'}
+                      </Badge>
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {formatDateTime(report.sent_at)}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

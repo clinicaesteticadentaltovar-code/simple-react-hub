@@ -44,6 +44,45 @@ export type Database = {
         }
         Relationships: []
       }
+      automatic_report_configs: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          is_active: boolean
+          name: string
+          recipient_emails: string[]
+          report_type: string
+          updated_at: string
+          work_end_time: string
+          work_start_time: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          is_active?: boolean
+          name: string
+          recipient_emails?: string[]
+          report_type: string
+          updated_at?: string
+          work_end_time?: string
+          work_start_time?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          recipient_emails?: string[]
+          report_type?: string
+          updated_at?: string
+          work_end_time?: string
+          work_start_time?: string
+        }
+        Relationships: []
+      }
       email_logs: {
         Row: {
           action: string
@@ -254,6 +293,53 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      sent_reports_history: {
+        Row: {
+          config_id: string
+          created_by: string
+          email_status: string
+          email_subject: string | null
+          error_message: string | null
+          id: string
+          recipient_emails: string[]
+          report_data: Json | null
+          report_type: string
+          sent_at: string
+        }
+        Insert: {
+          config_id: string
+          created_by: string
+          email_status?: string
+          email_subject?: string | null
+          error_message?: string | null
+          id?: string
+          recipient_emails: string[]
+          report_data?: Json | null
+          report_type: string
+          sent_at?: string
+        }
+        Update: {
+          config_id?: string
+          created_by?: string
+          email_status?: string
+          email_subject?: string | null
+          error_message?: string | null
+          id?: string
+          recipient_emails?: string[]
+          report_data?: Json | null
+          report_type?: string
+          sent_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sent_reports_history_config_id_fkey"
+            columns: ["config_id"]
+            isOneToOne: false
+            referencedRelation: "automatic_report_configs"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       support_conversations: {
         Row: {
