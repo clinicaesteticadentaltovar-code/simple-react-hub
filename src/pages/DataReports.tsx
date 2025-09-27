@@ -254,7 +254,7 @@ export default function DataReports() {
         <div>
           <h1 className="text-3xl font-bold text-foreground flex items-center gap-2">
             <FileBarChart className="h-8 w-8 text-primary" />
-            Reportes de Datos
+            Reportes de Gestión
           </h1>
           <p className="text-muted-foreground mt-1">
             Análisis detallado de tickets y tareas de TI
