@@ -48,11 +48,16 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string
+          end_date: string | null
+          frequency: string
           id: string
           is_active: boolean
           name: string
+          period_type: string
           recipient_emails: string[]
           report_type: string
+          send_time: string
+          start_date: string | null
           updated_at: string
           work_end_time: string
           work_start_time: string
@@ -60,11 +65,16 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by: string
+          end_date?: string | null
+          frequency?: string
           id?: string
           is_active?: boolean
           name: string
+          period_type?: string
           recipient_emails?: string[]
           report_type: string
+          send_time?: string
+          start_date?: string | null
           updated_at?: string
           work_end_time?: string
           work_start_time?: string
@@ -72,11 +82,16 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string
+          end_date?: string | null
+          frequency?: string
           id?: string
           is_active?: boolean
           name?: string
+          period_type?: string
           recipient_emails?: string[]
           report_type?: string
+          send_time?: string
+          start_date?: string | null
           updated_at?: string
           work_end_time?: string
           work_start_time?: string
@@ -301,9 +316,13 @@ export type Database = {
           email_status: string
           email_subject: string | null
           error_message: string | null
+          frequency: string | null
           id: string
+          period_type: string | null
           recipient_emails: string[]
           report_data: Json | null
+          report_end_date: string | null
+          report_start_date: string | null
           report_type: string
           sent_at: string
         }
@@ -313,9 +332,13 @@ export type Database = {
           email_status?: string
           email_subject?: string | null
           error_message?: string | null
+          frequency?: string | null
           id?: string
+          period_type?: string | null
           recipient_emails: string[]
           report_data?: Json | null
+          report_end_date?: string | null
+          report_start_date?: string | null
           report_type: string
           sent_at?: string
         }
@@ -325,9 +348,13 @@ export type Database = {
           email_status?: string
           email_subject?: string | null
           error_message?: string | null
+          frequency?: string | null
           id?: string
+          period_type?: string | null
           recipient_emails?: string[]
           report_data?: Json | null
+          report_end_date?: string | null
+          report_start_date?: string | null
           report_type?: string
           sent_at?: string
         }

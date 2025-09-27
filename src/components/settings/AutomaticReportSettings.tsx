@@ -23,6 +23,11 @@ export function AutomaticReportSettings() {
     recipient_emails: "",
     work_start_time: "08:00",
     work_end_time: "18:00",
+    frequency: "daily" as "daily" | "weekly" | "monthly",
+    period_type: "daily" as "daily" | "weekly" | "monthly" | "date_range",
+    start_date: "",
+    end_date: "",
+    send_time: "18:00",
     is_active: true
   });
 
@@ -33,6 +38,11 @@ export function AutomaticReportSettings() {
       recipient_emails: "",
       work_start_time: "08:00",
       work_end_time: "18:00",
+      frequency: "daily",
+      period_type: "daily",
+      start_date: "",
+      end_date: "",
+      send_time: "18:00",
       is_active: true
     });
     setEditingConfig(null);
@@ -53,7 +63,7 @@ export function AutomaticReportSettings() {
     }
 
     // Validate email format
-    const emailRegex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     const invalidEmails = emailArray.filter(email => !emailRegex.test(email));
     if (invalidEmails.length > 0) {
       toast({
@@ -91,6 +101,11 @@ export function AutomaticReportSettings() {
       recipient_emails: config.recipient_emails.join(', '),
       work_start_time: config.work_start_time,
       work_end_time: config.work_end_time,
+      frequency: config.frequency || 'daily',
+      period_type: config.period_type || 'daily',
+      start_date: config.start_date || '',
+      end_date: config.end_date || '',
+      send_time: config.send_time || '18:00',
       is_active: config.is_active
     });
     setIsDialogOpen(true);
@@ -134,7 +149,7 @@ export function AutomaticReportSettings() {
                   {editingConfig ? 'Editar Configuración' : 'Nueva Configuración de Reporte'}
                 </DialogTitle>
                 <DialogDescription>
-                  Configure el envío automático de reportes diarios
+                  Configure el envío automático de reportes con diferentes frecuencias y rangos de fecha
                 </DialogDescription>
               </DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4">
@@ -164,6 +179,61 @@ export function AutomaticReportSettings() {
                   </div>
                 </div>
 
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="frequency">Frecuencia de Envío</Label>
+                    <Select value={formData.frequency} onValueChange={(value: any) => setFormData({ ...formData, frequency: value })}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="daily">Diario</SelectItem>
+                        <SelectItem value="weekly">Semanal</SelectItem>
+                        <SelectItem value="monthly">Mensual</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="period_type">Período del Reporte</Label>
+                    <Select value={formData.period_type} onValueChange={(value: any) => setFormData({ ...formData, period_type: value })}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="daily">Diario</SelectItem>
+                        <SelectItem value="weekly">Semanal</SelectItem>
+                        <SelectItem value="monthly">Mensual</SelectItem>
+                        <SelectItem value="date_range">Rango de Fechas</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                {formData.period_type === 'date_range' && (
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="start_date">Fecha de Inicio</Label>
+                      <Input
+                        id="start_date"
+                        type="date"
+                        value={formData.start_date}
+                        onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
+                        required={formData.period_type === 'date_range'}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="end_date">Fecha de Fin</Label>
+                      <Input
+                        id="end_date"
+                        type="date"
+                        value={formData.end_date}
+                        onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
+                        required={formData.period_type === 'date_range'}
+                      />
+                    </div>
+                  </div>
+                )}
+
                 <div>
                   <Label htmlFor="emails">Emails Destinatarios</Label>
                   <Textarea
@@ -179,7 +249,17 @@ export function AutomaticReportSettings() {
                   </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <Label htmlFor="send_time">Hora de Envío</Label>
+                    <Input
+                      id="send_time"
+                      type="time"
+                      value={formData.send_time}
+                      onChange={(e) => setFormData({ ...formData, send_time: e.target.value })}
+                      required
+                    />
+                  </div>
                   <div>
                     <Label htmlFor="start_time">Hora de Inicio de Jornada</Label>
                     <Input
@@ -248,16 +328,32 @@ export function AutomaticReportSettings() {
                           </Badge>
                         </div>
                         
-                        <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                          <div className="flex items-center gap-1">
-                            <Clock className="h-3 w-3" />
-                            {config.work_start_time} - {config.work_end_time}
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <Users className="h-3 w-3" />
-                            {config.recipient_emails.length} destinatario(s)
-                          </div>
-                        </div>
+                         <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                           <div className="flex items-center gap-1">
+                             <Clock className="h-3 w-3" />
+                             Envío: {config.send_time || '18:00'}
+                           </div>
+                           <div className="flex items-center gap-1">
+                             <Clock className="h-3 w-3" />
+                             Jornada: {config.work_start_time} - {config.work_end_time}
+                           </div>
+                           <div className="flex items-center gap-1">
+                             <Users className="h-3 w-3" />
+                             {config.recipient_emails.length} destinatario(s)
+                           </div>
+                         </div>
+
+                         <div className="flex items-center gap-2 text-sm">
+                           <Badge variant="secondary">
+                             Frecuencia: {config.frequency === 'daily' ? 'Diario' : 
+                                        config.frequency === 'weekly' ? 'Semanal' : 'Mensual'}
+                           </Badge>
+                           <Badge variant="secondary">
+                             Período: {config.period_type === 'daily' ? 'Diario' : 
+                                      config.period_type === 'weekly' ? 'Semanal' : 
+                                      config.period_type === 'monthly' ? 'Mensual' : 'Rango personalizado'}
+                           </Badge>
+                         </div>
 
                         <div className="text-sm text-muted-foreground">
                           <strong>Destinatarios:</strong> {config.recipient_emails.join(', ')}

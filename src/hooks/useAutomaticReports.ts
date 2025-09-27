@@ -10,6 +10,11 @@ interface AutomaticReportConfig {
   recipient_emails: string[];
   work_start_time: string;
   work_end_time: string;
+  frequency: 'daily' | 'weekly' | 'monthly';
+  period_type: 'daily' | 'weekly' | 'monthly' | 'date_range';
+  start_date?: string;
+  end_date?: string;
+  send_time: string;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -22,6 +27,10 @@ interface SentReportHistory {
   report_type: string;
   recipient_emails: string[];
   sent_at: string;
+  frequency?: string;
+  period_type?: string;
+  report_start_date?: string;
+  report_end_date?: string;
   report_data?: any;
   email_subject?: string;
   email_status: string;
