@@ -46,6 +46,8 @@ export default function DataReports() {
   const [selectedPeriod, setSelectedPeriod] = useState('all');
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
   const [selectedTiTask, setSelectedTiTask] = useState<TiTaskWithActivities | null>(null);
+  const [ticketStatusFilter, setTicketStatusFilter] = useState<string>('all');
+  const [tiTaskStatusFilter, setTiTaskStatusFilter] = useState<string>('all');
 
   // Function to get date range based on selected period
   const getDateRangeFromPeriod = (period: string) => {
@@ -91,8 +93,15 @@ export default function DataReports() {
   };
 
   // Apply filters to tickets and tiTasks
-  const filteredTickets = filterByDate(tickets || [], 'createdAt');
-  const filteredTiTasks = filterByDate(tiTasks || [], 'created_at');
+  const filteredTickets = filterByDate(tickets || [], 'createdAt').filter(ticket => {
+    if (ticketStatusFilter === 'all') return true;
+    return ticket.status === ticketStatusFilter;
+  });
+  
+  const filteredTiTasks = filterByDate(tiTasks || [], 'created_at').filter(task => {
+    if (tiTaskStatusFilter === 'all') return true;
+    return task.status === tiTaskStatusFilter;
+  });
 
   // Handlers for viewing tickets and tasks
   const handleViewTicket = (ticket: Ticket) => {
@@ -101,6 +110,15 @@ export default function DataReports() {
 
   const handleViewTiTask = (task: TiTaskWithActivities) => {
     setSelectedTiTask(task);
+  };
+
+  // Handlers for clicking on stat cards
+  const handleTicketStatClick = (status: string) => {
+    setTicketStatusFilter(status);
+  };
+
+  const handleTiTaskStatClick = (status: string) => {
+    setTiTaskStatusFilter(status);
   };
 
   // Export functions
@@ -309,8 +327,11 @@ export default function DataReports() {
         {/* Tickets Tab */}
         <TabsContent value="tickets" className="space-y-6">
           {/* Estadísticas de Tickets */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <Card>
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+            <Card 
+              className={`cursor-pointer transition-all hover:scale-105 ${ticketStatusFilter === 'all' ? 'ring-2 ring-primary' : ''}`}
+              onClick={() => handleTicketStatClick('all')}
+            >
               <CardContent className="p-6">
                 <div className="text-center">
                   <div className="text-2xl font-bold text-primary">
@@ -320,7 +341,10 @@ export default function DataReports() {
                 </div>
               </CardContent>
             </Card>
-            <Card>
+            <Card 
+              className={`cursor-pointer transition-all hover:scale-105 ${ticketStatusFilter === 'open' ? 'ring-2 ring-primary' : ''}`}
+              onClick={() => handleTicketStatClick('open')}
+            >
               <CardContent className="p-6">
                 <div className="text-center">
                   <div className="text-2xl font-bold text-blue-600">
@@ -330,7 +354,10 @@ export default function DataReports() {
                 </div>
               </CardContent>
             </Card>
-            <Card>
+            <Card 
+              className={`cursor-pointer transition-all hover:scale-105 ${ticketStatusFilter === 'in_progress' ? 'ring-2 ring-primary' : ''}`}
+              onClick={() => handleTicketStatClick('in_progress')}
+            >
               <CardContent className="p-6">
                 <div className="text-center">
                   <div className="text-2xl font-bold text-yellow-600">
@@ -340,13 +367,29 @@ export default function DataReports() {
                 </div>
               </CardContent>
             </Card>
-            <Card>
+            <Card 
+              className={`cursor-pointer transition-all hover:scale-105 ${ticketStatusFilter === 'resolved' ? 'ring-2 ring-primary' : ''}`}
+              onClick={() => handleTicketStatClick('resolved')}
+            >
               <CardContent className="p-6">
                 <div className="text-center">
                   <div className="text-2xl font-bold text-green-600">
                     {filteredTickets?.filter(t => t.status === 'resolved').length || 0}
                   </div>
                   <p className="text-sm text-muted-foreground">Resueltos</p>
+                </div>
+              </CardContent>
+            </Card>
+            <Card 
+              className={`cursor-pointer transition-all hover:scale-105 ${ticketStatusFilter === 'closed' ? 'ring-2 ring-primary' : ''}`}
+              onClick={() => handleTicketStatClick('closed')}
+            >
+              <CardContent className="p-6">
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-gray-600">
+                    {filteredTickets?.filter(t => t.status === 'closed').length || 0}
+                  </div>
+                  <p className="text-sm text-muted-foreground">Cerrados</p>
                 </div>
               </CardContent>
             </Card>
@@ -402,8 +445,11 @@ export default function DataReports() {
         {/* TI Tasks Tab */}
         <TabsContent value="titasks" className="space-y-6">
           {/* Estadísticas de TI Tasks */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <Card>
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+            <Card 
+              className={`cursor-pointer transition-all hover:scale-105 ${tiTaskStatusFilter === 'all' ? 'ring-2 ring-primary' : ''}`}
+              onClick={() => handleTiTaskStatClick('all')}
+            >
               <CardContent className="p-6">
                 <div className="text-center">
                   <div className="text-2xl font-bold text-primary">
@@ -413,7 +459,10 @@ export default function DataReports() {
                 </div>
               </CardContent>
             </Card>
-            <Card>
+            <Card 
+              className={`cursor-pointer transition-all hover:scale-105 ${tiTaskStatusFilter === 'open' ? 'ring-2 ring-primary' : ''}`}
+              onClick={() => handleTiTaskStatClick('open')}
+            >
               <CardContent className="p-6">
                 <div className="text-center">
                   <div className="text-2xl font-bold text-blue-600">
@@ -423,7 +472,10 @@ export default function DataReports() {
                 </div>
               </CardContent>
             </Card>
-            <Card>
+            <Card 
+              className={`cursor-pointer transition-all hover:scale-105 ${tiTaskStatusFilter === 'in_progress' ? 'ring-2 ring-primary' : ''}`}
+              onClick={() => handleTiTaskStatClick('in_progress')}
+            >
               <CardContent className="p-6">
                 <div className="text-center">
                   <div className="text-2xl font-bold text-yellow-600">
@@ -433,13 +485,29 @@ export default function DataReports() {
                 </div>
               </CardContent>
             </Card>
-            <Card>
+            <Card 
+              className={`cursor-pointer transition-all hover:scale-105 ${tiTaskStatusFilter === 'resolved' ? 'ring-2 ring-primary' : ''}`}
+              onClick={() => handleTiTaskStatClick('resolved')}
+            >
               <CardContent className="p-6">
                 <div className="text-center">
                   <div className="text-2xl font-bold text-green-600">
                     {filteredTiTasks?.filter(t => t.status === 'resolved').length || 0}
                   </div>
                   <p className="text-sm text-muted-foreground">Resueltas</p>
+                </div>
+              </CardContent>
+            </Card>
+            <Card 
+              className={`cursor-pointer transition-all hover:scale-105 ${tiTaskStatusFilter === 'closed' ? 'ring-2 ring-primary' : ''}`}
+              onClick={() => handleTiTaskStatClick('closed')}
+            >
+              <CardContent className="p-6">
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-gray-600">
+                    {filteredTiTasks?.filter(t => t.status === 'closed').length || 0}
+                  </div>
+                  <p className="text-sm text-muted-foreground">Cerradas</p>
                 </div>
               </CardContent>
             </Card>
