@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.56.1';
-import { Resend } from "npm:resend@2.0.0";
+import { Resend } from "https://esm.sh/resend@4.0.0";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
@@ -31,7 +31,7 @@ interface NotificationRequest {
 
 // Function to check if notification type is enabled
 async function checkNotificationEnabled(supabase: any, notificationType: string): Promise<boolean> {
-  const settingKeyMap = {
+  const settingKeyMap: Record<string, string> = {
     'ticket_created': 'email_notifications_ticket_created',
     'ticket_updated': 'email_notifications_ticket_updated', 
     'activity_added': 'email_notifications_activity_added',
@@ -210,7 +210,7 @@ const handler = async (req: Request): Promise<Response> => {
       }
     );
   } catch (error: any) {
-    console.error(`Error in ${notificationData.type || 'unknown'} notification:`, error);
+    console.error(`Error in send notification:`, error);
     return new Response(
       JSON.stringify({ error: error.message }),
       {
@@ -260,8 +260,8 @@ function generateEmailContent(type: string, data: any): { requesterContent: any,
 
   switch (type) {
     case 'ticket_created':
-      const statusColor = statusColors[data.newStatus] || statusColors.open;
-      const priorityColor = priorityColors[data.priority] || priorityColors.medium;
+      const statusColor = statusColors[data.newStatus as keyof typeof statusColors] || statusColors.open;
+      const priorityColor = priorityColors[data.priority as keyof typeof priorityColors] || priorityColors.medium;
       
       return {
         requesterContent: {
