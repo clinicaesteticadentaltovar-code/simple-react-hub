@@ -110,12 +110,24 @@ export default function DataReports() {
   })) || [];
 
   const ticketColumns: ColDef[] = [
-    { field: 'codigo', headerName: 'Código', width: 120 },
-    { field: 'titulo', headerName: 'Título', width: 200 },
+    { 
+      field: 'codigo', 
+      headerName: 'Código', 
+      width: 120,
+      filter: 'agTextColumnFilter',
+      pinned: 'left'
+    },
+    { 
+      field: 'titulo', 
+      headerName: 'Título', 
+      width: 250,
+      filter: 'agTextColumnFilter'
+    },
     { 
       field: 'estado', 
       headerName: 'Estado', 
       width: 120,
+      filter: 'agSetColumnFilter',
       cellRenderer: (params: any) => {
         const statusColors = {
           'open': 'bg-blue-100 text-blue-800',
@@ -123,15 +135,73 @@ export default function DataReports() {
           'resolved': 'bg-green-100 text-green-800',
           'closed': 'bg-gray-100 text-gray-800'
         };
-        return `<span class="px-2 py-1 rounded-full text-xs ${statusColors[params.value as keyof typeof statusColors] || 'bg-gray-100 text-gray-800'}">${params.value}</span>`;
+        const statusLabels = {
+          'open': 'Abierto',
+          'in_progress': 'En Progreso',
+          'resolved': 'Resuelto',
+          'closed': 'Cerrado'
+        };
+        return `<span class="px-2 py-1 rounded-full text-xs ${statusColors[params.value as keyof typeof statusColors] || 'bg-gray-100 text-gray-800'}">${statusLabels[params.value as keyof typeof statusLabels] || params.value}</span>`;
       }
     },
-    { field: 'prioridad', headerName: 'Prioridad', width: 120 },
-    { field: 'categoria', headerName: 'Categoría', width: 150 },
-    { field: 'area', headerName: 'Área', width: 120 },
-    { field: 'sede', headerName: 'Sede', width: 120 },
-    { field: 'fechaCreacion', headerName: 'Fecha Creación', width: 140 },
-    { field: 'progreso', headerName: 'Progreso %', width: 120 }
+    { 
+      field: 'prioridad', 
+      headerName: 'Prioridad', 
+      width: 120,
+      filter: 'agSetColumnFilter'
+    },
+    { 
+      field: 'categoria', 
+      headerName: 'Categoría', 
+      width: 150,
+      filter: 'agSetColumnFilter'
+    },
+    { 
+      field: 'solicitante', 
+      headerName: 'Solicitante', 
+      width: 180,
+      filter: 'agTextColumnFilter'
+    },
+    { 
+      field: 'area', 
+      headerName: 'Área', 
+      width: 120,
+      filter: 'agSetColumnFilter'
+    },
+    { 
+      field: 'sede', 
+      headerName: 'Sede', 
+      width: 120,
+      filter: 'agSetColumnFilter'
+    },
+    { 
+      field: 'fechaCreacion', 
+      headerName: 'Fecha Creación', 
+      width: 140,
+      filter: 'agDateColumnFilter',
+      filterParams: {
+        comparator: (filterDate: Date, cellValue: string) => {
+          const cellDate = new Date(cellValue.split('/').reverse().join('-'));
+          if (cellDate < filterDate) return -1;
+          if (cellDate > filterDate) return 1;
+          return 0;
+        },
+      }
+    },
+    { 
+      field: 'progreso', 
+      headerName: 'Progreso %', 
+      width: 120,
+      filter: 'agNumberColumnFilter',
+      cellRenderer: (params: any) => {
+        return `<div class="flex items-center">
+          <div class="w-full bg-gray-200 rounded-full h-2 mr-2">
+            <div class="bg-blue-600 h-2 rounded-full" style="width: ${params.value}%"></div>
+          </div>
+          <span class="text-xs">${params.value}%</span>
+        </div>`;
+      }
+    }
   ];
 
   // Procesar datos de TI Tasks filtrados
@@ -149,12 +219,24 @@ export default function DataReports() {
   })) || [];
 
   const tiTaskColumns: ColDef[] = [
-    { field: 'codigo', headerName: 'Código', width: 120 },
-    { field: 'titulo', headerName: 'Título', width: 200 },
+    { 
+      field: 'codigo', 
+      headerName: 'Código', 
+      width: 120,
+      filter: 'agTextColumnFilter',
+      pinned: 'left'
+    },
+    { 
+      field: 'titulo', 
+      headerName: 'Título', 
+      width: 250,
+      filter: 'agTextColumnFilter'
+    },
     { 
       field: 'estado', 
       headerName: 'Estado', 
       width: 120,
+      filter: 'agSetColumnFilter',
       cellRenderer: (params: any) => {
         const statusColors = {
           'open': 'bg-blue-100 text-blue-800',
@@ -162,15 +244,73 @@ export default function DataReports() {
           'resolved': 'bg-green-100 text-green-800',
           'closed': 'bg-gray-100 text-gray-800'
         };
-        return `<span class="px-2 py-1 rounded-full text-xs ${statusColors[params.value as keyof typeof statusColors] || 'bg-gray-100 text-gray-800'}">${params.value}</span>`;
+        const statusLabels = {
+          'open': 'Abierto',
+          'in_progress': 'En Progreso',
+          'resolved': 'Resuelto',
+          'closed': 'Cerrado'
+        };
+        return `<span class="px-2 py-1 rounded-full text-xs ${statusColors[params.value as keyof typeof statusColors] || 'bg-gray-100 text-gray-800'}">${statusLabels[params.value as keyof typeof statusLabels] || params.value}</span>`;
       }
     },
-    { field: 'prioridad', headerName: 'Prioridad', width: 120 },
-    { field: 'categoria', headerName: 'Categoría', width: 150 },
-    { field: 'asignado', headerName: 'Asignado', width: 180 },
-    { field: 'area', headerName: 'Área', width: 120 },
-    { field: 'fechaCreacion', headerName: 'Fecha Creación', width: 140 },
-    { field: 'progreso', headerName: 'Progreso %', width: 120 }
+    { 
+      field: 'prioridad', 
+      headerName: 'Prioridad', 
+      width: 120,
+      filter: 'agSetColumnFilter'
+    },
+    { 
+      field: 'categoria', 
+      headerName: 'Categoría', 
+      width: 150,
+      filter: 'agSetColumnFilter'
+    },
+    { 
+      field: 'asignado', 
+      headerName: 'Asignado', 
+      width: 200,
+      filter: 'agTextColumnFilter'
+    },
+    { 
+      field: 'area', 
+      headerName: 'Área', 
+      width: 120,
+      filter: 'agSetColumnFilter'
+    },
+    { 
+      field: 'sede', 
+      headerName: 'Sede', 
+      width: 120,
+      filter: 'agSetColumnFilter'
+    },
+    { 
+      field: 'fechaCreacion', 
+      headerName: 'Fecha Creación', 
+      width: 140,
+      filter: 'agDateColumnFilter',
+      filterParams: {
+        comparator: (filterDate: Date, cellValue: string) => {
+          const cellDate = new Date(cellValue.split('/').reverse().join('-'));
+          if (cellDate < filterDate) return -1;
+          if (cellDate > filterDate) return 1;
+          return 0;
+        },
+      }
+    },
+    { 
+      field: 'progreso', 
+      headerName: 'Progreso %', 
+      width: 120,
+      filter: 'agNumberColumnFilter',
+      cellRenderer: (params: any) => {
+        return `<div class="flex items-center">
+          <div class="w-full bg-gray-200 rounded-full h-2 mr-2">
+            <div class="bg-green-600 h-2 rounded-full" style="width: ${params.value}%"></div>
+          </div>
+          <span class="text-xs">${params.value}%</span>
+        </div>`;
+      }
+    }
   ];
 
   // Datos para gráficos de tickets filtrados
@@ -428,13 +568,22 @@ export default function DataReports() {
               </Button>
             </CardHeader>
             <CardContent>
-              <div className="ag-theme-alpine" style={{ height: 400, width: '100%' }}>
+              <div className="ag-theme-alpine" style={{ height: 500, width: '100%' }}>
                 <AgGridReact
                   rowData={ticketRowData}
                   columnDefs={ticketColumns}
                   pagination={true}
-                  paginationPageSize={10}
-                  domLayout='autoHeight'
+                  paginationPageSize={20}
+                  defaultColDef={{
+                    sortable: true,
+                    filter: true,
+                    resizable: true,
+                    floatingFilter: true,
+                  }}
+                  enableRangeSelection={true}
+                  rowSelection="multiple"
+                  suppressMovableColumns={false}
+                  animateRows={true}
                 />
               </div>
             </CardContent>
@@ -536,13 +685,22 @@ export default function DataReports() {
               </Button>
             </CardHeader>
             <CardContent>
-              <div className="ag-theme-alpine" style={{ height: 400, width: '100%' }}>
+              <div className="ag-theme-alpine" style={{ height: 500, width: '100%' }}>
                 <AgGridReact
                   rowData={tiTaskRowData}
                   columnDefs={tiTaskColumns}
                   pagination={true}
-                  paginationPageSize={10}
-                  domLayout='autoHeight'
+                  paginationPageSize={20}
+                  defaultColDef={{
+                    sortable: true,
+                    filter: true,
+                    resizable: true,
+                    floatingFilter: true,
+                  }}
+                  enableRangeSelection={true}
+                  rowSelection="multiple"
+                  suppressMovableColumns={false}
+                  animateRows={true}
                 />
               </div>
             </CardContent>
