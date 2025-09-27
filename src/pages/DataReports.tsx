@@ -50,6 +50,9 @@ export default function DataReports() {
   const [selectedTiTask, setSelectedTiTask] = useState<TiTaskWithActivities | null>(null);
   const [ticketStatusFilter, setTicketStatusFilter] = useState<string>('all');
   const [tiTaskStatusFilter, setTiTaskStatusFilter] = useState<string>('all');
+  const [areaFilter, setAreaFilter] = useState<string>('all');
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [productivityFilter, setProductivityFilter] = useState<string>('all');
 
   // Function to get date range based on selected period
   const getDateRangeFromPeriod = (period: string) => {
@@ -94,16 +97,88 @@ export default function DataReports() {
     });
   };
 
+  // Function to evaluate productivity based on due dates and activities
+  const evaluateProductivity = (item: any, type: 'ticket' | 'titask') => {
+    if (type === 'ticket') {
+      // For tickets, check if activities are completed within due dates
+      const activities = item.activities || [];
+      if (activities.length === 0) return 'sin-actividades';
+      
+      const completedOnTime = activities.filter((activity: any) => {
+        if (!activity.completed || !activity.due_date) return false;
+        const dueDate = new Date(activity.due_date);
+        const completedDate = activity.completed_at ? new Date(activity.completed_at) : new Date();
+        return completedDate <= dueDate;
+      }).length;
+      
+      const completedLate = activities.filter((activity: any) => {
+        if (!activity.completed || !activity.due_date) return false;
+        const dueDate = new Date(activity.due_date);
+        const completedDate = activity.completed_at ? new Date(activity.completed_at) : new Date();
+        return completedDate > dueDate;
+      }).length;
+      
+      if (completedOnTime > completedLate) return 'alta';
+      if (completedLate > completedOnTime) return 'baja';
+      return 'media';
+    } else {
+      // For TI tasks, similar logic
+      const activities = item.activities || [];
+      if (activities.length === 0) return 'sin-actividades';
+      
+      const completedOnTime = activities.filter((activity: any) => {
+        if (!activity.completed || !activity.due_date) return false;
+        const dueDate = new Date(activity.due_date);
+        const completedDate = activity.completed_at ? new Date(activity.completed_at) : new Date();
+        return completedDate <= dueDate;
+      }).length;
+      
+      const completedLate = activities.filter((activity: any) => {
+        if (!activity.completed || !activity.due_date) return false;
+        const dueDate = new Date(activity.due_date);
+        const completedDate = activity.completed_at ? new Date(activity.completed_at) : new Date();
+        return completedDate > dueDate;
+      }).length;
+      
+      if (completedOnTime > completedLate) return 'alta';
+      if (completedLate > completedOnTime) return 'baja';
+      return 'media';
+    }
+  };
+
   // Apply filters to tickets and tiTasks
   const filteredTickets = filterByDate(tickets || [], 'createdAt').filter(ticket => {
-    if (ticketStatusFilter === 'all') return true;
-    return ticket.status === ticketStatusFilter;
+    if (ticketStatusFilter !== 'all' && ticket.status !== ticketStatusFilter) return false;
+    if (areaFilter !== 'all' && ticket.requesterArea !== areaFilter) return false;
+    if (categoryFilter !== 'all' && ticket.category !== categoryFilter) return false;
+    if (productivityFilter !== 'all') {
+      const productivity = evaluateProductivity(ticket, 'ticket');
+      if (productivity !== productivityFilter) return false;
+    }
+    return true;
   });
   
   const filteredTiTasks = filterByDate(tiTasks || [], 'created_at').filter(task => {
-    if (tiTaskStatusFilter === 'all') return true;
-    return task.status === tiTaskStatusFilter;
+    if (tiTaskStatusFilter !== 'all' && task.status !== tiTaskStatusFilter) return false;
+    if (areaFilter !== 'all' && task.area !== areaFilter) return false;
+    if (categoryFilter !== 'all' && task.category !== categoryFilter) return false;
+    if (productivityFilter !== 'all') {
+      const productivity = evaluateProductivity(task, 'titask');
+      if (productivity !== productivityFilter) return false;
+    }
+    return true;
   });
+
+  // Get unique areas and categories for filter options
+  const uniqueAreas = Array.from(new Set([
+    ...(tickets?.map(t => t.requesterArea).filter(Boolean) || []),
+    ...(tiTasks?.map(t => t.area).filter(Boolean) || [])
+  ])).sort();
+
+  const uniqueCategories = Array.from(new Set([
+    ...(tickets?.map(t => t.category).filter(Boolean) || []),
+    ...(tiTasks?.map(t => t.category).filter(Boolean) || [])
+  ])).sort();
 
   // Handlers for viewing tickets and tasks
   const handleViewTicket = (ticket: Ticket) => {
@@ -323,6 +398,43 @@ export default function DataReports() {
             date={dateRange}
             setDate={setDateRange}
           />
+
+          <Select value={areaFilter} onValueChange={setAreaFilter}>
+            <SelectTrigger className="w-48">
+              <SelectValue placeholder="Filtrar por área" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas las áreas</SelectItem>
+              {uniqueAreas.map(area => (
+                <SelectItem key={area} value={area}>{area}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+            <SelectTrigger className="w-48">
+              <SelectValue placeholder="Filtrar por categoría" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas las categorías</SelectItem>
+              {uniqueCategories.map(category => (
+                <SelectItem key={category} value={category}>{category}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select value={productivityFilter} onValueChange={setProductivityFilter}>
+            <SelectTrigger className="w-48">
+              <SelectValue placeholder="Filtrar por productividad" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Toda la productividad</SelectItem>
+              <SelectItem value="alta">Alta (cumple fechas límite)</SelectItem>
+              <SelectItem value="media">Media (equilibrado)</SelectItem>
+              <SelectItem value="baja">Baja (incumple fechas límite)</SelectItem>
+              <SelectItem value="sin-actividades">Sin actividades</SelectItem>
+            </SelectContent>
+          </Select>
 
           <Button variant="outline" size="sm">
             <Download className="h-4 w-4 mr-2" />
