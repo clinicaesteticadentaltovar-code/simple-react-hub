@@ -195,7 +195,11 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
                 </div>
               </div>
 
-              {newDueDate && isToday(newDueDate) && (
+              {newDueDate && (() => {
+                const selectedDateString = format(newDueDate, "yyyy-MM-dd");
+                const today = getTodayDateString();
+                return selectedDateString >= today;
+              })() && (
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Hora de Término</label>
                   <div className="flex items-center gap-2">
@@ -307,16 +311,22 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
                       </TableCell>
                       <TableCell>
                         {isAdmin && editingFullActivity === activity.id ? (
-                          isToday(new Date(editActivityData[activity.id]?.due_date || activity.due_date)) ? (
-                            <Input
-                              type="time"
-                              value={editActivityData[activity.id]?.end_time ?? activity.end_time ?? ""}
-                              onChange={(e) => updateEditData(activity.id, 'end_time', e.target.value)}
-                              className="w-20"
-                            />
-                          ) : (
-                            <span className="text-muted-foreground text-sm">-</span>
-                          )
+                          (() => {
+                            const selectedDate = editActivityData[activity.id]?.due_date || activity.due_date;
+                            const today = getTodayDateString();
+                            const isCurrentOrFuture = selectedDate >= today;
+                            
+                            return isCurrentOrFuture ? (
+                              <Input
+                                type="time"
+                                value={editActivityData[activity.id]?.end_time ?? activity.end_time ?? ""}
+                                onChange={(e) => updateEditData(activity.id, 'end_time', e.target.value)}
+                                className="w-20"
+                              />
+                            ) : (
+                              <span className="text-muted-foreground text-sm">-</span>
+                            );
+                          })()
                         ) : (
                           activity.end_time ? (
                             <span className="text-sm">{activity.end_time}</span>
