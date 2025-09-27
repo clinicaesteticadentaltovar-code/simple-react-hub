@@ -46,15 +46,30 @@ export const isDateInPast = (dateString: string): boolean => {
 
 /**
  * Normalizes a date string by removing time part if present
+ * Ensures local date interpretation to avoid timezone issues
  * @param dateString Date string that may include time
  * @returns Date string in YYYY-MM-DD format
  */
 export const normalizeDateString = (dateString: string): string => {
-  const normalized = dateString.split('T')[0];
+  if (!dateString) return '';
+  
+  // If it's already in YYYY-MM-DD format, return as is
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+    return dateString;
+  }
+  
+  // For date objects or ISO strings, ensure local interpretation
+  const date = new Date(dateString + 'T12:00:00'); // Force noon to avoid timezone issues
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  
+  const normalized = `${year}-${month}-${day}`;
   
   console.log('🔍 normalizeDateString:', {
     input: dateString,
-    output: normalized
+    output: normalized,
+    parsedDate: date.toString()
   });
   
   return normalized;

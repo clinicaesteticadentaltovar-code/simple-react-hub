@@ -287,16 +287,22 @@ export function ActivityManager({ taskId, isAdmin }: ActivityManagerProps) {
                                   </Button>
                                 </PopoverTrigger>
                                 <PopoverContent className="w-auto p-0" align="start">
-                                  <CalendarComponent
-                                    mode="single"
-                                    selected={editActivityData[activity.id]?.due_date 
-                                      ? new Date(editActivityData[activity.id].due_date!) 
-                                      : new Date(activity.due_date)
-                                    }
-                                    onSelect={(date) => date && updateEditData(activity.id, 'due_date', normalizeDateString(format(date, "yyyy-MM-dd")))}
-                                    initialFocus
-                                    className={cn("p-3 pointer-events-auto")}
-                                  />
+                                   <CalendarComponent
+                                     mode="single"
+                                     selected={editActivityData[activity.id]?.due_date 
+                                       ? new Date(editActivityData[activity.id].due_date + 'T12:00:00') 
+                                       : new Date(activity.due_date + 'T12:00:00')
+                                     }
+                                     onSelect={(date) => {
+                                       if (date) {
+                                         const localDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+                                         const formattedDate = format(localDate, "yyyy-MM-dd");
+                                         updateEditData(activity.id, 'due_date', formattedDate);
+                                       }
+                                     }}
+                                     initialFocus
+                                     className={cn("p-3 pointer-events-auto")}
+                                   />
                                 </PopoverContent>
                               </Popover>
                             ) : (
