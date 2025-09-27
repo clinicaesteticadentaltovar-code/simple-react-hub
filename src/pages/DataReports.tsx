@@ -22,7 +22,7 @@ import { Download, FileBarChart, Wrench, Ticket } from "lucide-react";
 import { useTickets } from "@/hooks/useTickets";
 import { useTiTasks } from "@/hooks/useTiTasks";
 import { Badge } from "@/components/ui/badge";
-import { format } from "date-fns";
+import { format, startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfQuarter, endOfQuarter, startOfYear, endOfYear, isWithinInterval } from "date-fns";
 import { es } from "date-fns/locale";
 import { ColDef } from "ag-grid-community";
 import { DateRange } from "react-day-picker";
@@ -48,8 +48,55 @@ export default function DataReports() {
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [selectedPeriod, setSelectedPeriod] = useState('all');
 
-  // Procesar datos de tickets
-  const ticketRowData = tickets?.map(ticket => ({
+  // Function to get date range based on selected period
+  const getDateRangeFromPeriod = (period: string) => {
+    const now = new Date();
+    switch (period) {
+      case 'today':
+        return { from: startOfDay(now), to: endOfDay(now) };
+      case 'week':
+        return { from: startOfWeek(now), to: endOfWeek(now) };
+      case 'month':
+        return { from: startOfMonth(now), to: endOfMonth(now) };
+      case 'quarter':
+        return { from: startOfQuarter(now), to: endOfQuarter(now) };
+      case 'year':
+        return { from: startOfYear(now), to: endOfYear(now) };
+      default:
+        return null;
+    }
+  };
+
+  // Function to filter data by date
+  const filterByDate = (items: any[], dateField: string) => {
+    if (!items) return [];
+    
+    let effectiveDateRange = dateRange;
+    
+    // If no custom date range is selected, use period-based range
+    if (!effectiveDateRange && selectedPeriod !== 'all') {
+      effectiveDateRange = getDateRangeFromPeriod(selectedPeriod);
+    }
+    
+    if (!effectiveDateRange || !effectiveDateRange.from) {
+      return items;
+    }
+    
+    return items.filter(item => {
+      const itemDate = new Date(item[dateField]);
+      const from = effectiveDateRange!.from!;
+      const to = effectiveDateRange!.to || effectiveDateRange!.from!;
+      
+      return isWithinInterval(itemDate, { start: from, end: to });
+    });
+  };
+
+  // Apply filters to tickets and tiTasks
+  const filteredTickets = filterByDate(tickets || [], 'createdAt');
+  const filteredTiTasks = filterByDate(tiTasks || [], 'created_at');
+
+  // Procesar datos de tickets filtrados
+  const ticketRowData = filteredTickets?.map(ticket => ({
     codigo: ticket.code,
     titulo: ticket.subject,
     estado: ticket.status,
@@ -87,8 +134,8 @@ export default function DataReports() {
     { field: 'progreso', headerName: 'Progreso %', width: 120 }
   ];
 
-  // Procesar datos de TI Tasks
-  const tiTaskRowData = tiTasks?.map(task => ({
+  // Procesar datos de TI Tasks filtrados
+  const tiTaskRowData = filteredTiTasks?.map(task => ({
     codigo: task.code,
     titulo: task.subject,
     estado: task.status,
@@ -126,17 +173,17 @@ export default function DataReports() {
     { field: 'progreso', headerName: 'Progreso %', width: 120 }
   ];
 
-  // Datos para gráficos de tickets
+  // Datos para gráficos de tickets filtrados
   const ticketStatusData = {
     labels: ['Abierto', 'En Progreso', 'Resuelto', 'Cerrado'],
     datasets: [
       {
         label: 'Tickets por Estado',
         data: [
-          tickets?.filter(t => t.status === 'open').length || 0,
-          tickets?.filter(t => t.status === 'in_progress').length || 0,
-          tickets?.filter(t => t.status === 'resolved').length || 0,
-          tickets?.filter(t => t.status === 'closed').length || 0
+          filteredTickets?.filter(t => t.status === 'open').length || 0,
+          filteredTickets?.filter(t => t.status === 'in_progress').length || 0,
+          filteredTickets?.filter(t => t.status === 'resolved').length || 0,
+          filteredTickets?.filter(t => t.status === 'closed').length || 0
         ],
         backgroundColor: [
           'rgba(59, 130, 246, 0.6)',
@@ -154,10 +201,10 @@ export default function DataReports() {
       {
         label: 'Tickets por Prioridad',
         data: [
-          tickets?.filter(t => t.priority === 'low').length || 0,
-          tickets?.filter(t => t.priority === 'medium').length || 0,
-          tickets?.filter(t => t.priority === 'high').length || 0,
-          tickets?.filter(t => t.priority === 'critical').length || 0
+          filteredTickets?.filter(t => t.priority === 'low').length || 0,
+          filteredTickets?.filter(t => t.priority === 'medium').length || 0,
+          filteredTickets?.filter(t => t.priority === 'high').length || 0,
+          filteredTickets?.filter(t => t.priority === 'critical').length || 0
         ],
         backgroundColor: [
           'rgba(34, 197, 94, 0.6)',
@@ -176,10 +223,10 @@ export default function DataReports() {
       {
         label: 'Tareas TI por Estado',
         data: [
-          tiTasks?.filter(t => t.status === 'open').length || 0,
-          tiTasks?.filter(t => t.status === 'in_progress').length || 0,
-          tiTasks?.filter(t => t.status === 'resolved').length || 0,
-          tiTasks?.filter(t => t.status === 'closed').length || 0
+          filteredTiTasks?.filter(t => t.status === 'open').length || 0,
+          filteredTiTasks?.filter(t => t.status === 'in_progress').length || 0,
+          filteredTiTasks?.filter(t => t.status === 'resolved').length || 0,
+          filteredTiTasks?.filter(t => t.status === 'closed').length || 0
         ],
         backgroundColor: [
           'rgba(59, 130, 246, 0.6)',
@@ -304,7 +351,7 @@ export default function DataReports() {
               <CardContent className="p-6">
                 <div className="text-center">
                   <div className="text-2xl font-bold text-primary">
-                    {tickets?.length || 0}
+                    {filteredTickets?.length || 0}
                   </div>
                   <p className="text-sm text-muted-foreground">Total Tickets</p>
                 </div>
@@ -314,7 +361,7 @@ export default function DataReports() {
               <CardContent className="p-6">
                 <div className="text-center">
                   <div className="text-2xl font-bold text-blue-600">
-                    {tickets?.filter(t => t.status === 'open').length || 0}
+                    {filteredTickets?.filter(t => t.status === 'open').length || 0}
                   </div>
                   <p className="text-sm text-muted-foreground">Abiertos</p>
                 </div>
@@ -324,7 +371,7 @@ export default function DataReports() {
               <CardContent className="p-6">
                 <div className="text-center">
                   <div className="text-2xl font-bold text-yellow-600">
-                    {tickets?.filter(t => t.status === 'in_progress').length || 0}
+                    {filteredTickets?.filter(t => t.status === 'in_progress').length || 0}
                   </div>
                   <p className="text-sm text-muted-foreground">En Progreso</p>
                 </div>
@@ -334,7 +381,7 @@ export default function DataReports() {
               <CardContent className="p-6">
                 <div className="text-center">
                   <div className="text-2xl font-bold text-green-600">
-                    {tickets?.filter(t => t.status === 'resolved').length || 0}
+                    {filteredTickets?.filter(t => t.status === 'resolved').length || 0}
                   </div>
                   <p className="text-sm text-muted-foreground">Resueltos</p>
                 </div>
@@ -402,7 +449,7 @@ export default function DataReports() {
               <CardContent className="p-6">
                 <div className="text-center">
                   <div className="text-2xl font-bold text-primary">
-                    {tiTasks?.length || 0}
+                    {filteredTiTasks?.length || 0}
                   </div>
                   <p className="text-sm text-muted-foreground">Total Tareas TI</p>
                 </div>
@@ -412,7 +459,7 @@ export default function DataReports() {
               <CardContent className="p-6">
                 <div className="text-center">
                   <div className="text-2xl font-bold text-blue-600">
-                    {tiTasks?.filter(t => t.status === 'open').length || 0}
+                    {filteredTiTasks?.filter(t => t.status === 'open').length || 0}
                   </div>
                   <p className="text-sm text-muted-foreground">Abiertas</p>
                 </div>
@@ -422,7 +469,7 @@ export default function DataReports() {
               <CardContent className="p-6">
                 <div className="text-center">
                   <div className="text-2xl font-bold text-yellow-600">
-                    {tiTasks?.filter(t => t.status === 'in_progress').length || 0}
+                    {filteredTiTasks?.filter(t => t.status === 'in_progress').length || 0}
                   </div>
                   <p className="text-sm text-muted-foreground">En Progreso</p>
                 </div>
@@ -432,7 +479,7 @@ export default function DataReports() {
               <CardContent className="p-6">
                 <div className="text-center">
                   <div className="text-2xl font-bold text-green-600">
-                    {tiTasks?.filter(t => t.status === 'resolved').length || 0}
+                    {filteredTiTasks?.filter(t => t.status === 'resolved').length || 0}
                   </div>
                   <p className="text-sm text-muted-foreground">Resueltas</p>
                 </div>
@@ -463,7 +510,7 @@ export default function DataReports() {
                     Promedio de progreso por tarea
                   </div>
                   <div className="space-y-2">
-                    {tiTasks?.slice(0, 5).map((task, index) => (
+                    {filteredTiTasks?.slice(0, 5).map((task, index) => (
                       <div key={task.id} className="flex items-center justify-between">
                         <span className="text-sm truncate max-w-[200px]">{task.subject}</span>
                         <Badge variant="outline">{task.activities_progress_avg || 0}%</Badge>
