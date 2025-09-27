@@ -62,22 +62,34 @@ export function AutomaticReportSettings() {
       return;
     }
 
-    // Validate email format
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const invalidEmails = emailArray.filter(email => !emailRegex.test(email));
-    if (invalidEmails.length > 0) {
-      toast({
-        title: "Error",
-        description: `Emails inválidos: ${invalidEmails.join(', ')}`,
-        variant: "destructive"
-      });
-      return;
+    // Validate dates if period_type is date_range
+    if (formData.period_type === 'date_range') {
+      if (!formData.start_date || !formData.end_date) {
+        toast({
+          title: "Error",
+          description: "Las fechas de inicio y fin son requeridas para reportes de rango personalizado",
+          variant: "destructive"
+        });
+        return;
+      }
+      
+      if (new Date(formData.start_date) > new Date(formData.end_date)) {
+        toast({
+          title: "Error",
+          description: "La fecha de inicio no puede ser mayor que la fecha de fin",
+          variant: "destructive"
+        });
+        return;
+      }
     }
 
     try {
       const configData = {
         ...formData,
-        recipient_emails: emailArray
+        recipient_emails: emailArray,
+        // Only include dates if period_type is 'date_range', otherwise set to null
+        start_date: formData.period_type === 'date_range' && formData.start_date ? formData.start_date : null,
+        end_date: formData.period_type === 'date_range' && formData.end_date ? formData.end_date : null
       };
 
       if (editingConfig) {
