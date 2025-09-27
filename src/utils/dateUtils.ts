@@ -88,14 +88,8 @@ export const formatDateSafe = (dateString: string): string => {
   
   if (!year || !month || !day) return dateString;
   
-  // Create date parts without timezone conversion
-  const formattedDate = `${day.padStart(2, '0')}/${month.padStart(2, '0')}/${year}`;
-  
-  console.log('🔍 formatDateSafe:', {
-    input: dateString,
-    output: formattedDate,
-    parts: { year, month, day }
-  });
+  // Create date parts without timezone conversion - ensure proper padding
+  const formattedDate = `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
   
   return formattedDate;
 };

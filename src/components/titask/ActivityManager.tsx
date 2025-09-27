@@ -278,25 +278,33 @@ export function ActivityManager({ taskId, isAdmin }: ActivityManagerProps) {
                             {isAdmin && editingFullActivity === activity.id ? (
                               <Popover>
                                 <PopoverTrigger asChild>
-                                  <Button variant="outline" className="w-full justify-start text-left font-normal">
-                                    <Calendar className="mr-2 h-4 w-4" />
-                                    {editActivityData[activity.id]?.due_date 
-                                      ? format(new Date(editActivityData[activity.id].due_date!), "dd/MM/yyyy")
-                                      : format(new Date(activity.due_date), "dd/MM/yyyy")
-                                    }
-                                  </Button>
+                                   <Button variant="outline" className="w-full justify-start text-left font-normal">
+                                     <Calendar className="mr-2 h-4 w-4" />
+                                     {editActivityData[activity.id]?.due_date 
+                                       ? formatDateSafe(editActivityData[activity.id].due_date!)
+                                       : formatDateSafe(activity.due_date)
+                                     }
+                                   </Button>
                                 </PopoverTrigger>
                                 <PopoverContent className="w-auto p-0" align="start">
                                    <CalendarComponent
                                      mode="single"
                                      selected={editActivityData[activity.id]?.due_date 
-                                       ? new Date(editActivityData[activity.id].due_date + 'T12:00:00') 
-                                       : new Date(activity.due_date + 'T12:00:00')
+                                       ? (() => {
+                                           const [year, month, day] = editActivityData[activity.id].due_date!.split('-');
+                                           return new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+                                         })()
+                                       : (() => {
+                                           const [year, month, day] = activity.due_date.split('-');
+                                           return new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+                                         })()
                                      }
                                      onSelect={(date) => {
                                        if (date) {
-                                         const localDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-                                         const formattedDate = format(localDate, "yyyy-MM-dd");
+                                         const year = date.getFullYear();
+                                         const month = String(date.getMonth() + 1).padStart(2, '0');
+                                         const day = String(date.getDate()).padStart(2, '0');
+                                         const formattedDate = `${year}-${month}-${day}`;
                                          updateEditData(activity.id, 'due_date', formattedDate);
                                        }
                                      }}
