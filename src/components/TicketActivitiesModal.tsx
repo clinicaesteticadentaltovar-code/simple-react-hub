@@ -286,20 +286,34 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
                             <PopoverTrigger asChild>
                               <Button variant="outline" className="w-full justify-start text-left font-normal">
                                 <Calendar className="mr-2 h-4 w-4" />
-                                {editActivityData[activity.id]?.due_date 
-                                  ? format(new Date(editActivityData[activity.id].due_date!), "dd/MM/yyyy")
-                                  : format(new Date(activity.due_date), "dd/MM/yyyy")
-                                }
+                                 {editActivityData[activity.id]?.due_date 
+                                   ? formatDateSafe(editActivityData[activity.id].due_date!)
+                                   : formatDateSafe(activity.due_date)
+                                 }
                               </Button>
                             </PopoverTrigger>
                             <PopoverContent className="w-auto p-0" align="start">
                               <CalendarComponent
                                 mode="single"
-                                selected={editActivityData[activity.id]?.due_date 
-                                  ? new Date(editActivityData[activity.id].due_date!) 
-                                  : new Date(activity.due_date)
-                                }
-                                onSelect={(date) => date && updateEditData(activity.id, 'due_date', normalizeDateString(format(date, "yyyy-MM-dd")))}
+                                 selected={editActivityData[activity.id]?.due_date 
+                                   ? (() => {
+                                       const [year, month, day] = editActivityData[activity.id].due_date!.split('-');
+                                       return new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+                                     })()
+                                   : (() => {
+                                       const [year, month, day] = activity.due_date.split('-');
+                                       return new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+                                     })()
+                                 }
+                                 onSelect={(date) => {
+                                   if (date) {
+                                     const year = date.getFullYear();
+                                     const month = String(date.getMonth() + 1).padStart(2, '0');
+                                     const day = String(date.getDate()).padStart(2, '0');
+                                     const formattedDate = `${year}-${month}-${day}`;
+                                     updateEditData(activity.id, 'due_date', formattedDate);
+                                   }
+                                 }}
                                 initialFocus
                                 className={cn("p-3 pointer-events-auto")}
                               />
