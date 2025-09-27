@@ -10,6 +10,7 @@ import {
   Legend,
   ArcElement,
 } from 'chart.js';
+import ChartDataLabels from 'chartjs-plugin-datalabels';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -36,7 +37,8 @@ ChartJS.register(
   Title,
   Tooltip,
   Legend,
-  ArcElement
+  ArcElement,
+  ChartDataLabels
 );
 
 export default function DataReports() {
@@ -246,6 +248,15 @@ export default function DataReports() {
       title: {
         display: false,
       },
+      datalabels: {
+        anchor: 'end' as const,
+        align: 'top' as const,
+        formatter: (value: number) => value > 0 ? value.toString() : '',
+        font: {
+          weight: 'bold' as const,
+        },
+        color: 'rgba(0, 0, 0, 0.8)',
+      },
     },
     scales: {
       y: {
@@ -262,6 +273,14 @@ export default function DataReports() {
     plugins: {
       legend: {
         position: 'right' as const,
+      },
+      datalabels: {
+        formatter: (value: number) => value > 0 ? value.toString() : '',
+        color: 'white',
+        font: {
+          weight: 'bold' as const,
+          size: 14,
+        },
       },
     },
   };
