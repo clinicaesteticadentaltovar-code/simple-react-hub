@@ -25,6 +25,25 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
     endTime: '',
     progress: 0
   });
+
+  // Helper functions for 12-hour format
+  const convertTo12Hour = (time24: string) => {
+    if (!time24) return '';
+    const [hours, minutes] = time24.split(':');
+    const hour12 = parseInt(hours) % 12 || 12;
+    const ampm = parseInt(hours) >= 12 ? 'PM' : 'AM';
+    return `${hour12.toString().padStart(2, '0')}:${minutes} ${ampm}`;
+  };
+
+  const convertTo24Hour = (time12: string) => {
+    if (!time12) return '';
+    const [time, ampm] = time12.split(' ');
+    const [hours, minutes] = time.split(':');
+    let hour24 = parseInt(hours);
+    if (ampm === 'PM' && hour24 !== 12) hour24 += 12;
+    if (ampm === 'AM' && hour24 === 12) hour24 = 0;
+    return `${hour24.toString().padStart(2, '0')}:${minutes}`;
+  };
   const [isLoading, setIsLoading] = useState(false);
 
   const { activities, addActivity, updateActivity } = useTiTaskActivities(taskId);
@@ -40,7 +59,7 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
         setFormData({
           description: activity.description,
           dueDate: activity.due_date,
-          endTime: activity.end_time || '',
+          endTime: convertTo12Hour(activity.end_time || ''),
           progress: activity.progress
         });
       }
@@ -100,7 +119,7 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
           description: formData.description.trim(),
           due_date: formData.dueDate,
           progress: formData.progress,
-          end_time: formData.endTime || undefined
+          end_time: convertTo24Hour(formData.endTime) || undefined
         });
       } else {
         result = await addActivity(
@@ -108,7 +127,7 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
           formData.description.trim(),
           formData.dueDate,
           formData.progress,
-          formData.endTime || undefined
+          convertTo24Hour(formData.endTime) || undefined
         );
       }
 
@@ -200,9 +219,17 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
                   </Label>
                   <Input
                     id="endTime"
-                    type="time"
+                    type="text"
+                    placeholder="ej: 02:30 PM"
                     value={formData.endTime}
-                    onChange={(e) => setFormData({ ...formData, endTime: e.target.value })}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      // Allow basic time format validation
+                      const timePattern = /^(0?[1-9]|1[0-2]):[0-5][0-9]\s?(AM|PM)$/i;
+                      if (value === '' || timePattern.test(value)) {
+                        setFormData({ ...formData, endTime: value.toUpperCase() });
+                      }
+                    }}
                     className="mt-1"
                   />
                 </div>
