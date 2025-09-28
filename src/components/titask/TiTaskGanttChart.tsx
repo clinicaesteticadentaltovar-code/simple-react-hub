@@ -5,12 +5,14 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { TiTaskActivity } from '@/types/tiTask';
 import { format, parseISO, differenceInDays, startOfDay, addDays, min, max, subDays, isToday, isWithinInterval } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Calendar, Clock, CheckCircle, Circle, AlertTriangle, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Maximize2 } from 'lucide-react';
+import { Calendar, Clock, CheckCircle, Circle, AlertTriangle, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Maximize2, X, Edit } from 'lucide-react';
 import { isDateInPast, getTodayDateString } from '@/utils/dateUtils';
 import { useTiTaskActivities } from '@/hooks/useTiTaskActivities';
+import { ActivityFormModal } from './ActivityFormModal';
 
 interface TiTaskGanttChartProps {
   taskId: string;
@@ -28,6 +30,9 @@ export function TiTaskGanttChart({
   const [viewStartDate, setViewStartDate] = useState<Date | null>(null);
   const [hoveredActivity, setHoveredActivity] = useState<string | null>(null);
   const [selectedActivity, setSelectedActivity] = useState<string | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [editingActivity, setEditingActivity] = useState<string | null>(null);
+  const [showActivityForm, setShowActivityForm] = useState(false);
 
   const chartData = useMemo(() => {
     if (!activities.length) return null;
@@ -181,6 +186,20 @@ export function TiTaskGanttChart({
     setViewStartDate(null);
   };
 
+  const handleFullscreen = () => {
+    setIsFullscreen(true);
+  };
+
+  const handleDoubleClick = (activityId: string) => {
+    setEditingActivity(activityId);
+    setShowActivityForm(true);
+  };
+
+  const handleActivityFormClose = () => {
+    setShowActivityForm(false);
+    setEditingActivity(null);
+  };
+
   if (!activities.length) {
     return (
       <Card>
@@ -216,7 +235,7 @@ export function TiTaskGanttChart({
               <Button variant="ghost" size="sm" onClick={handleZoomOut} className="h-8 w-8 p-0">
                 <ZoomOut className="h-4 w-4" />
               </Button>
-              <Button variant="ghost" size="sm" onClick={resetView} className="h-8 w-8 p-0">
+              <Button variant="ghost" size="sm" onClick={handleFullscreen} className="h-8 w-8 p-0" title="Vista expandida">
                 <Maximize2 className="h-4 w-4" />
               </Button>
               <Button variant="ghost" size="sm" onClick={handleZoomIn} className="h-8 w-8 p-0">
@@ -394,6 +413,8 @@ export function TiTaskGanttChart({
                                 className="absolute inset-x-0 top-2 bottom-2 bg-muted/20 rounded-md border border-border/30 cursor-pointer hover:bg-muted/30 transition-colors"
                                 onMouseEnter={() => setHoveredActivity(activity.id)}
                                 onMouseLeave={() => setHoveredActivity(null)}
+                                onDoubleClick={() => handleDoubleClick(activity.id)}
+                                title="Doble click para editar"
                               >
                               {/* Grid lines background */}
                               {getTimelineMarkers().map((marker, markerIndex) => (
@@ -466,8 +487,8 @@ export function TiTaskGanttChart({
                               
                                 {/* Enhanced Hover Tooltip */}
                                 {hoveredActivity === activity.id && (
-                                  <div className="absolute -top-24 left-1/2 transform -translate-x-1/2 bg-background border border-border rounded-lg px-4 py-3 shadow-xl z-50 min-w-[320px] max-w-[400px]">
-                                    <div className="space-y-2">
+                                  <div className="absolute -top-20 left-1/2 transform -translate-x-1/2 bg-background border border-border rounded-lg px-3 py-2 shadow-xl z-50 min-w-[280px] max-w-[360px]">
+                                    <div className="space-y-1">
                                       <div className="font-semibold text-foreground text-sm truncate" title={activity.description}>
                                         #{activity.activity_number} - {activity.description}
                                       </div>
@@ -495,6 +516,10 @@ export function TiTaskGanttChart({
                                           Hora límite: {activity.end_time}
                                         </div>
                                       )}
+                                      <div className="text-xs text-muted-foreground pt-1 border-t border-border/30">
+                                        <Edit className="h-3 w-3 inline mr-1" />
+                                        Doble click para editar
+                                      </div>
                                     </div>
                                     {/* Tooltip arrow */}
                                     <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-border"></div>
@@ -578,6 +603,281 @@ export function TiTaskGanttChart({
           </div>
         </CardContent>
       )}
+      
+      {/* Activity Form Modal for Editing */}
+      {editingActivity && (
+        <ActivityFormModal
+          isOpen={showActivityForm}
+          onClose={handleActivityFormClose}
+          taskId={taskId}
+          onActivityAdded={() => {
+            handleActivityFormClose();
+            // Refresh activities list would happen automatically via hook
+          }}
+        />
+      )}
+
+      {/* Fullscreen Modal */}
+      <Dialog open={isFullscreen} onOpenChange={setIsFullscreen}>
+        <DialogContent className="max-w-[95vw] max-h-[95vh] p-0">
+          <DialogHeader className="px-6 py-4 border-b">
+            <div className="flex items-center justify-between">
+              <DialogTitle className="text-lg font-semibold">
+                {taskTitle ? `Cronograma - ${taskTitle}` : 'Diagrama de Gantt'}
+              </DialogTitle>
+              <Button variant="ghost" size="sm" onClick={() => setIsFullscreen(false)}>
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          </DialogHeader>
+          
+          <div className="flex-1 overflow-hidden">
+            <div className="h-[80vh] p-6">
+              {/* Gantt Controls */}
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center space-x-4">
+                  <Badge variant="outline" className="text-xs">
+                    {completedActivities}/{totalActivities} completadas
+                  </Badge>
+                  <Badge variant="secondary" className="text-xs">
+                    {overallProgress}% progreso
+                  </Badge>
+                  {overdueActivities > 0 && (
+                    <Badge variant="destructive" className="text-xs">
+                      {overdueActivities} vencidas
+                    </Badge>
+                  )}
+                </div>
+                
+                <div className="flex items-center space-x-2">
+                  <div className="flex items-center space-x-1 border rounded-md">
+                    <Button variant="ghost" size="sm" onClick={handlePanLeft} className="h-8 w-8 p-0">
+                      <ChevronLeft className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={handleZoomOut} className="h-8 w-8 p-0">
+                      <ZoomOut className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={resetView} className="h-8 w-8 p-0">
+                      <Calendar className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={handleZoomIn} className="h-8 w-8 p-0">
+                      <ZoomIn className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={handlePanRight} className="h-8 w-8 p-0">
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    Zoom: {Math.round(zoomLevel * 100)}%
+                  </div>
+                </div>
+              </div>
+
+              {chartData && (
+                <div className="space-y-4 h-full">
+                  {/* Timeline Header */}
+                  <div className="space-y-0 border rounded-lg overflow-hidden bg-card">
+                    <div className="px-4 py-3 bg-muted/30 border-b">
+                      <div className="flex justify-between text-sm font-medium">
+                        <span className="text-foreground">{format(chartData.startDate, 'dd MMM yyyy', { locale: es })}</span>
+                        <span className="text-foreground">{format(chartData.endDate, 'dd MMM yyyy', { locale: es })}</span>
+                      </div>
+                    </div>
+                    
+                    <div className="flex">
+                      <div className="w-80 flex-shrink-0 bg-muted/10 border-r">
+                        <div className="h-12 flex items-center px-4 border-b bg-muted/20">
+                          <span className="text-sm font-medium text-muted-foreground">Actividades</span>
+                        </div>
+                      </div>
+                      
+                      <div className="flex-1 relative">
+                        <div className="h-12 border-b bg-background relative overflow-hidden">
+                          {getTimelineMarkers().map((marker, index) => (
+                            <div
+                              key={index}
+                              className={`absolute top-0 bottom-0 border-l ${
+                                marker.isToday 
+                                  ? 'border-primary border-l-2 z-20 bg-primary/10' 
+                                  : 'border-border/30'
+                              }`}
+                              style={{ left: `${marker.position}%` }}
+                            >
+                              <div className={`absolute top-1 left-1/2 transform -translate-x-1/2 text-xs whitespace-nowrap px-1 py-0.5 rounded ${
+                                marker.isToday 
+                                  ? 'font-semibold text-primary bg-primary/20' 
+                                  : 'text-muted-foreground bg-background/80'
+                              }`}>
+                                {marker.isToday ? 'HOY' : marker.label}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Activities Section - Full Height */}
+                  <div className="flex-1 border rounded-lg overflow-hidden bg-card">
+                    <div className="flex bg-muted/10 border-b">
+                      <div className="w-80 flex-shrink-0 px-4 py-3 border-r bg-muted/20">
+                        <h3 className="font-medium text-sm text-foreground">Actividades del Proyecto</h3>
+                      </div>
+                      <div className="flex-1 px-4 py-3">
+                        <span className="text-sm text-muted-foreground">Cronograma de Ejecución</span>
+                      </div>
+                    </div>
+                    
+                    <ScrollArea className="h-[calc(80vh-200px)]">
+                      <div className="space-y-0">
+                        {chartData.activities
+                          .sort((a, b) => a.activity_number - b.activity_number)
+                          .map((activity, index) => {
+                            const statusConfig = getActivityStatusConfig(activity);
+                            const StatusIcon = statusConfig.icon;
+                            
+                            return (
+                              <div
+                                key={activity.id}
+                                className={`group transition-all duration-200 border-b border-border/50 hover:bg-muted/20 ${
+                                  selectedActivity === activity.id ? 'bg-muted/30' : ''
+                                } ${index % 2 === 0 ? 'bg-background' : 'bg-muted/5'}`}
+                              >
+                                <div className="flex min-h-[60px]">
+                                  <div className="w-80 flex-shrink-0 p-4 border-r border-border/30">
+                                    <div className="space-y-2">
+                                      <div className="flex items-center space-x-2">
+                                        <Badge variant="outline" className="text-xs font-mono">
+                                          #{activity.activity_number}
+                                        </Badge>
+                                        <StatusIcon className={`h-4 w-4 ${statusConfig.color}`} />
+                                        <span className="font-medium text-sm truncate max-w-[180px]" title={activity.description}>
+                                          {activity.description}
+                                        </span>
+                                      </div>
+                                      
+                                      <div className="flex items-center space-x-3 text-xs text-muted-foreground">
+                                        <span className="flex items-center space-x-1">
+                                          <Calendar className="h-3 w-3" />
+                                          <span>{format(activity.startDate, 'dd/MM', { locale: es })} - {format(activity.dueDate, 'dd/MM/yy', { locale: es })}</span>
+                                        </span>
+                                        <Badge variant="outline" className="text-xs">
+                                          {activity.duration}d
+                                        </Badge>
+                                        <span className={`font-medium ${activity.isActive ? 'text-primary' : ''}`}>
+                                          {activity.progress}%
+                                        </span>
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  <div className="flex-1 relative px-2 py-4">
+                                    <div className="relative h-12 mb-2">
+                                      <div 
+                                        className="absolute inset-x-0 top-2 bottom-2 bg-muted/20 rounded-md border border-border/30 cursor-pointer hover:bg-muted/30 transition-colors"
+                                        onMouseEnter={() => setHoveredActivity(activity.id)}
+                                        onMouseLeave={() => setHoveredActivity(null)}
+                                        onDoubleClick={() => handleDoubleClick(activity.id)}
+                                        title="Doble click para editar"
+                                      >
+                                        {getTimelineMarkers().map((marker, markerIndex) => (
+                                          <div
+                                            key={markerIndex}
+                                            className={`absolute top-0 bottom-0 border-l ${
+                                              marker.isToday 
+                                                ? 'border-primary/50 border-l-2' 
+                                                : 'border-border/20'
+                                            }`}
+                                            style={{ left: `${marker.position}%` }}
+                                          />
+                                        ))}
+
+                                        <div
+                                          className={`absolute top-1 bottom-1 rounded-sm shadow-sm transition-all duration-300 ${
+                                            activity.completed 
+                                              ? 'bg-gradient-to-r from-green-500 to-green-600 shadow-green-500/30' 
+                                              : activity.isOverdue 
+                                                ? 'bg-gradient-to-r from-red-500 to-red-600 shadow-red-500/30' 
+                                                : activity.isActive
+                                                  ? 'bg-gradient-to-r from-primary to-primary/80 shadow-primary/30'
+                                                  : activity.progress > 0 
+                                                    ? 'bg-gradient-to-r from-yellow-500 to-yellow-600 shadow-yellow-500/30' 
+                                                    : 'bg-gradient-to-r from-gray-400 to-gray-500 shadow-gray-400/30'
+                                          } ${hoveredActivity === activity.id ? 'scale-y-110 shadow-lg z-10' : ''}`}
+                                          style={{
+                                            left: `${activity.startPosition}%`,
+                                            width: `${activity.width}%`,
+                                            minWidth: '8px'
+                                          }}
+                                        >
+                                          {activity.progress > 0 && !activity.completed && (
+                                            <div
+                                              className="absolute top-0 bottom-0 bg-gradient-to-r from-white/30 to-white/10 rounded-sm"
+                                              style={{ width: `${activity.progress}%` }}
+                                            />
+                                          )}
+                                          
+                                          <div className="absolute inset-0 flex items-center justify-center">
+                                            <span className="text-white text-xs font-medium drop-shadow-sm">
+                                              {activity.progress}%
+                                            </span>
+                                          </div>
+                                        </div>
+                                        
+                                        {hoveredActivity === activity.id && (
+                                          <div className="absolute -top-20 left-1/2 transform -translate-x-1/2 bg-background border border-border rounded-lg px-3 py-2 shadow-xl z-50 min-w-[280px] max-w-[360px]">
+                                            <div className="space-y-1">
+                                              <div className="font-semibold text-foreground text-sm truncate" title={activity.description}>
+                                                #{activity.activity_number} - {activity.description}
+                                              </div>
+                                              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                                                <span>{format(activity.startDate, 'dd MMM', { locale: es })} → {format(activity.dueDate, 'dd MMM yyyy', { locale: es })}</span>
+                                                <Badge variant="outline" className="text-xs">
+                                                  {activity.duration}d
+                                                </Badge>
+                                              </div>
+                                              <div className="flex items-center justify-between">
+                                                <div className="flex items-center space-x-2">
+                                                  <span className="text-xs text-muted-foreground">Progreso:</span>
+                                                  <span className="text-xs font-semibold text-foreground">{activity.progress}%</span>
+                                                </div>
+                                                <Badge variant={
+                                                  activity.completed ? "default" : 
+                                                  activity.isOverdue ? "destructive" : 
+                                                  activity.isActive ? "secondary" : "outline"
+                                                } className="text-xs">
+                                                  {statusConfig.status}
+                                                </Badge>
+                                              </div>
+                                              {activity.end_time && (
+                                                <div className="text-xs text-muted-foreground">
+                                                  Hora límite: {activity.end_time}
+                                                </div>
+                                              )}
+                                              <div className="text-xs text-muted-foreground pt-1 border-t border-border/30">
+                                                <Edit className="h-3 w-3 inline mr-1" />
+                                                Doble click para editar
+                                              </div>
+                                            </div>
+                                            <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-border"></div>
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                      </div>
+                    </ScrollArea>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
