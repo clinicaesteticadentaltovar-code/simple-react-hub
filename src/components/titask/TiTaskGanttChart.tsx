@@ -610,6 +610,7 @@ export function TiTaskGanttChart({
           isOpen={showActivityForm}
           onClose={handleActivityFormClose}
           taskId={taskId}
+          activityId={editingActivity}
           onActivityAdded={() => {
             handleActivityFormClose();
             // Refresh activities list would happen automatically via hook

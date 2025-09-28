@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,17 +7,18 @@ import { Textarea } from '@/components/ui/textarea';
 import { Slider } from '@/components/ui/slider';
 import { useTiTaskActivities } from '@/hooks/useTiTaskActivities';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Clock, Calendar } from 'lucide-react';
+import { Plus, Clock, Calendar, Edit } from 'lucide-react';
 import { getTodayDateString } from '@/utils/dateUtils';
 
 interface ActivityFormModalProps {
   taskId: string;
+  activityId?: string;
   isOpen: boolean;
   onClose: () => void;
   onActivityAdded: () => void;
 }
 
-export function ActivityFormModal({ taskId, isOpen, onClose, onActivityAdded }: ActivityFormModalProps) {
+export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActivityAdded }: ActivityFormModalProps) {
   const [formData, setFormData] = useState({
     description: '',
     dueDate: '',
@@ -26,8 +27,25 @@ export function ActivityFormModal({ taskId, isOpen, onClose, onActivityAdded }: 
   });
   const [isLoading, setIsLoading] = useState(false);
 
-  const { addActivity } = useTiTaskActivities(taskId);
+  const { activities, addActivity, updateActivity } = useTiTaskActivities(taskId);
   const { toast } = useToast();
+
+  const isEditing = !!activityId;
+
+  // Load activity data when editing
+  useEffect(() => {
+    if (isEditing && activityId && activities.length > 0) {
+      const activity = activities.find(a => a.id === activityId);
+      if (activity) {
+        setFormData({
+          description: activity.description,
+          dueDate: activity.due_date,
+          endTime: activity.end_time || '',
+          progress: activity.progress
+        });
+      }
+    }
+  }, [isEditing, activityId, activities]);
 
   const handleClose = () => {
     setFormData({
@@ -60,27 +78,39 @@ export function ActivityFormModal({ taskId, isOpen, onClose, onActivityAdded }: 
       return;
     }
 
-    // Additional client-side validation for date
-    const today = getTodayDateString();
-    if (formData.dueDate < today) {
-      toast({
-        title: "Error de validación",
-        description: "La fecha límite no puede ser anterior a hoy",
-        variant: "destructive",
-      });
-      return;
+    // Additional client-side validation for date (only for new activities)
+    if (!isEditing) {
+      const today = getTodayDateString();
+      if (formData.dueDate < today) {
+        toast({
+          title: "Error de validación",
+          description: "La fecha límite no puede ser anterior a hoy",
+          variant: "destructive",
+        });
+        return;
+      }
     }
 
     try {
       setIsLoading(true);
       
-      const result = await addActivity(
-        taskId,
-        formData.description.trim(),
-        formData.dueDate,
-        formData.progress,
-        formData.endTime || undefined
-      );
+      let result;
+      if (isEditing && activityId) {
+        result = await updateActivity(activityId, {
+          description: formData.description.trim(),
+          due_date: formData.dueDate,
+          progress: formData.progress,
+          end_time: formData.endTime || undefined
+        });
+      } else {
+        result = await addActivity(
+          taskId,
+          formData.description.trim(),
+          formData.dueDate,
+          formData.progress,
+          formData.endTime || undefined
+        );
+      }
 
       if (result) {
         setFormData({
@@ -94,10 +124,10 @@ export function ActivityFormModal({ taskId, isOpen, onClose, onActivityAdded }: 
         onClose();
       }
     } catch (error) {
-      console.error('Error creating activity:', error);
+      console.error(`Error ${isEditing ? 'updating' : 'creating'} activity:`, error);
       toast({
         title: "Error",
-        description: "No se pudo crear la actividad",
+        description: `No se pudo ${isEditing ? 'actualizar' : 'crear'} la actividad`,
         variant: "destructive",
       });
     } finally {
@@ -116,8 +146,17 @@ export function ActivityFormModal({ taskId, isOpen, onClose, onActivityAdded }: 
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Plus className="h-5 w-5" />
-            Nueva Actividad
+            {isEditing ? (
+              <>
+                <Edit className="h-5 w-5" />
+                Editar Actividad
+              </>
+            ) : (
+              <>
+                <Plus className="h-5 w-5" />
+                Nueva Actividad
+              </>
+            )}
           </DialogTitle>
         </DialogHeader>
         
@@ -202,7 +241,10 @@ export function ActivityFormModal({ taskId, isOpen, onClose, onActivityAdded }: 
               type="submit" 
               disabled={isLoading}
             >
-              {isLoading ? 'Creando...' : 'Crear Actividad'}
+              {isLoading 
+                ? (isEditing ? 'Guardando...' : 'Creando...') 
+                : (isEditing ? 'Guardar Cambios' : 'Crear Actividad')
+              }
             </Button>
           </div>
         </form>
