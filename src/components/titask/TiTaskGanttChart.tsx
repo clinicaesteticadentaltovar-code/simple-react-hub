@@ -386,11 +386,13 @@ export function TiTaskGanttChart({
 
                           {/* Gantt Bar Column */}
                           <div className="flex-1 relative px-2 py-4">
-                            <div 
-                              className="relative bg-muted/20 rounded-md h-8 border border-border/30 cursor-pointer hover:bg-muted/30 transition-colors overflow-hidden"
-                              onMouseEnter={() => setHoveredActivity(activity.id)}
-                              onMouseLeave={() => setHoveredActivity(null)}
-                            >
+                            {/* Expanded hover area for better tooltip visibility */}
+                            <div className="relative h-12 mb-2">
+                              <div 
+                                className="absolute inset-x-0 top-2 bottom-2 bg-muted/20 rounded-md border border-border/30 cursor-pointer hover:bg-muted/30 transition-colors"
+                                onMouseEnter={() => setHoveredActivity(activity.id)}
+                                onMouseLeave={() => setHoveredActivity(null)}
+                              >
                               {/* Grid lines background */}
                               {getTimelineMarkers().map((marker, markerIndex) => (
                                 <div
@@ -425,25 +427,25 @@ export function TiTaskGanttChart({
                                 return null;
                               })}
 
-                              {/* Activity Progress Bar */}
-                              <div
-                                className={`absolute top-1 bottom-1 rounded-sm shadow-sm transition-all duration-300 ${
-                                  activity.completed 
-                                    ? 'bg-gradient-to-r from-green-500 to-green-600 shadow-green-500/30' 
-                                    : activity.isOverdue 
-                                      ? 'bg-gradient-to-r from-red-500 to-red-600 shadow-red-500/30' 
-                                      : activity.isActive
-                                        ? 'bg-gradient-to-r from-primary to-primary/80 shadow-primary/30'
-                                        : activity.progress > 0 
-                                          ? 'bg-gradient-to-r from-yellow-500 to-yellow-600 shadow-yellow-500/30' 
-                                          : 'bg-gradient-to-r from-gray-400 to-gray-500 shadow-gray-400/30'
-                                } ${hoveredActivity === activity.id ? 'scale-y-110 shadow-lg z-10' : ''}`}
-                                style={{
-                                  left: `${activity.startPosition}%`,
-                                  width: `${activity.width}%`,
-                                  minWidth: '8px'
-                                }}
-                              >
+                                {/* Activity Progress Bar */}
+                                <div
+                                  className={`absolute top-1 bottom-1 rounded-sm shadow-sm transition-all duration-300 ${
+                                    activity.completed 
+                                      ? 'bg-gradient-to-r from-green-500 to-green-600 shadow-green-500/30' 
+                                      : activity.isOverdue 
+                                        ? 'bg-gradient-to-r from-red-500 to-red-600 shadow-red-500/30' 
+                                        : activity.isActive
+                                          ? 'bg-gradient-to-r from-primary to-primary/80 shadow-primary/30'
+                                          : activity.progress > 0 
+                                            ? 'bg-gradient-to-r from-yellow-500 to-yellow-600 shadow-yellow-500/30' 
+                                            : 'bg-gradient-to-r from-gray-400 to-gray-500 shadow-gray-400/30'
+                                  } ${hoveredActivity === activity.id ? 'scale-y-110 shadow-lg z-10' : ''}`}
+                                  style={{
+                                    left: `${activity.startPosition}%`,
+                                    width: `${activity.width}%`,
+                                    minWidth: '8px'
+                                  }}
+                                >
                                 {/* Progress Fill */}
                                 {activity.progress > 0 && !activity.completed && (
                                   <div
@@ -460,27 +462,43 @@ export function TiTaskGanttChart({
                                 </div>
                               </div>
                               
-                              {/* Hover Tooltip */}
-                              {hoveredActivity === activity.id && (
-                                <div className="absolute -top-20 left-1/2 transform -translate-x-1/2 bg-popover border border-border rounded-lg px-3 py-2 shadow-lg z-30 whitespace-nowrap">
-                                  <div className="text-xs space-y-1">
-                                    <div className="font-semibold text-foreground">{activity.description}</div>
-                                    <div className="text-muted-foreground">
-                                      {format(activity.startDate, 'dd MMM', { locale: es })} → {format(activity.dueDate, 'dd MMM yyyy', { locale: es })}
+                                {/* Enhanced Hover Tooltip */}
+                                {hoveredActivity === activity.id && (
+                                  <div className="absolute -top-24 left-1/2 transform -translate-x-1/2 bg-background border border-border rounded-lg px-4 py-3 shadow-xl z-50 min-w-[320px] max-w-[400px]">
+                                    <div className="space-y-2">
+                                      <div className="font-semibold text-foreground text-sm truncate" title={activity.description}>
+                                        #{activity.activity_number} - {activity.description}
+                                      </div>
+                                      <div className="flex items-center justify-between text-xs text-muted-foreground">
+                                        <span>{format(activity.startDate, 'dd MMM', { locale: es })} → {format(activity.dueDate, 'dd MMM yyyy', { locale: es })}</span>
+                                        <Badge variant="outline" className="text-xs">
+                                          {activity.duration}d
+                                        </Badge>
+                                      </div>
+                                      <div className="flex items-center justify-between">
+                                        <div className="flex items-center space-x-2">
+                                          <span className="text-xs text-muted-foreground">Progreso:</span>
+                                          <span className="text-xs font-semibold text-foreground">{activity.progress}%</span>
+                                        </div>
+                                        <Badge variant={
+                                          activity.completed ? "default" : 
+                                          activity.isOverdue ? "destructive" : 
+                                          activity.isActive ? "secondary" : "outline"
+                                        } className="text-xs">
+                                          {statusConfig.status}
+                                        </Badge>
+                                      </div>
+                                      {activity.end_time && (
+                                        <div className="text-xs text-muted-foreground">
+                                          Hora límite: {activity.end_time}
+                                        </div>
+                                      )}
                                     </div>
-                                    <div className="text-muted-foreground">
-                                      Duración: {activity.duration} días | Progreso: {activity.progress}%
-                                    </div>
-                                    <div className={`text-xs font-medium ${
-                                      activity.completed ? 'text-green-600' : 
-                                      activity.isOverdue ? 'text-red-600' : 
-                                      activity.isActive ? 'text-primary' : 'text-muted-foreground'
-                                    }`}>
-                                      {statusConfig.status}
-                                    </div>
+                                    {/* Tooltip arrow */}
+                                    <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-border"></div>
                                   </div>
-                                </div>
-                              )}
+                                )}
+                              </div>
                             </div>
                           </div>
                         </div>
