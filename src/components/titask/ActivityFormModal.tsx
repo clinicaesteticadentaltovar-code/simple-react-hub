@@ -5,10 +5,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Slider } from '@/components/ui/slider';
+import { Calendar as CalendarComponent } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useTiTaskActivities } from '@/hooks/useTiTaskActivities';
 import { useToast } from '@/hooks/use-toast';
 import { Plus, Clock, Calendar, Edit } from 'lucide-react';
 import { getTodayDateString } from '@/utils/dateUtils';
+import { format, parse } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { cn } from '@/lib/utils';
 
 interface ActivityFormModalProps {
   taskId: string;
@@ -25,6 +30,7 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
     endTime: '',
     progress: 0
   });
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
 
   // Helper functions for 12-hour format
   const convertTo12Hour = (time24: string) => {
@@ -56,12 +62,14 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
     if (isEditing && activityId && activities.length > 0) {
       const activity = activities.find(a => a.id === activityId);
       if (activity) {
+        const activityDate = activity.due_date ? parse(activity.due_date, 'yyyy-MM-dd', new Date()) : undefined;
         setFormData({
           description: activity.description,
           dueDate: activity.due_date,
           endTime: convertTo12Hour(activity.end_time || ''),
           progress: activity.progress
         });
+        setSelectedDate(activityDate);
       }
     }
   }, [isEditing, activityId, activities]);
@@ -73,6 +81,7 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
       endTime: '',
       progress: 0
     });
+    setSelectedDate(undefined);
     onClose();
   };
 
@@ -154,10 +163,20 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
     }
   };
 
-  const isDueDateToday = () => {
+  const isDueDateTodayOrFuture = () => {
     if (!formData.dueDate) return false;
     const today = getTodayDateString();
-    return formData.dueDate === today;
+    return formData.dueDate >= today;
+  };
+
+  const handleDateSelect = (date: Date | undefined) => {
+    setSelectedDate(date);
+    if (date) {
+      const dateString = format(date, 'yyyy-MM-dd');
+      setFormData({ ...formData, dueDate: dateString, endTime: '' });
+    } else {
+      setFormData({ ...formData, dueDate: '', endTime: '' });
+    }
   };
 
   return (
@@ -196,22 +215,37 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="dueDate" className="flex items-center gap-2">
+                <Label className="flex items-center gap-2">
                   <Calendar className="h-4 w-4" />
                   Fecha límite *
                 </Label>
-                <Input
-                  id="dueDate"
-                  type="date"
-                  value={formData.dueDate}
-                  onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
-                  className="mt-1"
-                  required
-                  min={getTodayDateString()}
-                />
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className={cn(
+                        "w-full justify-start text-left font-normal mt-1",
+                        !selectedDate && "text-muted-foreground"
+                      )}
+                    >
+                      <Calendar className="mr-2 h-4 w-4" />
+                      {selectedDate ? format(selectedDate, 'dd/MM/yyyy', { locale: es }) : <span>Seleccionar fecha</span>}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <CalendarComponent
+                      mode="single"
+                      selected={selectedDate}
+                      onSelect={handleDateSelect}
+                      disabled={(date) => !isEditing && date < new Date()}
+                      initialFocus
+                      className={cn("p-3 pointer-events-auto")}
+                    />
+                  </PopoverContent>
+                </Popover>
               </div>
 
-              {isDueDateToday() && (
+              {isDueDateTodayOrFuture() && (
                 <div>
                   <Label htmlFor="endTime" className="flex items-center gap-2">
                     <Clock className="h-4 w-4" />
