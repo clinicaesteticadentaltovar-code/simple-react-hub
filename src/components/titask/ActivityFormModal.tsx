@@ -14,6 +14,7 @@ import { getTodayDateString } from '@/utils/dateUtils';
 import { format, parse } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
+import { CustomTimePicker } from '@/components/ui/time-picker';
 
 interface ActivityFormModalProps {
   taskId: string;
@@ -32,23 +33,15 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
   });
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
 
-  // Helper functions for 12-hour format
-  const convertTo12Hour = (time24: string) => {
-    if (!time24) return '';
-    const [hours, minutes] = time24.split(':');
-    const hour12 = parseInt(hours) % 12 || 12;
-    const ampm = parseInt(hours) >= 12 ? 'PM' : 'AM';
-    return `${hour12.toString().padStart(2, '0')}:${minutes} ${ampm}`;
+  // Helper functions for 24-hour format (simplified for TimePicker)
+  const convertTo24Hour = (time: string) => {
+    // The TimePicker already gives us 24-hour format
+    return time;
   };
 
-  const convertTo24Hour = (time12: string) => {
-    if (!time12) return '';
-    const [time, ampm] = time12.split(' ');
-    const [hours, minutes] = time.split(':');
-    let hour24 = parseInt(hours);
-    if (ampm === 'PM' && hour24 !== 12) hour24 += 12;
-    if (ampm === 'AM' && hour24 === 12) hour24 = 0;
-    return `${hour24.toString().padStart(2, '0')}:${minutes}`;
+  const convertTo12Hour = (time24: string) => {
+    // For display purposes, but TimePicker uses 24-hour format internally
+    return time24;
   };
   const [isLoading, setIsLoading] = useState(false);
 
@@ -66,7 +59,7 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
         setFormData({
           description: activity.description,
           dueDate: activity.due_date,
-          endTime: convertTo12Hour(activity.end_time || ''),
+          endTime: activity.end_time || '',
           progress: activity.progress
         });
         setSelectedDate(activityDate);
@@ -128,7 +121,7 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
           description: formData.description.trim(),
           due_date: formData.dueDate,
           progress: formData.progress,
-          end_time: convertTo24Hour(formData.endTime) || undefined
+          end_time: formData.endTime || undefined
         });
       } else {
         result = await addActivity(
@@ -136,7 +129,7 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
           formData.description.trim(),
           formData.dueDate,
           formData.progress,
-          convertTo24Hour(formData.endTime) || undefined
+          formData.endTime || undefined
         );
       }
 
@@ -251,19 +244,15 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
                     <Clock className="h-4 w-4" />
                     Hora límite (opcional)
                   </Label>
-                  <Input
-                    id="endTime"
-                    type="text"
-                    placeholder="ej: 02:30 PM"
+                  <CustomTimePicker
                     value={formData.endTime}
-                    onChange={(e) => {
-                      const value = e.target.value;
-                      // Allow basic time format validation
-                      const timePattern = /^(0?[1-9]|1[0-2]):[0-5][0-9]\s?(AM|PM)$/i;
-                      if (value === '' || timePattern.test(value)) {
-                        setFormData({ ...formData, endTime: value.toUpperCase() });
+                    onChange={(value) => {
+                      const timeValue = value || '';
+                      if (timeValue === '' || /^([01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(timeValue)) {
+                        setFormData({ ...formData, endTime: timeValue });
                       }
                     }}
+                    placeholder="ej: 14:30"
                     className="mt-1"
                   />
                 </div>

@@ -22,6 +22,7 @@ import {
   Trash2,
   Edit3
 } from 'lucide-react';
+import { CustomTimePicker } from '@/components/ui/time-picker';
 
 interface ModernActivityListProps {
   activities: TiTaskActivity[];
@@ -279,10 +280,10 @@ export function ModernActivityList({
           {/* Time */}
           <div className="min-w-[80px]">
             {isEditing ? (
-              <Input
-                type="time"
+              <CustomTimePicker
                 value={editData.end_time}
-                onChange={(e) => setEditData({ ...editData, end_time: e.target.value })}
+                onChange={(value) => setEditData({ ...editData, end_time: value || "" })}
+                placeholder="ej: 14:30"
                 className="text-sm"
               />
             ) : (
