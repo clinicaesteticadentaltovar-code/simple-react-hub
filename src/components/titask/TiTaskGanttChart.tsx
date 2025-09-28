@@ -10,18 +10,20 @@ import { format, parseISO, differenceInDays, startOfDay, addDays, min, max, subD
 import { es } from 'date-fns/locale';
 import { Calendar, Clock, CheckCircle, Circle, AlertTriangle, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Maximize2 } from 'lucide-react';
 import { isDateInPast, getTodayDateString } from '@/utils/dateUtils';
+import { useTiTaskActivities } from '@/hooks/useTiTaskActivities';
 
 interface TiTaskGanttChartProps {
-  activities: TiTaskActivity[];
+  taskId: string;
   taskTitle?: string;
   onActivityUpdate?: (activityId: string, updates: Partial<TiTaskActivity>) => void;
 }
 
 export function TiTaskGanttChart({ 
-  activities = [], 
+  taskId,
   taskTitle,
   onActivityUpdate 
 }: TiTaskGanttChartProps) {
+  const { activities } = useTiTaskActivities(taskId);
   const [zoomLevel, setZoomLevel] = useState(2.25); // 225% zoom para mejor visibilidad de "Hoy"
   const [viewStartDate, setViewStartDate] = useState<Date | null>(null);
   const [hoveredActivity, setHoveredActivity] = useState<string | null>(null);

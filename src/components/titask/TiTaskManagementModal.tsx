@@ -132,7 +132,7 @@ export function TiTaskManagementModal({
               <ScrollArea className="h-[calc(85vh-150px)]">
                 <div className="p-4">
                   <TiTaskGanttChart
-                    activities={task.activities || []}
+                    taskId={task.id}
                     taskTitle={task.subject}
                   />
                 </div>

@@ -130,13 +130,16 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
       const validProgress = Math.max(0, Math.min(100, Math.floor(progress || 0)));
 
       // Validate end time format if provided
-      if (endTime && !/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(endTime)) {
-        toast({
-          title: "Error de validación",
-          description: "Formato de hora inválido (HH:MM)",
-          variant: "destructive",
-        });
-        return null;
+      if (endTime) {
+        const trimmedTime = endTime.trim();
+        if (trimmedTime && !/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(trimmedTime)) {
+          toast({
+            title: "Error de validación",
+            description: "Formato de hora inválido (HH:MM)",
+            variant: "destructive",
+          });
+          return null;
+        }
       }
 
       // Validate user permissions
@@ -299,15 +302,21 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
 
       // Validate end time format if provided
       if (updates.end_time !== undefined) {
-        if (updates.end_time === '') {
+        // Handle empty or whitespace-only strings
+        if (!updates.end_time || updates.end_time.trim() === '') {
           updates.end_time = null;
-        } else if (updates.end_time && !/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(updates.end_time)) {
-          toast({
-            title: "Error de validación",
-            description: "Formato de hora inválido (HH:MM)",
-            variant: "destructive",
-          });
-          return null;
+        } else {
+          // Trim whitespace and validate format
+          const trimmedTime = updates.end_time.trim();
+          if (!/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(trimmedTime)) {
+            toast({
+              title: "Error de validación",
+              description: "Formato de hora inválido (HH:MM)",
+              variant: "destructive",
+            });
+            return null;
+          }
+          updates.end_time = trimmedTime;
         }
       }
 
