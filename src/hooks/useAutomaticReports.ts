@@ -16,6 +16,13 @@ interface AutomaticReportConfig {
   end_date?: string;
   send_time: string;
   is_active: boolean;
+  include_status_filter: boolean;
+  include_priority_filter: boolean;
+  include_category_filter: boolean;
+  include_assignee_filter: boolean;
+  include_area_filter: boolean;
+  include_charts: boolean;
+  include_summary: boolean;
   created_at: string;
   updated_at: string;
   created_by: string;

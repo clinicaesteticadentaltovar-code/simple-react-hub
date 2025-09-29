@@ -29,7 +29,14 @@ export function AutomaticReportSettings() {
     start_date: "",
     end_date: "",
     send_time: "18:00",
-    is_active: true
+    is_active: true,
+    include_status_filter: true,
+    include_priority_filter: true,
+    include_category_filter: true,
+    include_assignee_filter: false,
+    include_area_filter: false,
+    include_charts: true,
+    include_summary: true
   });
 
   const resetForm = () => {
@@ -44,7 +51,14 @@ export function AutomaticReportSettings() {
       start_date: "",
       end_date: "",
       send_time: "18:00",
-      is_active: true
+      is_active: true,
+      include_status_filter: true,
+      include_priority_filter: true,
+      include_category_filter: true,
+      include_assignee_filter: false,
+      include_area_filter: false,
+      include_charts: true,
+      include_summary: true
     });
     setEditingConfig(null);
   };
@@ -119,7 +133,14 @@ export function AutomaticReportSettings() {
       start_date: config.start_date || '',
       end_date: config.end_date || '',
       send_time: config.send_time || '18:00',
-      is_active: config.is_active
+      is_active: config.is_active,
+      include_status_filter: config.include_status_filter ?? true,
+      include_priority_filter: config.include_priority_filter ?? true,
+      include_category_filter: config.include_category_filter ?? true,
+      include_assignee_filter: config.include_assignee_filter ?? false,
+      include_area_filter: config.include_area_filter ?? false,
+      include_charts: config.include_charts ?? true,
+      include_summary: config.include_summary ?? true
     });
     setIsDialogOpen(true);
   };
@@ -315,13 +336,80 @@ export function AutomaticReportSettings() {
                   </div>
                 </div>
 
-                <div className="flex items-center space-x-2">
-                  <Switch
-                    id="is_active"
-                    checked={formData.is_active}
-                    onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked })}
-                  />
-                  <Label htmlFor="is_active">Configuración Activa</Label>
+                <div className="space-y-4">
+                  <div>
+                    <Label className="text-base font-medium">Filtros del Reporte</Label>
+                    <p className="text-sm text-muted-foreground mb-3">
+                      Selecciona qué información incluir en el reporte
+                    </p>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="flex items-center space-x-2">
+                        <Switch
+                          id="include_summary"
+                          checked={formData.include_summary}
+                          onCheckedChange={(checked) => setFormData({ ...formData, include_summary: checked })}
+                        />
+                        <Label htmlFor="include_summary">Incluir Resumen</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <Switch
+                          id="include_charts"
+                          checked={formData.include_charts}
+                          onCheckedChange={(checked) => setFormData({ ...formData, include_charts: checked })}
+                        />
+                        <Label htmlFor="include_charts">Incluir Gráficos</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <Switch
+                          id="include_status_filter"
+                          checked={formData.include_status_filter}
+                          onCheckedChange={(checked) => setFormData({ ...formData, include_status_filter: checked })}
+                        />
+                        <Label htmlFor="include_status_filter">Filtro por Estado</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <Switch
+                          id="include_priority_filter"
+                          checked={formData.include_priority_filter}
+                          onCheckedChange={(checked) => setFormData({ ...formData, include_priority_filter: checked })}
+                        />
+                        <Label htmlFor="include_priority_filter">Filtro por Prioridad</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <Switch
+                          id="include_category_filter"
+                          checked={formData.include_category_filter}
+                          onCheckedChange={(checked) => setFormData({ ...formData, include_category_filter: checked })}
+                        />
+                        <Label htmlFor="include_category_filter">Filtro por Categoría</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <Switch
+                          id="include_assignee_filter"
+                          checked={formData.include_assignee_filter}
+                          onCheckedChange={(checked) => setFormData({ ...formData, include_assignee_filter: checked })}
+                        />
+                        <Label htmlFor="include_assignee_filter">Filtro por Asignado</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <Switch
+                          id="include_area_filter"
+                          checked={formData.include_area_filter}
+                          onCheckedChange={(checked) => setFormData({ ...formData, include_area_filter: checked })}
+                        />
+                        <Label htmlFor="include_area_filter">Filtro por Área</Label>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center space-x-2">
+                    <Switch
+                      id="is_active"
+                      checked={formData.is_active}
+                      onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked })}
+                    />
+                    <Label htmlFor="is_active">Configuración Activa</Label>
+                  </div>
                 </div>
 
                 <DialogFooter>

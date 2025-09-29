@@ -51,6 +51,13 @@ export type Database = {
           end_date: string | null
           frequency: string
           id: string
+          include_area_filter: boolean
+          include_assignee_filter: boolean
+          include_category_filter: boolean
+          include_charts: boolean
+          include_priority_filter: boolean
+          include_status_filter: boolean
+          include_summary: boolean
           is_active: boolean
           name: string
           period_type: string
@@ -68,6 +75,13 @@ export type Database = {
           end_date?: string | null
           frequency?: string
           id?: string
+          include_area_filter?: boolean
+          include_assignee_filter?: boolean
+          include_category_filter?: boolean
+          include_charts?: boolean
+          include_priority_filter?: boolean
+          include_status_filter?: boolean
+          include_summary?: boolean
           is_active?: boolean
           name: string
           period_type?: string
@@ -85,6 +99,13 @@ export type Database = {
           end_date?: string | null
           frequency?: string
           id?: string
+          include_area_filter?: boolean
+          include_assignee_filter?: boolean
+          include_category_filter?: boolean
+          include_charts?: boolean
+          include_priority_filter?: boolean
+          include_status_filter?: boolean
+          include_summary?: boolean
           is_active?: boolean
           name?: string
           period_type?: string
