@@ -178,10 +178,11 @@ export default function DataReports() {
   });
 
   // Get unique areas and categories for filter options
+  // Filter areas to exclude "Sistemas" and only include "Tecnologías de la Información"
   const uniqueAreas = Array.from(new Set([
-    ...(tickets?.map(t => t.requesterArea).filter(Boolean) || []),
-    ...(tiTasks?.map(t => t.area).filter(Boolean) || [])
-  ])).sort();
+    ...(tickets?.map(t => t.requesterArea).filter(area => area && area !== 'Sistemas') || []),
+    ...(tiTasks?.map(t => t.area).filter(area => area && area !== 'Sistemas') || [])
+  ])).filter(area => area === 'Tecnologías de la Información').sort();
 
   // Only use the specified categories
   const allowedCategories = [
@@ -287,15 +288,74 @@ export default function DataReports() {
     ]
   };
 
-  // Datos para gráficos de tickets por áreas
-  const ticketAreasData = {
-    labels: uniqueAreas.length > 0 ? uniqueAreas : ['Sin áreas'],
-    datasets: [
-      {
-        label: 'Tickets por Área',
-        data: uniqueAreas.length > 0 
-          ? uniqueAreas.map(area => filteredTickets?.filter(t => t.requesterArea === area).length || 0)
-          : [0],
+  // Function to create time-series data for date range charts
+  const createTimeSeriesData = (items: any[], dateField: string, groupBy: string, valueField?: string) => {
+    if (!reportConfig.ticketCharts.byAreas.dateRange) {
+      // Original logic for non-time series
+      return {
+        labels: uniqueAreas.length > 0 ? uniqueAreas : ['Sin áreas'],
+        datasets: [
+          {
+            label: 'Tickets por Área',
+            data: uniqueAreas.length > 0 
+              ? uniqueAreas.map(area => items?.filter(t => t[valueField || 'requesterArea'] === area).length || 0)
+              : [0],
+            backgroundColor: [
+              'rgba(99, 102, 241, 0.6)',
+              'rgba(168, 85, 247, 0.6)',
+              'rgba(236, 72, 153, 0.6)',
+              'rgba(245, 158, 11, 0.6)',
+              'rgba(34, 197, 94, 0.6)',
+              'rgba(239, 68, 68, 0.6)',
+              'rgba(59, 130, 246, 0.6)',
+              'rgba(156, 163, 175, 0.6)'
+            ]
+          }
+        ]
+      };
+    }
+
+    // Time-series logic when dateRange is enabled
+    const effectiveDateRange = getEffectiveDateRange();
+    if (!effectiveDateRange || !effectiveDateRange.from) {
+      return {
+        labels: ['Sin datos'],
+        datasets: [{
+          label: 'Tickets por Área',
+          data: [0],
+          backgroundColor: ['rgba(156, 163, 175, 0.6)']
+        }]
+      };
+    }
+
+    // Generate daily intervals
+    const days: Date[] = [];
+    const currentDate = new Date(effectiveDateRange.from);
+    const endDate = effectiveDateRange.to || effectiveDateRange.from;
+    
+    while (currentDate <= endDate) {
+      days.push(new Date(currentDate));
+      currentDate.setDate(currentDate.getDate() + 1);
+    }
+
+    const labels = days.map(date => format(date, 'dd/MMM', { locale: es }));
+    
+    // Create datasets for each area
+    const datasets = uniqueAreas.map((area, index) => {
+      const data = days.map(day => {
+        const dayStart = startOfDay(day);
+        const dayEnd = endOfDay(day);
+        
+        return items?.filter(item => {
+          const itemDate = new Date(item[dateField]);
+          const itemArea = item[valueField || 'requesterArea'];
+          return itemArea === area && itemDate >= dayStart && itemDate <= dayEnd;
+        }).length || 0;
+      });
+
+      return {
+        label: area,
+        data,
         backgroundColor: [
           'rgba(99, 102, 241, 0.6)',
           'rgba(168, 85, 247, 0.6)',
@@ -305,10 +365,27 @@ export default function DataReports() {
           'rgba(239, 68, 68, 0.6)',
           'rgba(59, 130, 246, 0.6)',
           'rgba(156, 163, 175, 0.6)'
-        ]
-      }
-    ]
+        ][index % 8],
+        borderColor: [
+          'rgba(99, 102, 241, 1)',
+          'rgba(168, 85, 247, 1)',
+          'rgba(236, 72, 153, 1)',
+          'rgba(245, 158, 11, 1)',
+          'rgba(34, 197, 94, 1)',
+          'rgba(239, 68, 68, 1)',
+          'rgba(59, 130, 246, 1)',
+          'rgba(156, 163, 175, 1)'
+        ][index % 8],
+        borderWidth: 2,
+        fill: reportConfig.ticketCharts.byAreas.type === 'area'
+      };
+    });
+
+    return { labels, datasets };
   };
+
+  // Datos para gráficos de tickets por áreas
+  const ticketAreasData = createTimeSeriesData(filteredTickets, 'createdAt', 'requesterArea', 'requesterArea');
 
   // Datos para gráficos de tickets por categorías
   const ticketCategoriesData = {
@@ -392,15 +469,74 @@ export default function DataReports() {
     ]
   };
 
-  // Datos para gráficos de TI Tasks por áreas
-  const tiTaskAreasData = {
-    labels: uniqueAreas.length > 0 ? uniqueAreas : ['Sin áreas'],
-    datasets: [
-      {
-        label: 'Tareas TI por Área',
-        data: uniqueAreas.length > 0 
-          ? uniqueAreas.map(area => filteredTiTasks?.filter(t => t.area === area).length || 0)
-          : [0],
+  // Function to create time-series data for TI Tasks by areas
+  const createTiTaskTimeSeriesData = (items: any[], dateField: string, groupBy: string, valueField?: string) => {
+    if (!reportConfig.tiTaskCharts.byAreas.dateRange) {
+      // Original logic for non-time series
+      return {
+        labels: uniqueAreas.length > 0 ? uniqueAreas : ['Sin áreas'],
+        datasets: [
+          {
+            label: 'Tareas TI por Área',
+            data: uniqueAreas.length > 0 
+              ? uniqueAreas.map(area => items?.filter(t => t[valueField || 'area'] === area).length || 0)
+              : [0],
+            backgroundColor: [
+              'rgba(99, 102, 241, 0.6)',
+              'rgba(168, 85, 247, 0.6)',
+              'rgba(236, 72, 153, 0.6)',
+              'rgba(245, 158, 11, 0.6)',
+              'rgba(34, 197, 94, 0.6)',
+              'rgba(239, 68, 68, 0.6)',
+              'rgba(59, 130, 246, 0.6)',
+              'rgba(156, 163, 175, 0.6)'
+            ]
+          }
+        ]
+      };
+    }
+
+    // Time-series logic when dateRange is enabled
+    const effectiveDateRange = getEffectiveDateRange();
+    if (!effectiveDateRange || !effectiveDateRange.from) {
+      return {
+        labels: ['Sin datos'],
+        datasets: [{
+          label: 'Tareas TI por Área',
+          data: [0],
+          backgroundColor: ['rgba(156, 163, 175, 0.6)']
+        }]
+      };
+    }
+
+    // Generate daily intervals
+    const days: Date[] = [];
+    const currentDate = new Date(effectiveDateRange.from);
+    const endDate = effectiveDateRange.to || effectiveDateRange.from;
+    
+    while (currentDate <= endDate) {
+      days.push(new Date(currentDate));
+      currentDate.setDate(currentDate.getDate() + 1);
+    }
+
+    const labels = days.map(date => format(date, 'dd/MMM', { locale: es }));
+    
+    // Create datasets for each area
+    const datasets = uniqueAreas.map((area, index) => {
+      const data = days.map(day => {
+        const dayStart = startOfDay(day);
+        const dayEnd = endOfDay(day);
+        
+        return items?.filter(item => {
+          const itemDate = new Date(item[dateField]);
+          const itemArea = item[valueField || 'area'];
+          return itemArea === area && itemDate >= dayStart && itemDate <= dayEnd;
+        }).length || 0;
+      });
+
+      return {
+        label: area,
+        data,
         backgroundColor: [
           'rgba(99, 102, 241, 0.6)',
           'rgba(168, 85, 247, 0.6)',
@@ -410,10 +546,27 @@ export default function DataReports() {
           'rgba(239, 68, 68, 0.6)',
           'rgba(59, 130, 246, 0.6)',
           'rgba(156, 163, 175, 0.6)'
-        ]
-      }
-    ]
+        ][index % 8],
+        borderColor: [
+          'rgba(99, 102, 241, 1)',
+          'rgba(168, 85, 247, 1)',
+          'rgba(236, 72, 153, 1)',
+          'rgba(245, 158, 11, 1)',
+          'rgba(34, 197, 94, 1)',
+          'rgba(239, 68, 68, 1)',
+          'rgba(59, 130, 246, 1)',
+          'rgba(156, 163, 175, 1)'
+        ][index % 8],
+        borderWidth: 2,
+        fill: reportConfig.tiTaskCharts.byAreas.type === 'area'
+      };
+    });
+
+    return { labels, datasets };
   };
+
+  // Datos para gráficos de TI Tasks por áreas
+  const tiTaskAreasData = createTiTaskTimeSeriesData(filteredTiTasks, 'created_at', 'area', 'area');
 
   // Datos para gráficos de TI Tasks por categorías
   const tiTaskCategoriesData = {
