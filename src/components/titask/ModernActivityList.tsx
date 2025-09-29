@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +9,7 @@ import { Slider } from '@/components/ui/slider';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { TiTaskActivity } from '@/types/tiTask';
 import { useToast } from '@/hooks/use-toast';
+import { useSettings } from '@/hooks/useSettings';
 import { isDateInPast, formatDateSafe } from '@/utils/dateUtils';
 import { 
   CheckCircle2, 
@@ -45,7 +46,20 @@ export function ModernActivityList({
   const [isUpdating, setIsUpdating] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [activityToDelete, setActivityToDelete] = useState<string | null>(null);
+  const [canEditCompletion, setCanEditCompletion] = useState(false);
   const { toast } = useToast();
+  const { appSettings, loading: settingsLoading } = useSettings();
+
+  // Check if admin can edit completion date/time
+  useEffect(() => {
+    if (!settingsLoading && isAdmin) {
+      const setting = appSettings.find(s => s.key === 'admin_titask_edit_completion_datetime_enabled');
+      if (setting) {
+        const value = typeof setting.value === 'string' ? JSON.parse(setting.value) : setting.value;
+        setCanEditCompletion(value === true);
+      }
+    }
+  }, [appSettings, settingsLoading, isAdmin]);
 
   const formatTime = (time: string) => {
     if (!time) return '';
@@ -95,7 +109,9 @@ export function ModernActivityList({
       description: activity.description,
       due_date: activity.due_date,
       end_time: activity.end_time || '',
-      progress: activity.progress
+      progress: activity.progress,
+      completion_date: activity.completion_date || '',
+      completion_time: activity.completion_time || ''
     });
   };
 
@@ -112,7 +128,9 @@ export function ModernActivityList({
       description: activity.description,
       due_date: activity.due_date,
       end_time: activity.end_time || '',
-      progress: activity.progress
+      progress: activity.progress,
+      completion_date: activity.completion_date || '',
+      completion_time: activity.completion_time || ''
     });
   };
 
@@ -307,18 +325,36 @@ export function ModernActivityList({
 
           {/* Completion Date */}
           <div className="min-w-[120px]">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              {activity.completion_date && <Calendar className="h-4 w-4" />}
-              <span>{activity.completion_date ? formatDateSafe(activity.completion_date) : '-'}</span>
-            </div>
+            {isEditing && canEditCompletion && activity.progress === 100 ? (
+              <Input
+                type="date"
+                value={editData.completion_date}
+                onChange={(e) => setEditData({ ...editData, completion_date: e.target.value })}
+                className="text-sm"
+              />
+            ) : (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                {activity.completion_date && <Calendar className="h-4 w-4" />}
+                <span>{activity.completion_date ? formatDateSafe(activity.completion_date) : '-'}</span>
+              </div>
+            )}
           </div>
 
           {/* Completion Time */}
           <div className="min-w-[100px]">
-            <div className="flex items-center gap-1 text-sm text-muted-foreground">
-              {activity.completion_time && <Clock className="h-3 w-3" />}
-              <span className="text-xs">{activity.completion_time || '-'}</span>
-            </div>
+            {isEditing && canEditCompletion && activity.progress === 100 ? (
+              <Input
+                type="time"
+                value={editData.completion_time}
+                onChange={(e) => setEditData({ ...editData, completion_time: e.target.value })}
+                className="text-sm"
+              />
+            ) : (
+              <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                {activity.completion_time && <Clock className="h-3 w-3" />}
+                <span className="text-xs">{activity.completion_time || '-'}</span>
+              </div>
+            )}
           </div>
 
           {/* Progress */}
