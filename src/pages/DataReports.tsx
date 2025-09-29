@@ -154,6 +154,32 @@ export default function DataReports() {
     }
   };
 
+  // Helper functions for date range
+  const getEffectiveDateRange = () => {
+    let effectiveDateRange = dateRange;
+    
+    // If no custom date range is selected, use period-based range
+    if (!effectiveDateRange && selectedPeriod !== 'all') {
+      effectiveDateRange = getDateRangeFromPeriod(selectedPeriod);
+    }
+    
+    return effectiveDateRange;
+  };
+
+  const getDateRangeSubtitle = () => {
+    const effectiveDateRange = getEffectiveDateRange();
+    if (!effectiveDateRange || !effectiveDateRange.from) {
+      return 'Todos los períodos';
+    }
+    
+    const fromDate = format(effectiveDateRange.from, 'dd/MMM', { locale: es });
+    const toDate = effectiveDateRange.to 
+      ? format(effectiveDateRange.to, 'dd/MMM', { locale: es })
+      : fromDate;
+    
+    return `del ${fromDate} al ${toDate}`;
+  };
+
   // Apply filters to tickets and tiTasks
   const filteredTickets = filterByDate(tickets || [], 'createdAt').filter(ticket => {
     if (ticketStatusFilter !== 'all' && ticket.status !== ticketStatusFilter) return false;
@@ -607,32 +633,6 @@ export default function DataReports() {
     ]
   };
 
-  // Function to get effective date range for display
-  const getEffectiveDateRange = () => {
-    let effectiveDateRange = dateRange;
-    
-    if (!effectiveDateRange && selectedPeriod !== 'all') {
-      effectiveDateRange = getDateRangeFromPeriod(selectedPeriod);
-    }
-    
-    return effectiveDateRange;
-  };
-
-  // Function to format date range subtitle
-  const getDateRangeSubtitle = () => {
-    const effectiveDateRange = getEffectiveDateRange();
-    
-    if (!effectiveDateRange || !effectiveDateRange.from) {
-      return 'Todos los períodos';
-    }
-    
-    const fromDate = format(effectiveDateRange.from, 'dd/MMM', { locale: es });
-    const toDate = effectiveDateRange.to 
-      ? format(effectiveDateRange.to, 'dd/MMM', { locale: es })
-      : fromDate;
-    
-    return `del ${fromDate} al ${toDate}`;
-  };
 
   // Function to render chart based on configured type
   const renderChart = (data: any, type: 'pie' | 'bar' | 'area' | 'line', options: any) => {
