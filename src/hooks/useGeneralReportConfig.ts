@@ -89,16 +89,40 @@ export const useGeneralReportConfig = () => {
 
     setLoading(true);
     try {
-      const { error } = await supabase
+      // First, try to check if record exists
+      const { data: existingRecord } = await supabase
         .from('app_settings')
-        .upsert({
-          key: 'general_report_config',
-          module: 'reports',
-          value: newConfig as any,
-          description: 'Configuración general para reportes'
-        });
+        .select('id')
+        .eq('key', 'general_report_config')
+        .eq('module', 'reports')
+        .maybeSingle();
 
-      if (error) throw error;
+      let result;
+      
+      if (existingRecord) {
+        // Update existing record
+        result = await supabase
+          .from('app_settings')
+          .update({
+            value: newConfig as any,
+            description: 'Configuración general para reportes',
+            updated_at: new Date().toISOString()
+          })
+          .eq('key', 'general_report_config')
+          .eq('module', 'reports');
+      } else {
+        // Insert new record
+        result = await supabase
+          .from('app_settings')
+          .insert({
+            key: 'general_report_config',
+            module: 'reports',
+            value: newConfig as any,
+            description: 'Configuración general para reportes'
+          });
+      }
+
+      if (result.error) throw result.error;
 
       setConfig(newConfig);
       return true;

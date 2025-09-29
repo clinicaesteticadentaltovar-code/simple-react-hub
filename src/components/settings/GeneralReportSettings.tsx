@@ -36,10 +36,6 @@ export const GeneralReportSettings = () => {
   const [localConfig, setLocalConfig] = useState(config);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Update local config when hook config changes
-  useState(() => {
-    setLocalConfig(config);
-  });
 
   // Sync local config with hook config when it changes
   React.useEffect(() => {
@@ -53,26 +49,34 @@ export const GeneralReportSettings = () => {
       
       if (success) {
         toast({
-          title: "Éxito",
-          description: "Configuración general guardada correctamente"
+          title: "Configuración guardada",
+          description: "Los cambios se han aplicado correctamente"
         });
       } else {
         toast({
-          title: "Error",
-          description: "No se pudo guardar la configuración",
+          title: "Error al guardar",
+          description: "No se pudo guardar la configuración. Inténtalo de nuevo.",
           variant: "destructive"
         });
       }
     } catch (error) {
       console.error('Error saving general report config:', error);
       toast({
-        title: "Error",
-        description: "No se pudo guardar la configuración",
+        title: "Error de conexión",
+        description: "Revisa tu conexión e inténtalo nuevamente.",
         variant: "destructive"
       });
     } finally {
       setIsSaving(false);
     }
+  };
+
+  // Validate that at least one filter/chart is enabled
+  const hasValidConfiguration = () => {
+    const hasFilters = Object.values(localConfig.filters).some(v => v);
+    const hasTicketCharts = Object.values(localConfig.ticketCharts).some(v => v);
+    const hasTiTaskCharts = Object.values(localConfig.tiTaskCharts).some(v => v);
+    return hasFilters || hasTicketCharts || hasTiTaskCharts;
   };
 
   const updateFilter = (key: keyof GeneralReportConfig['filters'], value: boolean) => {
@@ -262,9 +266,20 @@ export const GeneralReportSettings = () => {
         </CardContent>
       </Card>
 
-      <Button onClick={saveConfig} disabled={isSaving || loading} className="w-full">
-        {isSaving ? "Guardando..." : "Guardar Configuración"}
-      </Button>
+      <div className="flex flex-col gap-2">
+        {!hasValidConfiguration() && (
+          <p className="text-sm text-muted-foreground text-center">
+            Selecciona al menos un filtro o gráfico para guardar la configuración
+          </p>
+        )}
+        <Button 
+          onClick={saveConfig} 
+          disabled={isSaving || loading || !hasValidConfiguration()} 
+          className="w-full"
+        >
+          {isSaving ? "Guardando..." : "Guardar Configuración"}
+        </Button>
+      </div>
     </div>
   );
 };
