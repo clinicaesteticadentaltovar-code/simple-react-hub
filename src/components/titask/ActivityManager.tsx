@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/table';
 import { ActivityFormModal } from './ActivityFormModal';
 import { useTiTaskActivities } from '@/hooks/useTiTaskActivities';
-import { isDateInPast, formatDateSafe, normalizeDateString, getTodayDateString } from '@/utils/dateUtils';
+import { isDateInPast, formatDateSafe, normalizeDateString, getTodayDateString, formatTimeTo12Hour } from '@/utils/dateUtils';
 import { format, isToday } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { 
@@ -342,7 +342,7 @@ export function ActivityManager({ taskId, isAdmin }: ActivityManagerProps) {
                               })()
                             ) : (
                               activity.end_time ? (
-                                <span className="text-sm">{activity.end_time}</span>
+                                <span className="text-sm">{formatTimeTo12Hour(activity.end_time)}</span>
                               ) : (
                                 <span className="text-muted-foreground text-sm">-</span>
                               )
@@ -352,7 +352,7 @@ export function ActivityManager({ taskId, isAdmin }: ActivityManagerProps) {
                             {activity.completion_date ? formatDateSafe(activity.completion_date) : '-'}
                           </TableCell>
                           <TableCell className="text-sm text-muted-foreground">
-                            {activity.completion_time || '-'}
+                            {formatTimeTo12Hour(activity.completion_time)}
                           </TableCell>
                           <TableCell>
                             {isAdmin && editingFullActivity === activity.id ? (

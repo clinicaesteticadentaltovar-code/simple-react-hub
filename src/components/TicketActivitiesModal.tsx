@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Calendar, CheckSquare, Plus, Trash2, Edit, Clock } from "lucide-react";
 import { format, isToday } from "date-fns";
-import { getTodayDateString, normalizeDateString, formatDateSafe } from "@/utils/dateUtils";
+import { getTodayDateString, normalizeDateString, formatDateSafe, formatTimeTo12Hour } from "@/utils/dateUtils";
 import {
   Dialog,
   DialogContent,
@@ -346,20 +346,20 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
                                <span className="text-muted-foreground text-sm">-</span>
                              );
                            })()
-                         ) : (
-                           activity.end_time ? (
-                             <span className="text-sm">{activity.end_time}</span>
-                           ) : (
-                             <span className="text-muted-foreground text-sm">-</span>
-                           )
-                         )}
-                       </TableCell>
-                       <TableCell className="text-sm text-muted-foreground">
-                         {activity.completion_date ? formatDateSafe(activity.completion_date) : '-'}
-                       </TableCell>
-                       <TableCell className="text-sm text-muted-foreground">
-                         {activity.completion_time || '-'}
-                       </TableCell>
+                          ) : (
+                            activity.end_time ? (
+                              <span className="text-sm">{formatTimeTo12Hour(activity.end_time)}</span>
+                            ) : (
+                              <span className="text-muted-foreground text-sm">-</span>
+                            )
+                          )}
+                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground">
+                          {activity.completion_date ? formatDateSafe(activity.completion_date) : '-'}
+                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground">
+                          {formatTimeTo12Hour(activity.completion_time)}
+                        </TableCell>
                       <TableCell>
                         {isAdmin && editingFullActivity === activity.id ? (
                           <Input

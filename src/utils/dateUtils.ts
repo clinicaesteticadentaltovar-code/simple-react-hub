@@ -95,6 +95,29 @@ export const formatDateSafe = (dateString: string): string => {
 };
 
 /**
+ * Converts time from 24-hour format to 12-hour format with AM/PM
+ * @param time24 Time in HH:MM or HH:MM:SS format (24 hours)
+ * @returns Time in 12-hour format with AM/PM (e.g., "02:30 PM")
+ */
+export const formatTimeTo12Hour = (time24: string | null | undefined): string => {
+  if (!time24) return '-';
+  
+  // Extract just the time part (remove milliseconds if present)
+  const timeMatch = time24.match(/^(\d{2}):(\d{2})/);
+  if (!timeMatch) return time24;
+  
+  const [, hourStr, minuteStr] = timeMatch;
+  const hour = parseInt(hourStr, 10);
+  const minute = minuteStr;
+  
+  // Convert to 12-hour format
+  const period = hour >= 12 ? 'PM' : 'AM';
+  const hour12 = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+  
+  return `${hour12}:${minute} ${period}`;
+};
+
+/**
  * Gets current date and time info for debugging
  */
 export const getDateDebugInfo = () => {
