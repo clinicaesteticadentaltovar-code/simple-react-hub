@@ -4,6 +4,7 @@ import { Settings as SettingsIcon, MessageCircle, Ticket, Users, Palette, Shield
 import { ChatSettings } from "@/components/settings/ChatSettings";
 import { TicketSettings } from "@/components/settings/TicketSettings";
 import { TiTaskSettings } from "@/components/settings/TiTaskSettings";
+import { SystemAreasSettings } from "@/components/settings/SystemAreasSettings";
 import { UserPermissions } from "@/components/settings/UserPermissions";
 import { ViewSettings } from "@/components/settings/ViewSettings";
 import { UserTicketPreferences } from "@/components/settings/UserTicketPreferences";
@@ -27,7 +28,7 @@ export default function Settings() {
       </div>
 
       <Tabs defaultValue="general" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-9">
+        <TabsList className="grid w-full grid-cols-10">
           <TabsTrigger value="general" className="flex items-center gap-2">
             <SettingsIcon className="h-4 w-4" />
             General
@@ -43,6 +44,10 @@ export default function Settings() {
           <TabsTrigger value="titasks" className="flex items-center gap-2">
             <Laptop className="h-4 w-4" />
             Tareas TI
+          </TabsTrigger>
+          <TabsTrigger value="areas" className="flex items-center gap-2">
+            <Palette className="h-4 w-4" />
+            Áreas
           </TabsTrigger>
           <TabsTrigger value="email" className="flex items-center gap-2">
             <Mail className="h-4 w-4" />
@@ -117,6 +122,23 @@ export default function Settings() {
             </CardHeader>
             <CardContent>
               <TiTaskSettings />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="areas" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Palette className="h-5 w-5" />
+                Configuración de Áreas del Sistema
+              </CardTitle>
+              <CardDescription>
+                Gestiona las áreas disponibles para tickets y tareas TI
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <SystemAreasSettings />
             </CardContent>
           </Card>
         </TabsContent>

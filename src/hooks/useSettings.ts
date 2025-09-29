@@ -64,6 +64,16 @@ export interface TiTaskStatus {
   order_index: number;
 }
 
+export interface SystemArea {
+  id: string;
+  name: string;
+  description?: string;
+  color: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface UserPermission {
   id: string;
   user_id: string;
@@ -79,6 +89,7 @@ export function useSettings() {
   const [tiTaskCategories, setTiTaskCategories] = useState<TiTaskCategory[]>([]);
   const [tiTaskPriorities, setTiTaskPriorities] = useState<TiTaskPriority[]>([]);
   const [tiTaskStatuses, setTiTaskStatuses] = useState<TiTaskStatus[]>([]);
+  const [systemAreas, setSystemAreas] = useState<SystemArea[]>([]);
   const [userPermissions, setUserPermissions] = useState<UserPermission[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
@@ -96,6 +107,7 @@ export function useSettings() {
         { data: tiTaskCategories, error: tiTaskCategoriesError },
         { data: tiTaskPriorities, error: tiTaskPrioritiesError },
         { data: tiTaskStatuses, error: tiTaskStatusesError },
+        { data: systemAreas, error: systemAreasError },
         { data: permissions, error: permissionsError }
       ] = await Promise.all([
         supabase.from('app_settings').select('*').order('module, key'),
@@ -105,6 +117,7 @@ export function useSettings() {
         supabase.from('ti_task_categories').select('*').order('name'),
         supabase.from('ti_task_priorities').select('*').order('level'),
         supabase.from('ti_task_statuses').select('*').order('order_index'),
+        supabase.from('system_areas').select('*').order('name'),
         supabase.from('user_permissions').select('*')
       ]);
 
@@ -115,6 +128,7 @@ export function useSettings() {
       if (tiTaskCategoriesError) throw tiTaskCategoriesError;
       if (tiTaskPrioritiesError) throw tiTaskPrioritiesError;
       if (tiTaskStatusesError) throw tiTaskStatusesError;
+      if (systemAreasError) throw systemAreasError;
       if (permissionsError) throw permissionsError;
 
       setAppSettings(settings || []);
@@ -124,6 +138,7 @@ export function useSettings() {
       setTiTaskCategories(tiTaskCategories || []);
       setTiTaskPriorities(tiTaskPriorities || []);
       setTiTaskStatuses(tiTaskStatuses || []);
+      setSystemAreas(systemAreas || []);
       setUserPermissions(permissions || []);
     } catch (error) {
       console.error('Error fetching settings:', error);
@@ -618,6 +633,81 @@ export function useSettings() {
     }
   };
 
+  // CRUD for System Areas
+  const createSystemArea = async (area: Omit<SystemArea, 'id' | 'created_at' | 'updated_at'>) => {
+    try {
+      const { error } = await supabase
+        .from('system_areas')
+        .insert(area);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Área creada",
+        description: `El área "${area.name}" se ha creado correctamente`
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error creating system area:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo crear el área"
+      });
+    }
+  };
+
+  const updateSystemArea = async (id: string, updates: Partial<SystemArea>) => {
+    try {
+      const { error } = await supabase
+        .from('system_areas')
+        .update(updates)
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Área actualizada",
+        description: "Los cambios se han guardado correctamente"
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error updating system area:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo actualizar el área"
+      });
+    }
+  };
+
+  const deleteSystemArea = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from('system_areas')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Área eliminada",
+        description: "El área se ha eliminado correctamente"
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error deleting system area:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo eliminar el área"
+      });
+    }
+  };
+
   // User permissions management
   const updateUserPermissions = async (userId: string, permissions: { page_slug: string; can_access: boolean }[]) => {
     try {
@@ -685,6 +775,7 @@ export function useSettings() {
     tiTaskCategories,
     tiTaskPriorities,
     tiTaskStatuses,
+    systemAreas,
     userPermissions,
     loading,
     
@@ -708,6 +799,9 @@ export function useSettings() {
     createTiTaskStatus,
     updateTiTaskStatus,
     deleteTiTaskStatus,
+    createSystemArea,
+    updateSystemArea,
+    deleteSystemArea,
     updateUserPermissions,
     getSettingValue,
     refreshSettings: fetchSettings
