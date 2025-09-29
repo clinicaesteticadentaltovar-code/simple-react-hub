@@ -176,6 +176,28 @@ export const useAutomaticReports = () => {
     }
   };
 
+  const testReportSend = async (configId: string) => {
+    if (!user) return;
+
+    try {
+      const { data, error } = await supabase.functions.invoke('test-automatic-report', {
+        body: { configId }
+      });
+
+      if (error) throw error;
+
+      return data;
+    } catch (error) {
+      console.error('Error testing report send:', error);
+      toast({
+        title: "Error",
+        description: "No se pudo enviar el reporte de prueba",
+        variant: "destructive"
+      });
+      throw error;
+    }
+  };
+
   useEffect(() => {
     if (user) {
       fetchConfigs();
@@ -190,6 +212,7 @@ export const useAutomaticReports = () => {
     createConfig,
     updateConfig,
     deleteConfig,
+    testReportSend,
     refreshConfigs: fetchConfigs,
     refreshHistory: fetchSentHistory
   };

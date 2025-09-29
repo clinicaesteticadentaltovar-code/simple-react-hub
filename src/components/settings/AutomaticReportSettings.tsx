@@ -8,13 +8,14 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Plus, Edit, Clock, Users } from "lucide-react";
+import { Trash2, Plus, Edit, Clock, Users, Send } from "lucide-react";
 import { useAutomaticReports } from "@/hooks/useAutomaticReports";
 import { useToast } from "@/hooks/use-toast";
 
 export function AutomaticReportSettings() {
-  const { configs, sentHistory, loading, createConfig, updateConfig, deleteConfig } = useAutomaticReports();
+  const { configs, sentHistory, loading, createConfig, updateConfig, deleteConfig, testReportSend } = useAutomaticReports();
   const { toast } = useToast();
+  const [testingConfigId, setTestingConfigId] = useState<string | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingConfig, setEditingConfig] = useState<any>(null);
   const [formData, setFormData] = useState({
@@ -131,6 +132,26 @@ export function AutomaticReportSettings() {
 
   const formatDateTime = (dateString: string) => {
     return new Date(dateString).toLocaleString('es-ES');
+  };
+
+  const handleTestReport = async (configId: string) => {
+    setTestingConfigId(configId);
+    try {
+      await testReportSend(configId);
+      toast({
+        title: "Éxito",
+        description: "Reporte de prueba enviado correctamente",
+      });
+    } catch (error) {
+      console.error('Error sending test report:', error);
+      toast({
+        title: "Error",
+        description: "No se pudo enviar el reporte de prueba",
+        variant: "destructive"
+      });
+    } finally {
+      setTestingConfigId(null);
+    }
   };
 
   if (loading) {
@@ -373,6 +394,15 @@ export function AutomaticReportSettings() {
                       </div>
 
                       <div className="flex items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleTestReport(config.id)}
+                          disabled={testingConfigId === config.id || !config.is_active}
+                        >
+                          <Send className="h-4 w-4" />
+                          {testingConfigId === config.id ? 'Enviando...' : 'Probar'}
+                        </Button>
                         <Button
                           variant="ghost"
                           size="sm"
