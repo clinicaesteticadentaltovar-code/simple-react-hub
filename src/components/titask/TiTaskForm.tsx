@@ -12,6 +12,7 @@ import { TiTaskWithActivities, TiTaskPriority, TiTaskStatus } from '@/types/tiTa
 import { useTiTasks } from '@/hooks/useTiTasks';
 import { useToast } from '@/hooks/use-toast';
 import { useUsers } from '@/hooks/useUsers';
+import { useSettings } from '@/hooks/useSettings';
 import { 
   Calendar, 
   User, 
@@ -49,6 +50,7 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
   const { updateTiTask } = useTiTasks();
   const { toast } = useToast();
   const { users, fetchUsers } = useUsers();
+  const { systemAreas } = useSettings();
 
   useEffect(() => {
     fetchUsers();
@@ -373,12 +375,21 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
               <div className="space-y-1">
                 <Label htmlFor="area" className="text-xs font-medium">Área</Label>
                 {isEditing ? (
-                  <Input
-                    id="area"
+                  <Select
                     value={formData.area}
-                    onChange={(e) => setFormData({ ...formData, area: e.target.value })}
-                    className="h-8"
-                  />
+                    onValueChange={(value) => setFormData({ ...formData, area: value })}
+                  >
+                    <SelectTrigger className="h-8">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {systemAreas?.filter(area => area.is_active).map((area) => (
+                        <SelectItem key={area.id} value={area.name}>
+                          {area.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 ) : (
                   <div className="flex items-center h-8">
                     <Badge variant="outline" className="text-xs">
