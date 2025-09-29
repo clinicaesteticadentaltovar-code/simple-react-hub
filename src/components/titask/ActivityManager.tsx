@@ -222,9 +222,11 @@ export function ActivityManager({ taskId, isAdmin }: ActivityManagerProps) {
                         <TableHead className="w-12">Completado</TableHead>
                         <TableHead className="w-20">Nro</TableHead>
                         <TableHead>Descripción</TableHead>
-                        <TableHead className="w-32">Fecha Término</TableHead>
-                        <TableHead className="w-24">Hora</TableHead>
                         <TableHead className="w-32">Fecha Creación</TableHead>
+                        <TableHead className="w-32">Fecha Planificada</TableHead>
+                        <TableHead className="w-32">Hora Planificada</TableHead>
+                        <TableHead className="w-32">Fecha de Cumplimiento</TableHead>
+                        <TableHead className="w-32">Hora de Cumplimiento</TableHead>
                         <TableHead className="w-28">Progreso</TableHead>
                         <TableHead className="w-24">Estado</TableHead>
                         {isAdmin && <TableHead className="w-20">Acciones</TableHead>}
@@ -273,6 +275,9 @@ export function ActivityManager({ taskId, isAdmin }: ActivityManagerProps) {
                                 {activity.description}
                               </div>
                             )}
+                          </TableCell>
+                          <TableCell className="text-sm text-muted-foreground">
+                            {format(new Date(activity.created_at), "dd/MM/yyyy HH:mm")}
                           </TableCell>
                           <TableCell>
                             {isAdmin && editingFullActivity === activity.id ? (
@@ -344,7 +349,10 @@ export function ActivityManager({ taskId, isAdmin }: ActivityManagerProps) {
                             )}
                           </TableCell>
                           <TableCell className="text-sm text-muted-foreground">
-                            {format(new Date(activity.created_at), "dd/MM/yyyy HH:mm")}
+                            {activity.completion_date ? formatDateSafe(activity.completion_date) : '-'}
+                          </TableCell>
+                          <TableCell className="text-sm text-muted-foreground">
+                            {activity.completion_time || '-'}
                           </TableCell>
                           <TableCell>
                             {isAdmin && editingFullActivity === activity.id ? (
