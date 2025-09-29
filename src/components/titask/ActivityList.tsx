@@ -23,7 +23,6 @@ import {
   Circle,
   Calendar
 } from 'lucide-react';
-import { CustomTimePicker } from '@/components/ui/time-picker';
 
 interface ActivityListProps {
   activities: TiTaskActivity[];
@@ -198,10 +197,10 @@ export function ActivityList({
         {/* Time */}
         <TableCell className="w-20">
           {isEditing ? (
-            <CustomTimePicker
+            <Input
+              type="time"
               value={editData.end_time}
-              onChange={(value) => setEditData({ ...editData, end_time: value || "" })}
-              placeholder="ej: 14:30"
+              onChange={(e) => setEditData({ ...editData, end_time: e.target.value })}
               className="text-xs"
             />
           ) : (

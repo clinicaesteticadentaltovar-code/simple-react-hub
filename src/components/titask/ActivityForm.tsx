@@ -9,7 +9,6 @@ import { useTiTaskActivities } from '@/hooks/useTiTaskActivities';
 import { useToast } from '@/hooks/use-toast';
 import { Plus, Clock, Calendar } from 'lucide-react';
 import { getTodayDateString } from '@/utils/dateUtils';
-import { CustomTimePicker } from '@/components/ui/time-picker';
 
 interface ActivityFormProps {
   taskId: string;
@@ -128,10 +127,11 @@ export function ActivityForm({ taskId, onActivityAdded, onCancel }: ActivityForm
                   <Clock className="h-4 w-4" />
                   Hora límite (opcional)
                 </Label>
-                <CustomTimePicker
+                <Input
+                  id="endTime"
+                  type="time"
                   value={formData.endTime}
-                  onChange={(value) => setFormData({ ...formData, endTime: value || "" })}
-                  placeholder="ej: 14:30"
+                  onChange={(e) => setFormData({ ...formData, endTime: e.target.value })}
                   className="mt-1"
                 />
               </div>

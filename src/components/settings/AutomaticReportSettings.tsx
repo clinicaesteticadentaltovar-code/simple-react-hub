@@ -11,7 +11,6 @@ import { Badge } from "@/components/ui/badge";
 import { Trash2, Plus, Edit, Clock, Users } from "lucide-react";
 import { useAutomaticReports } from "@/hooks/useAutomaticReports";
 import { useToast } from "@/hooks/use-toast";
-import { CustomTimePicker } from "@/components/ui/time-picker";
 
 export function AutomaticReportSettings() {
   const { configs, sentHistory, loading, createConfig, updateConfig, deleteConfig } = useAutomaticReports();
@@ -265,26 +264,32 @@ export function AutomaticReportSettings() {
                 <div className="grid grid-cols-3 gap-4">
                   <div>
                     <Label htmlFor="send_time">Hora de Envío</Label>
-                    <CustomTimePicker
+                    <Input
+                      id="send_time"
+                      type="time"
                       value={formData.send_time}
-                      onChange={(value) => setFormData({ ...formData, send_time: value || "" })}
-                      placeholder="ej: 09:00"
+                      onChange={(e) => setFormData({ ...formData, send_time: e.target.value })}
+                      required
                     />
                   </div>
                   <div>
                     <Label htmlFor="start_time">Hora de Inicio de Jornada</Label>
-                    <CustomTimePicker
+                    <Input
+                      id="start_time"
+                      type="time"
                       value={formData.work_start_time}
-                      onChange={(value) => setFormData({ ...formData, work_start_time: value || "" })}
-                      placeholder="ej: 08:00"
+                      onChange={(e) => setFormData({ ...formData, work_start_time: e.target.value })}
+                      required
                     />
                   </div>
                   <div>
                     <Label htmlFor="end_time">Hora de Fin de Jornada</Label>
-                    <CustomTimePicker
+                    <Input
+                      id="end_time"
+                      type="time"
                       value={formData.work_end_time}
-                      onChange={(value) => setFormData({ ...formData, work_end_time: value || "" })}
-                      placeholder="ej: 17:00"
+                      onChange={(e) => setFormData({ ...formData, work_end_time: e.target.value })}
+                      required
                     />
                   </div>
                 </div>

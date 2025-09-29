@@ -32,7 +32,6 @@ import {
   Edit,
   Trash2
 } from 'lucide-react';
-import { CustomTimePicker } from '@/components/ui/time-picker';
 
 interface ActivityManagerProps {
   taskId: string;
@@ -326,10 +325,10 @@ export function ActivityManager({ taskId, isAdmin }: ActivityManagerProps) {
                                 const isCurrentOrFuture = selectedDate >= today;
                                 
                                 return isCurrentOrFuture ? (
-                                  <CustomTimePicker
+                                  <Input
+                                    type="time"
                                     value={editActivityData[activity.id]?.end_time ?? activity.end_time ?? ""}
-                                    onChange={(value) => updateEditData(activity.id, 'end_time', value || "")}
-                                    placeholder="ej: 14:30"
+                                    onChange={(e) => updateEditData(activity.id, 'end_time', e.target.value)}
                                     className="w-20"
                                   />
                                 ) : (

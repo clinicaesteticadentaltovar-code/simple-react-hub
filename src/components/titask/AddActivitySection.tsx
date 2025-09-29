@@ -8,7 +8,6 @@ import { Plus, X } from 'lucide-react';
 import { isToday, parseISO } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { getTodayDateString } from '@/utils/dateUtils';
-import { CustomTimePicker } from '@/components/ui/time-picker';
 
 interface AddActivitySectionProps {
   taskId: string;
@@ -147,10 +146,11 @@ export function AddActivitySection({ taskId, onAddActivity }: AddActivitySection
               {isDueDateToday && (
                 <div>
                   <Label htmlFor="endTime">Hora de término</Label>
-                  <CustomTimePicker
-                    value={formData.endTime || ""}
-                    onChange={(value) => setFormData(prev => ({ ...prev, endTime: value || "" }))}
-                    placeholder="ej: 14:30"
+                  <Input
+                    id="endTime"
+                    type="time"
+                    value={formData.endTime}
+                    onChange={(e) => setFormData(prev => ({ ...prev, endTime: e.target.value }))}
                   />
                 </div>
               )}

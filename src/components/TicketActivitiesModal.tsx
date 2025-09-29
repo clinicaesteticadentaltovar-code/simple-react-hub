@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Calendar, CheckSquare, Plus, Trash2, Edit, Clock } from "lucide-react";
 import { format, isToday } from "date-fns";
 import { getTodayDateString, normalizeDateString, formatDateSafe } from "@/utils/dateUtils";
-import { CustomTimePicker } from "@/components/ui/time-picker";
 import {
   Dialog,
   DialogContent,
@@ -205,10 +204,10 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
                   <label className="text-sm font-medium">Hora de Término</label>
                   <div className="flex items-center gap-2">
                     <Clock className="w-4 h-4 text-muted-foreground" />
-                    <CustomTimePicker
+                    <Input
+                      type="time"
                       value={newEndTime}
-                      onChange={(value) => setNewEndTime(value || "")}
-                      placeholder="ej: 14:30"
+                      onChange={(e) => setNewEndTime(e.target.value)}
                       className="w-32"
                     />
                   </div>
@@ -332,10 +331,10 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
                             const isCurrentOrFuture = selectedDate >= today;
                             
                             return isCurrentOrFuture ? (
-                              <CustomTimePicker
+                              <Input
+                                type="time"
                                 value={editActivityData[activity.id]?.end_time ?? activity.end_time ?? ""}
-                                onChange={(value) => updateEditData(activity.id, 'end_time', value || "")}
-                                placeholder="ej: 14:30"
+                                onChange={(e) => updateEditData(activity.id, 'end_time', e.target.value)}
                                 className="w-20"
                               />
                             ) : (

@@ -21,7 +21,6 @@ import {
   AlertTriangle,
   Target
 } from 'lucide-react';
-import { CustomTimePicker } from '@/components/ui/time-picker';
 
 interface ActivityCardProps {
   activity: TiTaskActivity;
@@ -274,10 +273,10 @@ export function ActivityCard({
                   {isDueDateToday() && (
                     <div className="flex items-center gap-2">
                       <Clock className="h-4 w-4" />
-                      <CustomTimePicker
+                      <Input
+                        type="time"
                         value={editData.end_time}
-                        onChange={(value) => setEditData({ ...editData, end_time: value || "" })}
-                        placeholder="ej: 14:30"
+                        onChange={(e) => setEditData({ ...editData, end_time: e.target.value })}
                         className="w-auto h-8 text-xs"
                       />
                     </div>
