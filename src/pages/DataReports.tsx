@@ -23,6 +23,7 @@ import { Download, FileBarChart, Wrench, Ticket as TicketIcon } from "lucide-rea
 import { useTickets } from "@/hooks/useTickets";
 import { useTiTasks } from "@/hooks/useTiTasks";
 import { useGeneralReportConfig } from "@/hooks/useGeneralReportConfig";
+import { useSettings } from "@/hooks/useSettings";
 import { Badge } from "@/components/ui/badge";
 import { format, startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfQuarter, endOfQuarter, startOfYear, endOfYear, isWithinInterval } from "date-fns";
 import { es } from "date-fns/locale";
@@ -52,6 +53,7 @@ export default function DataReports() {
   const { tickets } = useTickets();
   const { tiTasks } = useTiTasks();
   const { config: reportConfig } = useGeneralReportConfig();
+  const { systemAreas } = useSettings();
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [selectedPeriod, setSelectedPeriod] = useState('all');
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
@@ -177,11 +179,8 @@ export default function DataReports() {
     return true;
   });
 
-  // Get unique areas and categories for filter options
-  const uniqueAreas = Array.from(new Set([
-    ...(tickets?.map(t => t.requesterArea).filter(Boolean) || []),
-    ...(tiTasks?.map(t => t.area).filter(Boolean) || [])
-  ])).sort();
+  // Use configured system areas instead of extracting from data
+  const uniqueAreas = systemAreas?.filter(area => area.is_active).map(area => area.name).sort() || [];
 
   // Only use the specified categories
   const allowedCategories = [
