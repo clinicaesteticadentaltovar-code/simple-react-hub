@@ -2,7 +2,14 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
-interface GeneralReportConfig {
+export type ChartType = 'pie' | 'bar' | 'area' | 'line';
+
+export interface ChartConfig {
+  enabled: boolean;
+  type: ChartType;
+}
+
+export interface GeneralReportConfig {
   filters: {
     dates: boolean;
     areas: boolean;
@@ -10,18 +17,18 @@ interface GeneralReportConfig {
     productivity: boolean;
   };
   ticketCharts: {
-    byStatus: boolean;
-    byPriority: boolean;
-    byAreas: boolean;
-    byCategories: boolean;
-    byProductivity: boolean;
+    byStatus: ChartConfig;
+    byPriority: ChartConfig;
+    byAreas: ChartConfig;
+    byCategories: ChartConfig;
+    byProductivity: ChartConfig;
   };
   tiTaskCharts: {
-    byStatus: boolean;
-    byPriority: boolean;
-    byAreas: boolean;
-    byCategories: boolean;
-    byProductivity: boolean;
+    byStatus: ChartConfig;
+    byPriority: ChartConfig;
+    byAreas: ChartConfig;
+    byCategories: ChartConfig;
+    byProductivity: ChartConfig;
   };
 }
 
@@ -33,18 +40,18 @@ const defaultConfig: GeneralReportConfig = {
     productivity: true,
   },
   ticketCharts: {
-    byStatus: true,
-    byPriority: true,
-    byAreas: true,
-    byCategories: true,
-    byProductivity: true,
+    byStatus: { enabled: true, type: 'pie' },
+    byPriority: { enabled: true, type: 'bar' },
+    byAreas: { enabled: true, type: 'pie' },
+    byCategories: { enabled: true, type: 'bar' },
+    byProductivity: { enabled: true, type: 'area' },
   },
   tiTaskCharts: {
-    byStatus: true,
-    byPriority: true,
-    byAreas: true,
-    byCategories: true,
-    byProductivity: true,
+    byStatus: { enabled: true, type: 'pie' },
+    byPriority: { enabled: true, type: 'bar' },
+    byAreas: { enabled: true, type: 'pie' },
+    byCategories: { enabled: true, type: 'bar' },
+    byProductivity: { enabled: true, type: 'area' },
   },
 };
 
@@ -70,10 +77,53 @@ export const useGeneralReportConfig = () => {
 
       if (data && data.value) {
         const savedConfig = data.value as any;
+        
+        // Merge configs with proper defaults for chart configurations
+        const mergedTicketCharts: Record<string, ChartConfig> = {};
+        const mergedTiTaskCharts: Record<string, ChartConfig> = {};
+        
+        // Merge ticket charts
+        Object.keys(defaultConfig.ticketCharts).forEach(key => {
+          const savedChart = savedConfig.ticketCharts?.[key];
+          if (savedChart && typeof savedChart === 'object' && 'enabled' in savedChart) {
+            mergedTicketCharts[key] = {
+              enabled: savedChart.enabled,
+              type: savedChart.type || defaultConfig.ticketCharts[key as keyof typeof defaultConfig.ticketCharts].type
+            };
+          } else if (typeof savedChart === 'boolean') {
+            // Backward compatibility: convert old boolean format
+            mergedTicketCharts[key] = {
+              enabled: savedChart,
+              type: defaultConfig.ticketCharts[key as keyof typeof defaultConfig.ticketCharts].type
+            };
+          } else {
+            mergedTicketCharts[key] = defaultConfig.ticketCharts[key as keyof typeof defaultConfig.ticketCharts];
+          }
+        });
+        
+        // Merge TI task charts
+        Object.keys(defaultConfig.tiTaskCharts).forEach(key => {
+          const savedChart = savedConfig.tiTaskCharts?.[key];
+          if (savedChart && typeof savedChart === 'object' && 'enabled' in savedChart) {
+            mergedTiTaskCharts[key] = {
+              enabled: savedChart.enabled,
+              type: savedChart.type || defaultConfig.tiTaskCharts[key as keyof typeof defaultConfig.tiTaskCharts].type
+            };
+          } else if (typeof savedChart === 'boolean') {
+            // Backward compatibility: convert old boolean format
+            mergedTiTaskCharts[key] = {
+              enabled: savedChart,
+              type: defaultConfig.tiTaskCharts[key as keyof typeof defaultConfig.tiTaskCharts].type
+            };
+          } else {
+            mergedTiTaskCharts[key] = defaultConfig.tiTaskCharts[key as keyof typeof defaultConfig.tiTaskCharts];
+          }
+        });
+        
         setConfig({
           filters: { ...defaultConfig.filters, ...savedConfig.filters },
-          ticketCharts: { ...defaultConfig.ticketCharts, ...savedConfig.ticketCharts },
-          tiTaskCharts: { ...defaultConfig.tiTaskCharts, ...savedConfig.tiTaskCharts }
+          ticketCharts: mergedTicketCharts as GeneralReportConfig['ticketCharts'],
+          tiTaskCharts: mergedTiTaskCharts as GeneralReportConfig['tiTaskCharts']
         });
       } else {
         setConfig(defaultConfig);
