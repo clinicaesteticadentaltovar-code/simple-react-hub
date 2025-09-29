@@ -8,6 +8,7 @@ import { ViewSettings } from "@/components/settings/ViewSettings";
 import { UserTicketPreferences } from "@/components/settings/UserTicketPreferences";
 import { EmailNotificationSettings } from "@/components/settings/EmailNotificationSettings";
 import { AutomaticReportSettings } from "@/components/settings/AutomaticReportSettings";
+import { GeneralReportSettings } from "@/components/settings/GeneralReportSettings";
 
 export default function Settings() {
   return (
@@ -24,8 +25,12 @@ export default function Settings() {
         </div>
       </div>
 
-      <Tabs defaultValue="chat" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-7">
+      <Tabs defaultValue="general" className="space-y-6">
+        <TabsList className="grid w-full grid-cols-8">
+          <TabsTrigger value="general" className="flex items-center gap-2">
+            <SettingsIcon className="h-4 w-4" />
+            General
+          </TabsTrigger>
           <TabsTrigger value="chat" className="flex items-center gap-2">
             <MessageCircle className="h-4 w-4" />
             Chat de Soporte
@@ -55,6 +60,10 @@ export default function Settings() {
             Usuarios
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="general" className="space-y-6">
+          <GeneralReportSettings />
+        </TabsContent>
 
         <TabsContent value="chat" className="space-y-6">
           <Card>

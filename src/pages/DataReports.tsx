@@ -175,10 +175,15 @@ export default function DataReports() {
     ...(tiTasks?.map(t => t.area).filter(Boolean) || [])
   ])).sort();
 
-  const uniqueCategories = Array.from(new Set([
-    ...(tickets?.map(t => t.category).filter(Boolean) || []),
-    ...(tiTasks?.map(t => t.category).filter(Boolean) || [])
-  ])).sort();
+  // Only use the specified categories
+  const allowedCategories = [
+    'Circuito de Cámaras',
+    'Desarrollo', 
+    'ERP',
+    'Incidencia General'
+  ];
+
+  const uniqueCategories = allowedCategories;
 
   // Handlers for viewing tickets and tasks
   const handleViewTicket = (ticket: Ticket) => {
