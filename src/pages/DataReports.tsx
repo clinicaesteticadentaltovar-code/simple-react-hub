@@ -281,6 +281,68 @@ export default function DataReports() {
     ]
   };
 
+  // Datos para gráficos de tickets por áreas
+  const ticketAreasData = {
+    labels: uniqueAreas.length > 0 ? uniqueAreas : ['Sin áreas'],
+    datasets: [
+      {
+        label: 'Tickets por Área',
+        data: uniqueAreas.length > 0 
+          ? uniqueAreas.map(area => filteredTickets?.filter(t => t.requesterArea === area).length || 0)
+          : [0],
+        backgroundColor: [
+          'rgba(99, 102, 241, 0.6)',
+          'rgba(168, 85, 247, 0.6)',
+          'rgba(236, 72, 153, 0.6)',
+          'rgba(245, 158, 11, 0.6)',
+          'rgba(34, 197, 94, 0.6)',
+          'rgba(239, 68, 68, 0.6)',
+          'rgba(59, 130, 246, 0.6)',
+          'rgba(156, 163, 175, 0.6)'
+        ]
+      }
+    ]
+  };
+
+  // Datos para gráficos de tickets por categorías
+  const ticketCategoriesData = {
+    labels: uniqueCategories,
+    datasets: [
+      {
+        label: 'Tickets por Categoría',
+        data: uniqueCategories.map(category => filteredTickets?.filter(t => t.category === category).length || 0),
+        backgroundColor: [
+          'rgba(14, 165, 233, 0.6)',
+          'rgba(139, 69, 19, 0.6)',
+          'rgba(220, 38, 127, 0.6)',
+          'rgba(5, 150, 105, 0.6)'
+        ]
+      }
+    ]
+  };
+
+  // Datos para gráficos de tickets por productividad
+  const ticketProductivityData = {
+    labels: ['Alta', 'Media', 'Baja', 'Sin actividades'],
+    datasets: [
+      {
+        label: 'Tickets por Productividad',
+        data: [
+          filteredTickets?.filter(t => evaluateProductivity(t, 'ticket') === 'alta').length || 0,
+          filteredTickets?.filter(t => evaluateProductivity(t, 'ticket') === 'media').length || 0,
+          filteredTickets?.filter(t => evaluateProductivity(t, 'ticket') === 'baja').length || 0,
+          filteredTickets?.filter(t => evaluateProductivity(t, 'ticket') === 'sin-actividades').length || 0
+        ],
+        backgroundColor: [
+          'rgba(34, 197, 94, 0.6)',
+          'rgba(251, 191, 36, 0.6)',
+          'rgba(239, 68, 68, 0.6)',
+          'rgba(156, 163, 175, 0.6)'
+        ]
+      }
+    ]
+  };
+
   // Datos para gráficos de TI Tasks
   const tiTaskStatusData = {
     labels: ['Abierto', 'En Progreso', 'Resuelto', 'Cerrado'],
@@ -298,6 +360,89 @@ export default function DataReports() {
           'rgba(245, 158, 11, 0.6)',
           'rgba(16, 185, 129, 0.6)',
           'rgba(107, 114, 128, 0.6)'
+        ]
+      }
+    ]
+  };
+
+  const tiTaskPriorityData = {
+    labels: ['Baja', 'Media', 'Alta', 'Crítica'],
+    datasets: [
+      {
+        label: 'Tareas TI por Prioridad',
+        data: [
+          filteredTiTasks?.filter(t => t.priority === 'low').length || 0,
+          filteredTiTasks?.filter(t => t.priority === 'medium').length || 0,
+          filteredTiTasks?.filter(t => t.priority === 'high').length || 0,
+          filteredTiTasks?.filter(t => t.priority === 'critical').length || 0
+        ],
+        backgroundColor: [
+          'rgba(34, 197, 94, 0.6)',
+          'rgba(251, 191, 36, 0.6)',
+          'rgba(249, 115, 22, 0.6)',
+          'rgba(239, 68, 68, 0.6)'
+        ]
+      }
+    ]
+  };
+
+  // Datos para gráficos de TI Tasks por áreas
+  const tiTaskAreasData = {
+    labels: uniqueAreas.length > 0 ? uniqueAreas : ['Sin áreas'],
+    datasets: [
+      {
+        label: 'Tareas TI por Área',
+        data: uniqueAreas.length > 0 
+          ? uniqueAreas.map(area => filteredTiTasks?.filter(t => t.area === area).length || 0)
+          : [0],
+        backgroundColor: [
+          'rgba(99, 102, 241, 0.6)',
+          'rgba(168, 85, 247, 0.6)',
+          'rgba(236, 72, 153, 0.6)',
+          'rgba(245, 158, 11, 0.6)',
+          'rgba(34, 197, 94, 0.6)',
+          'rgba(239, 68, 68, 0.6)',
+          'rgba(59, 130, 246, 0.6)',
+          'rgba(156, 163, 175, 0.6)'
+        ]
+      }
+    ]
+  };
+
+  // Datos para gráficos de TI Tasks por categorías
+  const tiTaskCategoriesData = {
+    labels: uniqueCategories,
+    datasets: [
+      {
+        label: 'Tareas TI por Categoría',
+        data: uniqueCategories.map(category => filteredTiTasks?.filter(t => t.category === category).length || 0),
+        backgroundColor: [
+          'rgba(14, 165, 233, 0.6)',
+          'rgba(139, 69, 19, 0.6)',
+          'rgba(220, 38, 127, 0.6)',
+          'rgba(5, 150, 105, 0.6)'
+        ]
+      }
+    ]
+  };
+
+  // Datos para gráficos de TI Tasks por productividad
+  const tiTaskProductivityData = {
+    labels: ['Alta', 'Media', 'Baja', 'Sin actividades'],
+    datasets: [
+      {
+        label: 'Tareas TI por Productividad',
+        data: [
+          filteredTiTasks?.filter(t => evaluateProductivity(t, 'titask') === 'alta').length || 0,
+          filteredTiTasks?.filter(t => evaluateProductivity(t, 'titask') === 'media').length || 0,
+          filteredTiTasks?.filter(t => evaluateProductivity(t, 'titask') === 'baja').length || 0,
+          filteredTiTasks?.filter(t => evaluateProductivity(t, 'titask') === 'sin-actividades').length || 0
+        ],
+        backgroundColor: [
+          'rgba(34, 197, 94, 0.6)',
+          'rgba(251, 191, 36, 0.6)',
+          'rgba(239, 68, 68, 0.6)',
+          'rgba(156, 163, 175, 0.6)'
         ]
       }
     ]
@@ -545,27 +690,70 @@ export default function DataReports() {
 
           {/* Gráficos de Tickets */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Tickets por Estado</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div style={{ height: '300px' }}>
-                  <Bar data={ticketStatusData} options={chartOptions} />
-                </div>
-              </CardContent>
-            </Card>
+            {reportConfig.ticketCharts.byStatus && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Tickets por Estado</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div style={{ height: '300px' }}>
+                    <Bar data={ticketStatusData} options={chartOptions} />
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Tickets por Prioridad</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div style={{ height: '300px' }}>
-                  <Pie data={ticketPriorityData} options={pieOptions} />
-                </div>
-              </CardContent>
-            </Card>
+            {reportConfig.ticketCharts.byPriority && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Tickets por Prioridad</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div style={{ height: '300px' }}>
+                    <Pie data={ticketPriorityData} options={pieOptions} />
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {reportConfig.ticketCharts.byAreas && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Tickets por Áreas</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div style={{ height: '300px' }}>
+                    <Bar data={ticketAreasData} options={chartOptions} />
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {reportConfig.ticketCharts.byCategories && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Tickets por Categorías</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div style={{ height: '300px' }}>
+                    <Pie data={ticketCategoriesData} options={pieOptions} />
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {reportConfig.ticketCharts.byProductivity && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Tickets por Productividad</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div style={{ height: '300px' }}>
+                    <Pie data={ticketProductivityData} options={pieOptions} />
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </div>
 
           {/* Tabla de Tickets */}
@@ -661,39 +849,72 @@ export default function DataReports() {
             </Card>
           </div>
 
-          {/* Gráfico de TI Tasks */}
+          {/* Gráficos de TI Tasks */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Tareas TI por Estado</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div style={{ height: '300px' }}>
-                  <Bar data={tiTaskStatusData} options={chartOptions} />
-                </div>
-              </CardContent>
-            </Card>
+            {reportConfig.tiTaskCharts.byStatus && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Tareas TI por Estado</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div style={{ height: '300px' }}>
+                    <Bar data={tiTaskStatusData} options={chartOptions} />
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Progreso de Tareas TI</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="text-sm text-muted-foreground">
-                    Promedio de progreso por tarea
+            {reportConfig.tiTaskCharts.byPriority && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Tareas TI por Prioridad</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div style={{ height: '300px' }}>
+                    <Pie data={tiTaskPriorityData} options={pieOptions} />
                   </div>
-                  <div className="space-y-2">
-                    {filteredTiTasks?.slice(0, 5).map((task, index) => (
-                      <div key={task.id} className="flex items-center justify-between">
-                        <span className="text-sm truncate max-w-[200px]">{task.subject}</span>
-                        <Badge variant="outline">{task.activities_progress_avg || 0}%</Badge>
-                      </div>
-                    ))}
+                </CardContent>
+              </Card>
+            )}
+
+            {reportConfig.tiTaskCharts.byAreas && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Tareas TI por Áreas</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div style={{ height: '300px' }}>
+                    <Bar data={tiTaskAreasData} options={chartOptions} />
                   </div>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            )}
+
+            {reportConfig.tiTaskCharts.byCategories && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Tareas TI por Categorías</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div style={{ height: '300px' }}>
+                    <Pie data={tiTaskCategoriesData} options={pieOptions} />
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {reportConfig.tiTaskCharts.byProductivity && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Tareas TI por Productividad</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div style={{ height: '300px' }}>
+                    <Pie data={tiTaskProductivityData} options={pieOptions} />
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </div>
 
           {/* Tabla de TI Tasks */}
