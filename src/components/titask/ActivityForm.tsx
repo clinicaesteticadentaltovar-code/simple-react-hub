@@ -17,9 +17,17 @@ interface ActivityFormProps {
 }
 
 export function ActivityForm({ taskId, onActivityAdded, onCancel }: ActivityFormProps) {
+  // Get current date and time
+  const getCurrentTime = () => {
+    const now = new Date();
+    return now.toTimeString().slice(0, 5); // HH:MM format
+  };
+
   const [formData, setFormData] = useState({
     description: '',
     dueDate: '',
+    startDate: getTodayDateString(),
+    startTime: getCurrentTime(),
     endTime: '',
     progress: 0
   });
@@ -48,7 +56,9 @@ export function ActivityForm({ taskId, onActivityAdded, onCancel }: ActivityForm
         formData.description,
         formData.dueDate,
         formData.progress,
-        formData.endTime || undefined
+        formData.endTime || undefined,
+        formData.startDate || undefined,
+        formData.startTime || undefined
       );
 
       if (result) {
@@ -60,6 +70,8 @@ export function ActivityForm({ taskId, onActivityAdded, onCancel }: ActivityForm
         setFormData({
           description: '',
           dueDate: '',
+          startDate: getTodayDateString(),
+          startTime: getCurrentTime(),
           endTime: '',
           progress: 0
         });
@@ -81,6 +93,18 @@ export function ActivityForm({ taskId, onActivityAdded, onCancel }: ActivityForm
     if (!formData.dueDate) return false;
     return formData.dueDate === getTodayDateString();
   };
+
+  // Calculate duration in days
+  const calculateDuration = () => {
+    if (!formData.startDate || !formData.dueDate) return null;
+    const start = new Date(formData.startDate);
+    const due = new Date(formData.dueDate);
+    const diffTime = due.getTime() - start.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return diffDays;
+  };
+
+  const durationDays = calculateDuration();
 
   return (
     <Card>
@@ -106,9 +130,37 @@ export function ActivityForm({ taskId, onActivityAdded, onCancel }: ActivityForm
             </div>
 
             <div>
+              <Label htmlFor="startDate" className="flex items-center gap-2">
+                <Calendar className="h-4 w-4" />
+                Fecha de Inicio
+              </Label>
+              <Input
+                id="startDate"
+                type="date"
+                value={formData.startDate}
+                onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
+                className="mt-1"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="startTime" className="flex items-center gap-2">
+                <Clock className="h-4 w-4" />
+                Hora de Inicio
+              </Label>
+              <Input
+                id="startTime"
+                type="time"
+                value={formData.startTime}
+                onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
+                className="mt-1"
+              />
+            </div>
+
+            <div>
               <Label htmlFor="dueDate" className="flex items-center gap-2">
                 <Calendar className="h-4 w-4" />
-                Fecha límite *
+                Fecha Planificada *
               </Label>
               <Input
                 id="dueDate"
@@ -117,7 +169,7 @@ export function ActivityForm({ taskId, onActivityAdded, onCancel }: ActivityForm
                 onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
                 className="mt-1"
                 required
-                min={getTodayDateString()}
+                min={formData.startDate || getTodayDateString()}
               />
             </div>
 
@@ -133,6 +185,21 @@ export function ActivityForm({ taskId, onActivityAdded, onCancel }: ActivityForm
                   value={formData.endTime}
                   onChange={(e) => setFormData({ ...formData, endTime: e.target.value })}
                   className="mt-1"
+                />
+              </div>
+            )}
+
+            {durationDays !== null && (
+              <div>
+                <Label className="flex items-center gap-2">
+                  <Calendar className="h-4 w-4" />
+                  Duración días
+                </Label>
+                <Input
+                  type="text"
+                  value={`${durationDays} ${durationDays === 1 ? 'día' : 'días'}`}
+                  className="mt-1 bg-muted"
+                  readOnly
                 />
               </div>
             )}

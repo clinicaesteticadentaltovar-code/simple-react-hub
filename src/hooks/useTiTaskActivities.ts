@@ -67,7 +67,9 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
     description: string, 
     dueDate: string, 
     progress?: number,
-    endTime?: string
+    endTime?: string,
+    startDate?: string,
+    startTime?: string
   ) => {
     try {
       // Validate required inputs
@@ -199,6 +201,8 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
         activity_number: nextActivityNumber,
         description: description.trim(),
         due_date: normalizedDueDate,
+        start_date: startDate?.trim() || null,
+        start_time: startTime?.trim() || null,
         progress: validProgress,
         end_time: endTime?.trim() || null,
         created_by: user.id,
