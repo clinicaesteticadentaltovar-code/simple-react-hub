@@ -137,7 +137,44 @@ export function ModernActivityList({
   const handleSave = async (activityId: string) => {
     try {
       setIsUpdating(true);
-      await onUpdateActivity(activityId, editData);
+      
+      // Clean up editData - remove empty strings and convert to null/undefined
+      const cleanedData: any = {};
+      
+      if (editData.description !== undefined) {
+        cleanedData.description = editData.description;
+      }
+      
+      if (editData.due_date !== undefined) {
+        cleanedData.due_date = editData.due_date;
+      }
+      
+      if (editData.progress !== undefined) {
+        cleanedData.progress = editData.progress;
+      }
+      
+      // Only include end_time if it has a value
+      if (editData.end_time !== undefined && editData.end_time !== '') {
+        cleanedData.end_time = editData.end_time;
+      } else if (editData.end_time === '') {
+        cleanedData.end_time = null;
+      }
+      
+      // Only include completion_date if it has a value and user can edit completion
+      if (canEditCompletion && editData.completion_date !== undefined && editData.completion_date !== '') {
+        cleanedData.completion_date = editData.completion_date;
+      } else if (canEditCompletion && editData.completion_date === '') {
+        cleanedData.completion_date = null;
+      }
+      
+      // Only include completion_time if it has a value and user can edit completion
+      if (canEditCompletion && editData.completion_time !== undefined && editData.completion_time !== '') {
+        cleanedData.completion_time = editData.completion_time;
+      } else if (canEditCompletion && editData.completion_time === '') {
+        cleanedData.completion_time = null;
+      }
+      
+      await onUpdateActivity(activityId, cleanedData);
       setEditingId(null);
       toast({
         title: "✅ Actividad actualizada",
