@@ -11,6 +11,8 @@ export interface TiTaskActivity {
   progress: number;
   completed: boolean;
   completed_at?: string;
+  completion_date?: string;
+  completion_time?: string;
   created_by: string;
   created_at: string;
   updated_at: string;

@@ -177,6 +177,14 @@ export function ActivityList({
           )}
         </TableCell>
 
+        {/* Creation Date */}
+        <TableCell className="w-32">
+          <div className="flex items-center gap-1 text-sm text-muted-foreground">
+            <Calendar className="h-3 w-3" />
+            {formatDateSafe(activity.created_at.split('T')[0])}
+          </div>
+        </TableCell>
+
         {/* Due Date */}
         <TableCell className="w-32">
           {isEditing ? (
@@ -195,7 +203,7 @@ export function ActivityList({
         </TableCell>
 
         {/* Time */}
-        <TableCell className="w-20">
+        <TableCell className="w-32">
           {isEditing ? (
             <Input
               type="time"
@@ -208,6 +216,20 @@ export function ActivityList({
               {formatTime(activity.end_time)}
             </span>
           )}
+        </TableCell>
+
+        {/* Completion Date */}
+        <TableCell className="w-32">
+          <span className="text-sm text-muted-foreground">
+            {activity.completion_date ? formatDateSafe(activity.completion_date) : '-'}
+          </span>
+        </TableCell>
+
+        {/* Completion Time */}
+        <TableCell className="w-32">
+          <span className="text-sm text-muted-foreground">
+            {activity.completion_time || '-'}
+          </span>
         </TableCell>
 
         {/* Progress */}
@@ -338,11 +360,14 @@ export function ActivityList({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-20">#</TableHead>
-                  <TableHead className="min-w-[300px]">Descripción</TableHead>
-                  <TableHead className="w-32">Fecha Límite</TableHead>
-                  <TableHead className="w-20">Hora</TableHead>
-                  <TableHead className="w-32">Progreso</TableHead>
+                   <TableHead className="w-20">#</TableHead>
+                   <TableHead className="min-w-[250px]">Descripción</TableHead>
+                   <TableHead className="w-32">Fecha Creación</TableHead>
+                   <TableHead className="w-32">Fecha Planificada</TableHead>
+                   <TableHead className="w-32">Hora Planificada</TableHead>
+                   <TableHead className="w-32">Fecha de Cumplimiento</TableHead>
+                   <TableHead className="w-32">Hora de Cumplimiento</TableHead>
+                   <TableHead className="w-32">Progreso</TableHead>
                   {isAdmin && <TableHead className="w-24">Acciones</TableHead>}
                 </TableRow>
               </TableHeader>
@@ -373,11 +398,14 @@ export function ActivityList({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-20">#</TableHead>
-                  <TableHead className="min-w-[300px]">Descripción</TableHead>
-                  <TableHead className="w-32">Fecha Límite</TableHead>
-                  <TableHead className="w-20">Hora</TableHead>
-                  <TableHead className="w-32">Progreso</TableHead>
+                   <TableHead className="w-20">#</TableHead>
+                   <TableHead className="min-w-[250px]">Descripción</TableHead>
+                   <TableHead className="w-32">Fecha Creación</TableHead>
+                   <TableHead className="w-32">Fecha Planificada</TableHead>
+                   <TableHead className="w-32">Hora Planificada</TableHead>
+                   <TableHead className="w-32">Fecha de Cumplimiento</TableHead>
+                   <TableHead className="w-32">Hora de Cumplimiento</TableHead>
+                   <TableHead className="w-32">Progreso</TableHead>
                   {isAdmin && <TableHead className="w-24">Acciones</TableHead>}
                 </TableRow>
               </TableHeader>

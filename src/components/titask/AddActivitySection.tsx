@@ -141,7 +141,7 @@ export function AddActivitySection({ taskId, onAddActivity }: AddActivitySection
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="dueDate">
-                  Fecha límite <span className="text-destructive">*</span>
+                  Fecha Planificada <span className="text-destructive">*</span>
                 </Label>
                 <Input
                   id="dueDate"
@@ -155,7 +155,7 @@ export function AddActivitySection({ taskId, onAddActivity }: AddActivitySection
 
               {isDueDateToday && (
                 <div>
-                  <Label htmlFor="endTime">Hora de término</Label>
+                  <Label htmlFor="endTime">Hora Planificada</Label>
                   <Input
                     id="endTime"
                     type="time"

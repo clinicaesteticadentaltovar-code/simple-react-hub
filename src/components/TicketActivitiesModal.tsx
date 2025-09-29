@@ -201,7 +201,7 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
                 return selectedDateString >= today;
               })() && (
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Hora de Término</label>
+                  <label className="text-sm font-medium">Hora Planificada</label>
                   <div className="flex items-center gap-2">
                     <Clock className="w-4 h-4 text-muted-foreground" />
                     <Input
@@ -245,14 +245,16 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-12">Completado</TableHead>
-                    <TableHead className="w-20">Nro</TableHead>
-                    <TableHead>Descripción</TableHead>
-                    <TableHead className="w-32">Fecha Término</TableHead>
-                    <TableHead className="w-24">Hora</TableHead>
-                    <TableHead className="w-32">Fecha Creación</TableHead>
-                    <TableHead className="w-28">Progreso</TableHead>
-                    <TableHead className="w-24">Estado</TableHead>
+                     <TableHead className="w-12">Completado</TableHead>
+                     <TableHead className="w-20">Nro</TableHead>
+                     <TableHead>Descripción</TableHead>
+                     <TableHead className="w-32">Fecha Creación</TableHead>
+                     <TableHead className="w-32">Fecha Planificada</TableHead>
+                     <TableHead className="w-32">Hora Planificada</TableHead>
+                     <TableHead className="w-32">Fecha de Cumplimiento</TableHead>
+                     <TableHead className="w-32">Hora de Cumplimiento</TableHead>
+                     <TableHead className="w-28">Progreso</TableHead>
+                     <TableHead className="w-24">Estado</TableHead>
                     {isAdmin && <TableHead className="w-20">Acciones</TableHead>}
                   </TableRow>
                 </TableHeader>
@@ -279,79 +281,85 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
                         ) : (
                           activity.description
                         )}
-                      </TableCell>
-                      <TableCell>
-                        {isAdmin && editingFullActivity === activity.id ? (
-                          <Popover>
-                            <PopoverTrigger asChild>
-                              <Button variant="outline" className="w-full justify-start text-left font-normal">
-                                <Calendar className="mr-2 h-4 w-4" />
-                                 {editActivityData[activity.id]?.due_date 
-                                   ? formatDateSafe(editActivityData[activity.id].due_date!)
-                                   : formatDateSafe(activity.due_date)
-                                 }
-                              </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0" align="start">
-                              <CalendarComponent
-                                mode="single"
-                                 selected={editActivityData[activity.id]?.due_date 
-                                   ? (() => {
-                                       const [year, month, day] = editActivityData[activity.id].due_date!.split('-');
-                                       return new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
-                                     })()
-                                   : (() => {
-                                       const [year, month, day] = activity.due_date.split('-');
-                                       return new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
-                                     })()
-                                 }
-                                 onSelect={(date) => {
-                                   if (date) {
-                                     const year = date.getFullYear();
-                                     const month = String(date.getMonth() + 1).padStart(2, '0');
-                                     const day = String(date.getDate()).padStart(2, '0');
-                                     const formattedDate = `${year}-${month}-${day}`;
-                                     updateEditData(activity.id, 'due_date', formattedDate);
-                                   }
-                                 }}
-                                initialFocus
-                                className={cn("p-3 pointer-events-auto")}
-                              />
-                            </PopoverContent>
-                          </Popover>
-                        ) : (
-                          formatDateSafe(activity.due_date)
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {isAdmin && editingFullActivity === activity.id ? (
-                          (() => {
-                            const selectedDate = editActivityData[activity.id]?.due_date || activity.due_date;
-                            const today = getTodayDateString();
-                            const isCurrentOrFuture = selectedDate >= today;
-                            
-                            return isCurrentOrFuture ? (
-                              <Input
-                                type="time"
-                                value={editActivityData[activity.id]?.end_time ?? activity.end_time ?? ""}
-                                onChange={(e) => updateEditData(activity.id, 'end_time', e.target.value)}
-                                className="w-20"
-                              />
-                            ) : (
-                              <span className="text-muted-foreground text-sm">-</span>
-                            );
-                          })()
-                        ) : (
-                          activity.end_time ? (
-                            <span className="text-sm">{activity.end_time}</span>
-                          ) : (
-                            <span className="text-muted-foreground text-sm">-</span>
-                          )
-                        )}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {format(new Date(activity.created_at), "dd/MM/yyyy HH:mm")}
-                      </TableCell>
+                       </TableCell>
+                       <TableCell className="text-sm text-muted-foreground">
+                         {format(new Date(activity.created_at), "dd/MM/yyyy HH:mm")}
+                       </TableCell>
+                       <TableCell>
+                         {isAdmin && editingFullActivity === activity.id ? (
+                           <Popover>
+                             <PopoverTrigger asChild>
+                               <Button variant="outline" className="w-full justify-start text-left font-normal">
+                                 <Calendar className="mr-2 h-4 w-4" />
+                                  {editActivityData[activity.id]?.due_date 
+                                    ? formatDateSafe(editActivityData[activity.id].due_date!)
+                                    : formatDateSafe(activity.due_date)
+                                  }
+                               </Button>
+                             </PopoverTrigger>
+                             <PopoverContent className="w-auto p-0" align="start">
+                               <CalendarComponent
+                                 mode="single"
+                                  selected={editActivityData[activity.id]?.due_date 
+                                    ? (() => {
+                                        const [year, month, day] = editActivityData[activity.id].due_date!.split('-');
+                                        return new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+                                      })()
+                                    : (() => {
+                                        const [year, month, day] = activity.due_date.split('-');
+                                        return new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+                                      })()
+                                  }
+                                  onSelect={(date) => {
+                                    if (date) {
+                                      const year = date.getFullYear();
+                                      const month = String(date.getMonth() + 1).padStart(2, '0');
+                                      const day = String(date.getDate()).padStart(2, '0');
+                                      const formattedDate = `${year}-${month}-${day}`;
+                                      updateEditData(activity.id, 'due_date', formattedDate);
+                                    }
+                                  }}
+                                 initialFocus
+                                 className={cn("p-3 pointer-events-auto")}
+                               />
+                             </PopoverContent>
+                           </Popover>
+                         ) : (
+                           formatDateSafe(activity.due_date)
+                         )}
+                       </TableCell>
+                       <TableCell>
+                         {isAdmin && editingFullActivity === activity.id ? (
+                           (() => {
+                             const selectedDate = editActivityData[activity.id]?.due_date || activity.due_date;
+                             const today = getTodayDateString();
+                             const isCurrentOrFuture = selectedDate >= today;
+                             
+                             return isCurrentOrFuture ? (
+                               <Input
+                                 type="time"
+                                 value={editActivityData[activity.id]?.end_time ?? activity.end_time ?? ""}
+                                 onChange={(e) => updateEditData(activity.id, 'end_time', e.target.value)}
+                                 className="w-20"
+                               />
+                             ) : (
+                               <span className="text-muted-foreground text-sm">-</span>
+                             );
+                           })()
+                         ) : (
+                           activity.end_time ? (
+                             <span className="text-sm">{activity.end_time}</span>
+                           ) : (
+                             <span className="text-muted-foreground text-sm">-</span>
+                           )
+                         )}
+                       </TableCell>
+                       <TableCell className="text-sm text-muted-foreground">
+                         {activity.completion_date ? formatDateSafe(activity.completion_date) : '-'}
+                       </TableCell>
+                       <TableCell className="text-sm text-muted-foreground">
+                         {activity.completion_time || '-'}
+                       </TableCell>
                       <TableCell>
                         {isAdmin && editingFullActivity === activity.id ? (
                           <Input

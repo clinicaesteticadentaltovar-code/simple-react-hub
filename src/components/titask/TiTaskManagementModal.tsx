@@ -57,7 +57,7 @@ export function TiTaskManagementModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-5xl max-h-[85vh] p-0 gap-0">
+      <DialogContent className="max-w-[95vw] max-h-[85vh] p-0 gap-0">
         <DialogHeader className="px-4 py-3 border-b bg-muted/50">
           <div className="flex items-center justify-between">
             <div className="space-y-1">

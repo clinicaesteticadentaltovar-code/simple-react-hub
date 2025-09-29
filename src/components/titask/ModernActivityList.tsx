@@ -213,7 +213,7 @@ export function ModernActivityList({
           className={`grid gap-4 items-center ${isEditing ? '' : 'cursor-pointer'}`}
           onClick={isEditing ? undefined : (e) => handleRowClick(activity, e)}
           style={{
-            gridTemplateColumns: 'auto 1fr auto auto auto auto'
+            gridTemplateColumns: 'auto 1fr auto auto auto auto auto auto'
           }}
         >
           {/* Checkbox & Number */}
@@ -259,6 +259,14 @@ export function ModernActivityList({
             )}
           </div>
 
+          {/* Creation Date */}
+          <div className="min-w-[120px]">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Calendar className="h-4 w-4" />
+              <span>{formatDateSafe(activity.created_at.split('T')[0])}</span>
+            </div>
+          </div>
+
           {/* Due Date */}
           <div className="min-w-[120px]">
             {isEditing ? (
@@ -277,7 +285,7 @@ export function ModernActivityList({
           </div>
 
           {/* Time */}
-          <div className="min-w-[80px]">
+          <div className="min-w-[100px]">
             {isEditing ? (
               <Input
                 type="time"
@@ -295,6 +303,22 @@ export function ModernActivityList({
                 )}
               </div>
             )}
+          </div>
+
+          {/* Completion Date */}
+          <div className="min-w-[120px]">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              {activity.completion_date && <Calendar className="h-4 w-4" />}
+              <span>{activity.completion_date ? formatDateSafe(activity.completion_date) : '-'}</span>
+            </div>
+          </div>
+
+          {/* Completion Time */}
+          <div className="min-w-[100px]">
+            <div className="flex items-center gap-1 text-sm text-muted-foreground">
+              {activity.completion_time && <Clock className="h-3 w-3" />}
+              <span className="text-xs">{activity.completion_time || '-'}</span>
+            </div>
           </div>
 
           {/* Progress */}

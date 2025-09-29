@@ -545,6 +545,8 @@ export type Database = {
           activity_number: number
           completed: boolean
           completed_at: string | null
+          completion_date: string | null
+          completion_time: string | null
           created_at: string
           created_by: string
           description: string
@@ -559,6 +561,8 @@ export type Database = {
           activity_number: number
           completed?: boolean
           completed_at?: string | null
+          completion_date?: string | null
+          completion_time?: string | null
           created_at?: string
           created_by: string
           description: string
@@ -573,6 +577,8 @@ export type Database = {
           activity_number?: number
           completed?: boolean
           completed_at?: string | null
+          completion_date?: string | null
+          completion_time?: string | null
           created_at?: string
           created_by?: string
           description?: string
@@ -788,6 +794,8 @@ export type Database = {
           activity_number: number
           completed: boolean
           completed_at: string | null
+          completion_date: string | null
+          completion_time: string | null
           created_at: string
           created_by: string
           description: string
@@ -802,6 +810,8 @@ export type Database = {
           activity_number: number
           completed?: boolean
           completed_at?: string | null
+          completion_date?: string | null
+          completion_time?: string | null
           created_at?: string
           created_by: string
           description: string
@@ -816,6 +826,8 @@ export type Database = {
           activity_number?: number
           completed?: boolean
           completed_at?: string | null
+          completion_date?: string | null
+          completion_time?: string | null
           created_at?: string
           created_by?: string
           description?: string

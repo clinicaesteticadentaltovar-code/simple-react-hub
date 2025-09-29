@@ -101,7 +101,7 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
     if (!formData.dueDate) {
       toast({
         title: "Campos requeridos",
-        description: "La fecha límite es obligatoria",
+        description: "La fecha planificada es obligatoria",
         variant: "destructive",
       });
       return;
@@ -122,7 +122,7 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
       if (!allowPastDueDate && formData.dueDate < today) {
         toast({
           title: "Error de validación",
-          description: "La fecha límite no puede ser anterior a hoy",
+          description: "La fecha planificada no puede ser anterior a hoy",
           variant: "destructive",
         });
         return;
@@ -227,7 +227,7 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
               <div>
                 <Label className="flex items-center gap-2">
                   <Calendar className="h-4 w-4" />
-                  Fecha límite *
+                  Fecha Planificada *
                 </Label>
                 <Popover>
                   <PopoverTrigger asChild>
@@ -259,7 +259,7 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
                 <div>
                   <Label htmlFor="endTime" className="flex items-center gap-2">
                     <Clock className="h-4 w-4" />
-                    Hora límite
+                    Hora Planificada
                   </Label>
                   <select
                     id="endTime"
