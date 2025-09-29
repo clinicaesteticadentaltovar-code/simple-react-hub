@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { RichTextEditor } from '@/components/ui/rich-text-editor';
+import { RichTextEditorWithMentions } from '@/components/ui/rich-text-editor-with-mentions';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { TiTaskWithActivities, TiTaskPriority, TiTaskStatus } from '@/types/tiTask';
@@ -46,6 +46,7 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
     tags: task.tags || []
   });
   const [isLoading, setIsLoading] = useState(false);
+  const [mentionedUsers, setMentionedUsers] = useState<string[]>([]);
 
   const { updateTiTask } = useTiTasks();
   const { toast } = useToast();
@@ -61,7 +62,7 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
     
     try {
       setIsLoading(true);
-      await updateTiTask(task.id, formData);
+      await updateTiTask(task.id, { ...formData, mentioned_users: mentionedUsers });
       toast({
         title: "Tarea actualizada",
         description: "Los cambios han sido guardados correctamente",
@@ -404,10 +405,11 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
             <div className="space-y-1">
               <Label htmlFor="description" className="text-xs font-medium">Descripción</Label>
               {isEditing ? (
-                <RichTextEditor
+                <RichTextEditorWithMentions
                   content={formData.description}
                   onChange={(content) => setFormData({ ...formData, description: content })}
-                  placeholder="Descripción de la tarea..."
+                  onMentionsChange={(mentions) => setMentionedUsers(mentions)}
+                  placeholder="Descripción de la tarea... (usa @ para mencionar usuarios)"
                 />
               ) : (
                 <div 
