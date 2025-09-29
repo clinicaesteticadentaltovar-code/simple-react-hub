@@ -94,17 +94,33 @@ export function ActivityForm({ taskId, onActivityAdded, onCancel }: ActivityForm
     return formData.dueDate === getTodayDateString();
   };
 
-  // Calculate duration in days
+  // Calculate total duration (days and hours)
   const calculateDuration = () => {
     if (!formData.startDate || !formData.dueDate) return null;
-    const start = new Date(formData.startDate);
-    const due = new Date(formData.dueDate);
-    const diffTime = due.getTime() - start.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    return diffDays;
+    
+    // Create start datetime
+    const startDateTime = new Date(`${formData.startDate}T${formData.startTime || '00:00'}`);
+    
+    // Create end datetime - use endTime if dueDate is today, otherwise end of day
+    let endDateTime: Date;
+    if (formData.endTime && isDueDateToday()) {
+      endDateTime = new Date(`${formData.dueDate}T${formData.endTime}`);
+    } else {
+      endDateTime = new Date(`${formData.dueDate}T23:59`);
+    }
+    
+    // Calculate difference in milliseconds
+    const diffMs = endDateTime.getTime() - startDateTime.getTime();
+    
+    // Convert to hours and days
+    const totalHours = Math.floor(diffMs / (1000 * 60 * 60));
+    const days = Math.floor(totalHours / 24);
+    const hours = totalHours % 24;
+    
+    return { days, hours };
   };
 
-  const durationDays = calculateDuration();
+  const duration = calculateDuration();
 
   return (
     <Card>
@@ -189,15 +205,15 @@ export function ActivityForm({ taskId, onActivityAdded, onCancel }: ActivityForm
               </div>
             )}
 
-            {durationDays !== null && (
+            {duration && (
               <div>
                 <Label className="flex items-center gap-2">
-                  <Calendar className="h-4 w-4" />
-                  Duración días
+                  <Clock className="h-4 w-4" />
+                  Duración Total
                 </Label>
                 <Input
                   type="text"
-                  value={`${durationDays} ${durationDays === 1 ? 'día' : 'días'}`}
+                  value={`${duration.days} ${duration.days === 1 ? 'día' : 'días'} ${duration.hours} ${duration.hours === 1 ? 'hora' : 'horas'}`}
                   className="mt-1 bg-muted"
                   readOnly
                 />
