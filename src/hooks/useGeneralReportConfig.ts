@@ -7,6 +7,7 @@ export type ChartType = 'pie' | 'bar' | 'area' | 'line';
 export interface ChartConfig {
   enabled: boolean;
   type: ChartType;
+  dateRange: boolean;
 }
 
 export interface GeneralReportConfig {
@@ -40,18 +41,18 @@ const defaultConfig: GeneralReportConfig = {
     productivity: true,
   },
   ticketCharts: {
-    byStatus: { enabled: true, type: 'pie' },
-    byPriority: { enabled: true, type: 'bar' },
-    byAreas: { enabled: true, type: 'pie' },
-    byCategories: { enabled: true, type: 'bar' },
-    byProductivity: { enabled: true, type: 'area' },
+    byStatus: { enabled: true, type: 'pie', dateRange: false },
+    byPriority: { enabled: true, type: 'bar', dateRange: false },
+    byAreas: { enabled: true, type: 'pie', dateRange: false },
+    byCategories: { enabled: true, type: 'bar', dateRange: false },
+    byProductivity: { enabled: true, type: 'area', dateRange: false },
   },
   tiTaskCharts: {
-    byStatus: { enabled: true, type: 'pie' },
-    byPriority: { enabled: true, type: 'bar' },
-    byAreas: { enabled: true, type: 'pie' },
-    byCategories: { enabled: true, type: 'bar' },
-    byProductivity: { enabled: true, type: 'area' },
+    byStatus: { enabled: true, type: 'pie', dateRange: false },
+    byPriority: { enabled: true, type: 'bar', dateRange: false },
+    byAreas: { enabled: true, type: 'pie', dateRange: false },
+    byCategories: { enabled: true, type: 'bar', dateRange: false },
+    byProductivity: { enabled: true, type: 'area', dateRange: false },
   },
 };
 
@@ -88,13 +89,15 @@ export const useGeneralReportConfig = () => {
           if (savedChart && typeof savedChart === 'object' && 'enabled' in savedChart) {
             mergedTicketCharts[key] = {
               enabled: savedChart.enabled,
-              type: savedChart.type || defaultConfig.ticketCharts[key as keyof typeof defaultConfig.ticketCharts].type
+              type: savedChart.type || defaultConfig.ticketCharts[key as keyof typeof defaultConfig.ticketCharts].type,
+              dateRange: savedChart.dateRange || false
             };
           } else if (typeof savedChart === 'boolean') {
             // Backward compatibility: convert old boolean format
             mergedTicketCharts[key] = {
               enabled: savedChart,
-              type: defaultConfig.ticketCharts[key as keyof typeof defaultConfig.ticketCharts].type
+              type: defaultConfig.ticketCharts[key as keyof typeof defaultConfig.ticketCharts].type,
+              dateRange: false
             };
           } else {
             mergedTicketCharts[key] = defaultConfig.ticketCharts[key as keyof typeof defaultConfig.ticketCharts];
@@ -107,13 +110,15 @@ export const useGeneralReportConfig = () => {
           if (savedChart && typeof savedChart === 'object' && 'enabled' in savedChart) {
             mergedTiTaskCharts[key] = {
               enabled: savedChart.enabled,
-              type: savedChart.type || defaultConfig.tiTaskCharts[key as keyof typeof defaultConfig.tiTaskCharts].type
+              type: savedChart.type || defaultConfig.tiTaskCharts[key as keyof typeof defaultConfig.tiTaskCharts].type,
+              dateRange: savedChart.dateRange || false
             };
           } else if (typeof savedChart === 'boolean') {
             // Backward compatibility: convert old boolean format
             mergedTiTaskCharts[key] = {
               enabled: savedChart,
-              type: defaultConfig.tiTaskCharts[key as keyof typeof defaultConfig.tiTaskCharts].type
+              type: defaultConfig.tiTaskCharts[key as keyof typeof defaultConfig.tiTaskCharts].type,
+              dateRange: false
             };
           } else {
             mergedTiTaskCharts[key] = defaultConfig.tiTaskCharts[key as keyof typeof defaultConfig.tiTaskCharts];

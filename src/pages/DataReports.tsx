@@ -454,13 +454,45 @@ export default function DataReports() {
     ]
   };
 
+  // Function to get effective date range for display
+  const getEffectiveDateRange = () => {
+    let effectiveDateRange = dateRange;
+    
+    if (!effectiveDateRange && selectedPeriod !== 'all') {
+      effectiveDateRange = getDateRangeFromPeriod(selectedPeriod);
+    }
+    
+    return effectiveDateRange;
+  };
+
+  // Function to format date range subtitle
+  const getDateRangeSubtitle = () => {
+    const effectiveDateRange = getEffectiveDateRange();
+    
+    if (!effectiveDateRange || !effectiveDateRange.from) {
+      return 'Todos los períodos';
+    }
+    
+    const fromDate = format(effectiveDateRange.from, 'dd/MMM', { locale: es });
+    const toDate = effectiveDateRange.to 
+      ? format(effectiveDateRange.to, 'dd/MMM', { locale: es })
+      : fromDate;
+    
+    return `del ${fromDate} al ${toDate}`;
+  };
+
   // Function to render chart based on configured type
   const renderChart = (data: any, type: 'pie' | 'bar' | 'area' | 'line', options: any) => {
+    // Adjust legend position for bar charts
+    const chartOptions = type === 'bar' 
+      ? { ...options, plugins: { ...options.plugins, legend: { ...options.plugins.legend, position: 'bottom' as const } } }
+      : options;
+
     switch (type) {
       case 'pie':
-        return <Pie data={data} options={options} />;
+        return <Pie data={data} options={chartOptions} />;
       case 'bar':
-        return <Bar data={data} options={options} />;
+        return <Bar data={data} options={chartOptions} />;
       case 'area':
         return <Line data={{
           ...data,
@@ -469,7 +501,7 @@ export default function DataReports() {
             fill: true,
             tension: 0.4
           }))
-        }} options={options} />;
+        }} options={chartOptions} />;
       case 'line':
         return <Line data={{
           ...data,
@@ -478,9 +510,9 @@ export default function DataReports() {
             fill: false,
             tension: 0.4
           }))
-        }} options={options} />;
+        }} options={chartOptions} />;
       default:
-        return <Bar data={data} options={options} />;
+        return <Bar data={data} options={chartOptions} />;
     }
   };
 
@@ -730,6 +762,7 @@ export default function DataReports() {
               <Card>
                 <CardHeader>
                   <CardTitle>Tickets por Estado</CardTitle>
+                  <p className="text-xs text-muted-foreground mt-1">{getDateRangeSubtitle()}</p>
                 </CardHeader>
                 <CardContent>
                   <div style={{ height: '300px' }}>
@@ -743,6 +776,7 @@ export default function DataReports() {
               <Card>
                 <CardHeader>
                   <CardTitle>Tickets por Prioridad</CardTitle>
+                  <p className="text-xs text-muted-foreground mt-1">{getDateRangeSubtitle()}</p>
                 </CardHeader>
                 <CardContent>
                   <div style={{ height: '300px' }}>
@@ -756,6 +790,7 @@ export default function DataReports() {
               <Card>
                 <CardHeader>
                   <CardTitle>Tickets por Áreas</CardTitle>
+                  <p className="text-xs text-muted-foreground mt-1">{getDateRangeSubtitle()}</p>
                 </CardHeader>
                 <CardContent>
                   <div style={{ height: '300px' }}>
@@ -769,6 +804,7 @@ export default function DataReports() {
               <Card>
                 <CardHeader>
                   <CardTitle>Tickets por Categorías</CardTitle>
+                  <p className="text-xs text-muted-foreground mt-1">{getDateRangeSubtitle()}</p>
                 </CardHeader>
                 <CardContent>
                   <div style={{ height: '300px' }}>
@@ -782,6 +818,7 @@ export default function DataReports() {
               <Card>
                 <CardHeader>
                   <CardTitle>Tickets por Productividad</CardTitle>
+                  <p className="text-xs text-muted-foreground mt-1">{getDateRangeSubtitle()}</p>
                 </CardHeader>
                 <CardContent>
                   <div style={{ height: '300px' }}>
@@ -891,6 +928,7 @@ export default function DataReports() {
               <Card>
                 <CardHeader>
                   <CardTitle>Tareas TI por Estado</CardTitle>
+                  <p className="text-xs text-muted-foreground mt-1">{getDateRangeSubtitle()}</p>
                 </CardHeader>
                 <CardContent>
                   <div style={{ height: '300px' }}>
@@ -904,6 +942,7 @@ export default function DataReports() {
               <Card>
                 <CardHeader>
                   <CardTitle>Tareas TI por Prioridad</CardTitle>
+                  <p className="text-xs text-muted-foreground mt-1">{getDateRangeSubtitle()}</p>
                 </CardHeader>
                 <CardContent>
                   <div style={{ height: '300px' }}>
@@ -917,6 +956,7 @@ export default function DataReports() {
               <Card>
                 <CardHeader>
                   <CardTitle>Tareas TI por Áreas</CardTitle>
+                  <p className="text-xs text-muted-foreground mt-1">{getDateRangeSubtitle()}</p>
                 </CardHeader>
                 <CardContent>
                   <div style={{ height: '300px' }}>
@@ -930,6 +970,7 @@ export default function DataReports() {
               <Card>
                 <CardHeader>
                   <CardTitle>Tareas TI por Categorías</CardTitle>
+                  <p className="text-xs text-muted-foreground mt-1">{getDateRangeSubtitle()}</p>
                 </CardHeader>
                 <CardContent>
                   <div style={{ height: '300px' }}>
@@ -943,6 +984,7 @@ export default function DataReports() {
               <Card>
                 <CardHeader>
                   <CardTitle>Tareas TI por Productividad</CardTitle>
+                  <p className="text-xs text-muted-foreground mt-1">{getDateRangeSubtitle()}</p>
                 </CardHeader>
                 <CardContent>
                   <div style={{ height: '300px' }}>

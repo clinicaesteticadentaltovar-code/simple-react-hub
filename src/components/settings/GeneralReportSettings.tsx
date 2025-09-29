@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Settings2, Ticket as TicketIcon, Wrench, BarChart3 } from "lucide-react";
+import { Settings2, Ticket as TicketIcon, Wrench, BarChart3, Calendar } from "lucide-react";
 import { useGeneralReportConfig, type GeneralReportConfig, type ChartType } from "@/hooks/useGeneralReportConfig";
 
 
@@ -85,6 +85,16 @@ export const GeneralReportSettings = () => {
     }));
   };
 
+  const updateTicketChartDateRange = (key: keyof GeneralReportConfig['ticketCharts'], dateRange: boolean) => {
+    setLocalConfig(prev => ({
+      ...prev,
+      ticketCharts: { 
+        ...prev.ticketCharts, 
+        [key]: { ...prev.ticketCharts[key], dateRange }
+      }
+    }));
+  };
+
   const updateTiTaskChart = (key: keyof GeneralReportConfig['tiTaskCharts'], enabled: boolean) => {
     setLocalConfig(prev => ({
       ...prev,
@@ -101,6 +111,16 @@ export const GeneralReportSettings = () => {
       tiTaskCharts: { 
         ...prev.tiTaskCharts, 
         [key]: { ...prev.tiTaskCharts[key], type }
+      }
+    }));
+  };
+
+  const updateTiTaskChartDateRange = (key: keyof GeneralReportConfig['tiTaskCharts'], dateRange: boolean) => {
+    setLocalConfig(prev => ({
+      ...prev,
+      tiTaskCharts: { 
+        ...prev.tiTaskCharts, 
+        [key]: { ...prev.tiTaskCharts[key], dateRange }
       }
     }));
   };
@@ -177,32 +197,47 @@ export const GeneralReportSettings = () => {
               { key: 'byCategories', label: 'Por Categorías' },
               { key: 'byProductivity', label: 'Por Productividad' }
             ].map(({ key, label }) => (
-              <div key={key} className="flex items-center justify-between gap-4 p-3 rounded-lg border bg-card">
-                <div className="flex items-center gap-3">
-                  <Switch
-                    id={`ticket-${key}`}
-                    checked={localConfig.ticketCharts[key as keyof GeneralReportConfig['ticketCharts']].enabled}
-                    onCheckedChange={(value) => updateTicketChart(key as keyof GeneralReportConfig['ticketCharts'], value)}
-                  />
-                  <Label htmlFor={`ticket-${key}`} className="text-sm font-medium">{label}</Label>
+              <div key={key} className="space-y-3 p-3 rounded-lg border bg-card">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <Switch
+                      id={`ticket-${key}`}
+                      checked={localConfig.ticketCharts[key as keyof GeneralReportConfig['ticketCharts']].enabled}
+                      onCheckedChange={(value) => updateTicketChart(key as keyof GeneralReportConfig['ticketCharts'], value)}
+                    />
+                    <Label htmlFor={`ticket-${key}`} className="text-sm font-medium">{label}</Label>
+                  </div>
+                  {localConfig.ticketCharts[key as keyof GeneralReportConfig['ticketCharts']].enabled && (
+                    <div className="flex items-center gap-2">
+                      <BarChart3 className="h-4 w-4 text-muted-foreground" />
+                      <Select
+                        value={localConfig.ticketCharts[key as keyof GeneralReportConfig['ticketCharts']].type}
+                        onValueChange={(value: ChartType) => updateTicketChartType(key as keyof GeneralReportConfig['ticketCharts'], value)}
+                      >
+                        <SelectTrigger className="w-32 h-8">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="pie">Circular</SelectItem>
+                          <SelectItem value="bar">Barras</SelectItem>
+                          <SelectItem value="area">Área</SelectItem>
+                          <SelectItem value="line">Línea</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
                 </div>
                 {localConfig.ticketCharts[key as keyof GeneralReportConfig['ticketCharts']].enabled && (
-                  <div className="flex items-center gap-2">
-                    <BarChart3 className="h-4 w-4 text-muted-foreground" />
-                    <Select
-                      value={localConfig.ticketCharts[key as keyof GeneralReportConfig['ticketCharts']].type}
-                      onValueChange={(value: ChartType) => updateTicketChartType(key as keyof GeneralReportConfig['ticketCharts'], value)}
-                    >
-                      <SelectTrigger className="w-32 h-8">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="pie">Circular</SelectItem>
-                        <SelectItem value="bar">Barras</SelectItem>
-                        <SelectItem value="area">Área</SelectItem>
-                        <SelectItem value="line">Línea</SelectItem>
-                      </SelectContent>
-                    </Select>
+                  <div className="flex items-center gap-3 pl-8">
+                    <Switch
+                      id={`ticket-${key}-daterange`}
+                      checked={localConfig.ticketCharts[key as keyof GeneralReportConfig['ticketCharts']].dateRange}
+                      onCheckedChange={(value) => updateTicketChartDateRange(key as keyof GeneralReportConfig['ticketCharts'], value)}
+                    />
+                    <Label htmlFor={`ticket-${key}-daterange`} className="text-xs text-muted-foreground flex items-center gap-1">
+                      <Calendar className="h-3 w-3" />
+                      Abcisas por rango de fechas
+                    </Label>
                   </div>
                 )}
               </div>
@@ -231,32 +266,47 @@ export const GeneralReportSettings = () => {
               { key: 'byCategories', label: 'Por Categorías' },
               { key: 'byProductivity', label: 'Por Productividad' }
             ].map(({ key, label }) => (
-              <div key={key} className="flex items-center justify-between gap-4 p-3 rounded-lg border bg-card">
-                <div className="flex items-center gap-3">
-                  <Switch
-                    id={`ti-${key}`}
-                    checked={localConfig.tiTaskCharts[key as keyof GeneralReportConfig['tiTaskCharts']].enabled}
-                    onCheckedChange={(value) => updateTiTaskChart(key as keyof GeneralReportConfig['tiTaskCharts'], value)}
-                  />
-                  <Label htmlFor={`ti-${key}`} className="text-sm font-medium">{label}</Label>
+              <div key={key} className="space-y-3 p-3 rounded-lg border bg-card">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <Switch
+                      id={`ti-${key}`}
+                      checked={localConfig.tiTaskCharts[key as keyof GeneralReportConfig['tiTaskCharts']].enabled}
+                      onCheckedChange={(value) => updateTiTaskChart(key as keyof GeneralReportConfig['tiTaskCharts'], value)}
+                    />
+                    <Label htmlFor={`ti-${key}`} className="text-sm font-medium">{label}</Label>
+                  </div>
+                  {localConfig.tiTaskCharts[key as keyof GeneralReportConfig['tiTaskCharts']].enabled && (
+                    <div className="flex items-center gap-2">
+                      <BarChart3 className="h-4 w-4 text-muted-foreground" />
+                      <Select
+                        value={localConfig.tiTaskCharts[key as keyof GeneralReportConfig['tiTaskCharts']].type}
+                        onValueChange={(value: ChartType) => updateTiTaskChartType(key as keyof GeneralReportConfig['tiTaskCharts'], value)}
+                      >
+                        <SelectTrigger className="w-32 h-8">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="pie">Circular</SelectItem>
+                          <SelectItem value="bar">Barras</SelectItem>
+                          <SelectItem value="area">Área</SelectItem>
+                          <SelectItem value="line">Línea</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
                 </div>
                 {localConfig.tiTaskCharts[key as keyof GeneralReportConfig['tiTaskCharts']].enabled && (
-                  <div className="flex items-center gap-2">
-                    <BarChart3 className="h-4 w-4 text-muted-foreground" />
-                    <Select
-                      value={localConfig.tiTaskCharts[key as keyof GeneralReportConfig['tiTaskCharts']].type}
-                      onValueChange={(value: ChartType) => updateTiTaskChartType(key as keyof GeneralReportConfig['tiTaskCharts'], value)}
-                    >
-                      <SelectTrigger className="w-32 h-8">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="pie">Circular</SelectItem>
-                        <SelectItem value="bar">Barras</SelectItem>
-                        <SelectItem value="area">Área</SelectItem>
-                        <SelectItem value="line">Línea</SelectItem>
-                      </SelectContent>
-                    </Select>
+                  <div className="flex items-center gap-3 pl-8">
+                    <Switch
+                      id={`ti-${key}-daterange`}
+                      checked={localConfig.tiTaskCharts[key as keyof GeneralReportConfig['tiTaskCharts']].dateRange}
+                      onCheckedChange={(value) => updateTiTaskChartDateRange(key as keyof GeneralReportConfig['tiTaskCharts'], value)}
+                    />
+                    <Label htmlFor={`ti-${key}-daterange`} className="text-xs text-muted-foreground flex items-center gap-1">
+                      <Calendar className="h-3 w-3" />
+                      Abcisas por rango de fechas
+                    </Label>
                   </div>
                 )}
               </div>
