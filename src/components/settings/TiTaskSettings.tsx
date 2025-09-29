@@ -662,6 +662,21 @@ const {
                   }
                 />
               </div>
+
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label className="text-base">Editar fecha y hora de cumplimiento</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Permite al administrador editar manualmente la fecha y hora de cumplimiento de actividades completadas
+                  </p>
+                </div>
+                <Switch
+                  checked={Boolean(getSettingValue('admin_titask_edit_completion_datetime_enabled', false))}
+                  onCheckedChange={(checked) => 
+                    updateAppSetting('admin_titask_edit_completion_datetime_enabled', checked)
+                  }
+                />
+              </div>
             </div>
           </CardContent>
         </Card>

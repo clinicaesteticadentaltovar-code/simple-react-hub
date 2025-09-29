@@ -9,12 +9,13 @@ import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useTiTaskActivities } from '@/hooks/useTiTaskActivities';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Clock, Calendar, Edit } from 'lucide-react';
+import { Plus, Clock, Calendar, Edit, CheckCircle2 } from 'lucide-react';
 import { getTodayDateString } from '@/utils/dateUtils';
 import { format, parse } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/hooks/useAuth';
 
 interface ActivityFormModalProps {
   taskId: string;
@@ -29,9 +30,14 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
     description: '',
     dueDate: '',
     endTime: '',
-    progress: 0
+    progress: 0,
+    completionDate: '',
+    completionTime: ''
   });
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
+  const [selectedCompletionDate, setSelectedCompletionDate] = useState<Date | undefined>(undefined);
+  const [canEditCompletion, setCanEditCompletion] = useState(false);
+  const { user } = useAuth();
 
   // Helper functions for 12-hour format
   const convertTo12Hour = (time24: string) => {
@@ -58,19 +64,53 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
 
   const isEditing = !!activityId;
 
+  // Check if user can edit completion date/time
+  useEffect(() => {
+    const checkPermissions = async () => {
+      if (!user) return;
+      
+      // Check if user is TI or gerencia
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('user_id', user.id)
+        .single();
+      
+      const isAdmin = profile?.role === 'ti' || profile?.role === 'gerencia';
+      
+      // Check if setting is enabled
+      const { data: setting } = await supabase
+        .from('app_settings')
+        .select('value')
+        .eq('key', 'admin_titask_edit_completion_datetime_enabled')
+        .single();
+      
+      const settingEnabled = setting?.value === 'true' || setting?.value === true;
+      
+      setCanEditCompletion(isAdmin && settingEnabled);
+    };
+    
+    checkPermissions();
+  }, [user]);
+
   // Load activity data when editing
   useEffect(() => {
     if (isEditing && activityId && activities.length > 0) {
       const activity = activities.find(a => a.id === activityId);
       if (activity) {
         const activityDate = activity.due_date ? parse(activity.due_date, 'yyyy-MM-dd', new Date()) : undefined;
+        const completionDateParsed = activity.completion_date ? parse(activity.completion_date, 'yyyy-MM-dd', new Date()) : undefined;
+        
         setFormData({
           description: activity.description,
           dueDate: activity.due_date,
           endTime: convertTo12Hour(activity.end_time || ''),
-          progress: activity.progress
+          progress: activity.progress,
+          completionDate: activity.completion_date || '',
+          completionTime: convertTo12Hour(activity.completion_time || '')
         });
         setSelectedDate(activityDate);
+        setSelectedCompletionDate(completionDateParsed);
       }
     }
   }, [isEditing, activityId, activities]);
@@ -80,9 +120,12 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
       description: '',
       dueDate: '',
       endTime: '',
-      progress: 0
+      progress: 0,
+      completionDate: '',
+      completionTime: ''
     });
     setSelectedDate(undefined);
+    setSelectedCompletionDate(undefined);
     onClose();
   };
 
@@ -134,12 +177,20 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
       
       let result;
       if (isEditing && activityId) {
-        result = await updateActivity(activityId, {
+        const updates: any = {
           description: formData.description.trim(),
           due_date: formData.dueDate,
           progress: formData.progress,
           end_time: convertTo24Hour(formData.endTime) || undefined
-        });
+        };
+        
+        // Only include completion fields if user can edit them and progress is 100
+        if (canEditCompletion && formData.progress === 100) {
+          updates.completion_date = formData.completionDate || null;
+          updates.completion_time = convertTo24Hour(formData.completionTime) || null;
+        }
+        
+        result = await updateActivity(activityId, updates);
       } else {
         result = await addActivity(
           taskId,
@@ -155,7 +206,9 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
           description: '',
           dueDate: '',
           endTime: '',
-          progress: 0
+          progress: 0,
+          completionDate: '',
+          completionTime: ''
         });
         
         onActivityAdded();
@@ -303,6 +356,83 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
                 </div>
               </div>
             </div>
+
+            {/* Completion date/time fields - only show if admin and progress is 100 */}
+            {isEditing && canEditCompletion && formData.progress === 100 && (
+              <div className="border-t pt-4 space-y-4">
+                <div className="flex items-center gap-2 text-sm font-medium">
+                  <CheckCircle2 className="h-4 w-4 text-green-600" />
+                  <span>Fecha y Hora de Cumplimiento (Edición Manual)</span>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label className="flex items-center gap-2">
+                      <Calendar className="h-4 w-4" />
+                      Fecha de Cumplimiento
+                    </Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className={cn(
+                            "w-full justify-start text-left font-normal mt-1",
+                            !selectedCompletionDate && "text-muted-foreground"
+                          )}
+                        >
+                          <Calendar className="mr-2 h-4 w-4" />
+                          {selectedCompletionDate ? format(selectedCompletionDate, 'dd/MM/yyyy', { locale: es }) : <span>Seleccionar fecha</span>}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <CalendarComponent
+                          mode="single"
+                          selected={selectedCompletionDate}
+                          onSelect={(date) => {
+                            setSelectedCompletionDate(date);
+                            if (date) {
+                              setFormData({ ...formData, completionDate: format(date, 'yyyy-MM-dd') });
+                            } else {
+                              setFormData({ ...formData, completionDate: '' });
+                            }
+                          }}
+                          initialFocus
+                          className={cn("p-3 pointer-events-auto")}
+                        />
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="completionTime" className="flex items-center gap-2">
+                      <Clock className="h-4 w-4" />
+                      Hora de Cumplimiento
+                    </Label>
+                    <select
+                      id="completionTime"
+                      value={formData.completionTime}
+                      onChange={(e) => setFormData({ ...formData, completionTime: e.target.value })}
+                      className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <option value="">Seleccionar hora</option>
+                      {Array.from({ length: 96 }, (_, i) => {
+                        const totalMinutes = i * 15;
+                        const hours24 = Math.floor(totalMinutes / 60);
+                        const minutes = totalMinutes % 60;
+                        const hours12 = hours24 === 0 ? 12 : hours24 > 12 ? hours24 - 12 : hours24;
+                        const ampm = hours24 < 12 ? 'AM' : 'PM';
+                        const timeValue = `${hours12.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')} ${ampm}`;
+                        return (
+                          <option key={i} value={timeValue}>
+                            {timeValue}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end gap-3 pt-4">

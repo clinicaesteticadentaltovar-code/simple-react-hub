@@ -338,6 +338,42 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
         }
       }
 
+      // Validate completion_time format if provided (only admin can set this)
+      if (updates.completion_time !== undefined) {
+        if (!updates.completion_time || updates.completion_time.trim() === '') {
+          updates.completion_time = null;
+        } else {
+          const trimmedTime = updates.completion_time.trim();
+          if (!/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(trimmedTime)) {
+            toast({
+              title: "Error de validación",
+              description: "Formato de hora de cumplimiento inválido (HH:MM)",
+              variant: "destructive",
+            });
+            return null;
+          }
+          updates.completion_time = trimmedTime;
+        }
+      }
+
+      // Validate completion_date format if provided (only admin can set this)
+      if (updates.completion_date !== undefined) {
+        if (!updates.completion_date || updates.completion_date.trim() === '') {
+          updates.completion_date = null;
+        } else {
+          const normalizedCompletionDate = normalizeDateString(updates.completion_date);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(normalizedCompletionDate)) {
+            toast({
+              title: "Error de validación",
+              description: "Formato de fecha de cumplimiento inválido (YYYY-MM-DD)",
+              variant: "destructive",
+            });
+            return null;
+          }
+          updates.completion_date = normalizedCompletionDate;
+        }
+      }
+
       // Clean up the updates object
       const cleanUpdates = { ...updates };
       if (cleanUpdates.description) {
