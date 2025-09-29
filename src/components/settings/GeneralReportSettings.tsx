@@ -195,7 +195,8 @@ export const GeneralReportSettings = () => {
               { key: 'byPriority', label: 'Por Prioridad' },
               { key: 'byAreas', label: 'Por Áreas' },
               { key: 'byCategories', label: 'Por Categorías' },
-              { key: 'byProductivity', label: 'Por Productividad' }
+              { key: 'byProductivity', label: 'Por Productividad' },
+              { key: 'byPending', label: 'Gráfico Pendientes' }
             ].map(({ key, label }) => (
               <div key={key} className="space-y-3 p-3 rounded-lg border bg-card">
                 <div className="flex items-center justify-between gap-4">
@@ -264,7 +265,8 @@ export const GeneralReportSettings = () => {
               { key: 'byPriority', label: 'Por Prioridad' },
               { key: 'byAreas', label: 'Por Áreas' },
               { key: 'byCategories', label: 'Por Categorías' },
-              { key: 'byProductivity', label: 'Por Productividad' }
+              { key: 'byProductivity', label: 'Por Productividad' },
+              { key: 'byPending', label: 'Gráfico Pendientes' }
             ].map(({ key, label }) => (
               <div key={key} className="space-y-3 p-3 rounded-lg border bg-card">
                 <div className="flex items-center justify-between gap-4">

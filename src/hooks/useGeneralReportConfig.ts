@@ -23,6 +23,7 @@ export interface GeneralReportConfig {
     byAreas: ChartConfig;
     byCategories: ChartConfig;
     byProductivity: ChartConfig;
+    byPending: ChartConfig;
   };
   tiTaskCharts: {
     byStatus: ChartConfig;
@@ -30,6 +31,7 @@ export interface GeneralReportConfig {
     byAreas: ChartConfig;
     byCategories: ChartConfig;
     byProductivity: ChartConfig;
+    byPending: ChartConfig;
   };
 }
 
@@ -46,6 +48,7 @@ const defaultConfig: GeneralReportConfig = {
     byAreas: { enabled: true, type: 'pie', dateRange: false },
     byCategories: { enabled: true, type: 'bar', dateRange: false },
     byProductivity: { enabled: true, type: 'area', dateRange: false },
+    byPending: { enabled: true, type: 'pie', dateRange: false },
   },
   tiTaskCharts: {
     byStatus: { enabled: true, type: 'pie', dateRange: false },
@@ -53,6 +56,7 @@ const defaultConfig: GeneralReportConfig = {
     byAreas: { enabled: true, type: 'pie', dateRange: false },
     byCategories: { enabled: true, type: 'bar', dateRange: false },
     byProductivity: { enabled: true, type: 'area', dateRange: false },
+    byPending: { enabled: true, type: 'pie', dateRange: false },
   },
 };
 
