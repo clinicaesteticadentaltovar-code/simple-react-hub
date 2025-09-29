@@ -364,15 +364,23 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
         return null;
       }
 
-      // Update local state optimistically
-      setActivities(prev => prev.map(activity => 
-        activity.id === activityId ? { ...activity, ...cleanUpdates } : activity
-      ));
-
       toast({
         title: "Éxito",
         description: "Actividad actualizada correctamente",
       });
+
+      // If progress is 100% or completed is true, reload activities to get trigger-set values
+      const shouldReload = cleanUpdates.progress === 100 || cleanUpdates.completed === true;
+      
+      if (shouldReload && data?.ti_task_id) {
+        // Reload to get completion_date and completion_time from trigger
+        await loadActivities(data.ti_task_id);
+      } else {
+        // Update local state optimistically for other changes
+        setActivities(prev => prev.map(activity => 
+          activity.id === activityId ? { ...activity, ...cleanUpdates } : activity
+        ));
+      }
 
       return data;
     } catch (error) {

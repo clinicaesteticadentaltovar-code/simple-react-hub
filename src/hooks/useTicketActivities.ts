@@ -348,9 +348,18 @@ export const useTicketActivities = (ticketId?: string) => {
 
       if (error) throw error;
 
-      setActivities(prev => prev.map(activity => 
-        activity.id === activityId ? { ...activity, ...updates } : activity
-      ));
+      // If progress is 100% or completed is true, reload activities to get trigger-set values
+      const shouldReload = updates.progress === 100 || updates.completed === true;
+      
+      if (shouldReload && currentActivity?.ticket_id) {
+        // Reload immediately to get completion_date and completion_time from trigger
+        await loadActivities(currentActivity.ticket_id);
+      } else {
+        // Update local state optimistically for other changes
+        setActivities(prev => prev.map(activity => 
+          activity.id === activityId ? { ...activity, ...updates } : activity
+        ));
+      }
 
       // Send email notifications based on update type
       if (currentActivity) {
