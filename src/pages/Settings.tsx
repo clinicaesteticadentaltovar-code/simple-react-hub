@@ -1,6 +1,22 @@
+import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Settings as SettingsIcon, MessageCircle, Ticket, Users, Palette, Shield, Eye, UserCog, Mail, FileText, Laptop } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { 
+  Settings as SettingsIcon, 
+  MessageCircle, 
+  Ticket, 
+  Users, 
+  Palette, 
+  Shield, 
+  Eye, 
+  UserCog, 
+  Mail, 
+  FileText, 
+  Laptop,
+  Menu,
+  X 
+} from "lucide-react";
 import { ChatSettings } from "@/components/settings/ChatSettings";
 import { TicketSettings } from "@/components/settings/TicketSettings";
 import { TiTaskSettings } from "@/components/settings/TiTaskSettings";
@@ -12,70 +28,101 @@ import { EmailNotificationSettings } from "@/components/settings/EmailNotificati
 import { AutomaticReportSettings } from "@/components/settings/AutomaticReportSettings";
 import { GeneralReportSettings } from "@/components/settings/GeneralReportSettings";
 
+type SettingsSection = 
+  | 'general'
+  | 'chat'
+  | 'tickets'
+  | 'titasks'
+  | 'areas'
+  | 'email'
+  | 'reports'
+  | 'views'
+  | 'preferences'
+  | 'users';
+
+interface SettingsMenuItem {
+  id: SettingsSection;
+  label: string;
+  icon: any;
+  description: string;
+}
+
+const settingsMenuItems: SettingsMenuItem[] = [
+  {
+    id: 'general',
+    label: 'General',
+    icon: SettingsIcon,
+    description: 'Configuración general del sistema'
+  },
+  {
+    id: 'chat',
+    label: 'Chat de Soporte',
+    icon: MessageCircle,
+    description: 'Configuración del chat de soporte'
+  },
+  {
+    id: 'tickets',
+    label: 'Tickets',
+    icon: Ticket,
+    description: 'Configuración de tickets'
+  },
+  {
+    id: 'titasks',
+    label: 'Tareas TI',
+    icon: Laptop,
+    description: 'Configuración de tareas de TI'
+  },
+  {
+    id: 'areas',
+    label: 'Áreas',
+    icon: Palette,
+    description: 'Configuración de áreas del sistema'
+  },
+  {
+    id: 'email',
+    label: 'Notificaciones',
+    icon: Mail,
+    description: 'Configuración de notificaciones por email'
+  },
+  {
+    id: 'reports',
+    label: 'Reportes',
+    icon: FileText,
+    description: 'Configuración de reportes automáticos'
+  },
+  {
+    id: 'views',
+    label: 'Vistas',
+    icon: Eye,
+    description: 'Configuración de vistas del sistema'
+  },
+  {
+    id: 'preferences',
+    label: 'Preferencias',
+    icon: UserCog,
+    description: 'Preferencias de usuario'
+  },
+  {
+    id: 'users',
+    label: 'Usuarios',
+    icon: Users,
+    description: 'Gestión de permisos de usuario'
+  }
+];
+
 export default function Settings() {
-  return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center space-x-4">
-        <div className="flex items-center justify-center w-12 h-12 bg-gradient-primary rounded-lg">
-          <SettingsIcon className="h-6 w-6 text-primary-foreground" />
-        </div>
-        <div>
-          <h1 className="text-3xl font-bold">Configuración del Sistema</h1>
-          <p className="text-muted-foreground">
-            Gestiona los parámetros y configuraciones del sistema
-          </p>
-        </div>
-      </div>
+  const [activeSection, setActiveSection] = useState<SettingsSection>('general');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-      <Tabs defaultValue="general" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-10">
-          <TabsTrigger value="general" className="flex items-center gap-2">
-            <SettingsIcon className="h-4 w-4" />
-            General
-          </TabsTrigger>
-          <TabsTrigger value="chat" className="flex items-center gap-2">
-            <MessageCircle className="h-4 w-4" />
-            Chat de Soporte
-          </TabsTrigger>
-          <TabsTrigger value="tickets" className="flex items-center gap-2">
-            <Ticket className="h-4 w-4" />
-            Tickets
-          </TabsTrigger>
-          <TabsTrigger value="titasks" className="flex items-center gap-2">
-            <Laptop className="h-4 w-4" />
-            Tareas TI
-          </TabsTrigger>
-          <TabsTrigger value="areas" className="flex items-center gap-2">
-            <Palette className="h-4 w-4" />
-            Áreas
-          </TabsTrigger>
-          <TabsTrigger value="email" className="flex items-center gap-2">
-            <Mail className="h-4 w-4" />
-            Notificaciones
-          </TabsTrigger>
-          <TabsTrigger value="reports" className="flex items-center gap-2">
-            <FileText className="h-4 w-4" />
-            Reportes
-          </TabsTrigger>
-          <TabsTrigger value="views" className="flex items-center gap-2">
-            <Eye className="h-4 w-4" />
-            Vistas
-          </TabsTrigger>
-          <TabsTrigger value="preferences" className="flex items-center gap-2">
-            <UserCog className="h-4 w-4" />
-            Preferencias
-          </TabsTrigger>
-          <TabsTrigger value="users" className="flex items-center gap-2">
-            <Users className="h-4 w-4" />
-            Usuarios
-          </TabsTrigger>
-        </TabsList>
+  const activeMenuItem = settingsMenuItems.find(item => item.id === activeSection);
 
-        <TabsContent value="general" className="space-y-6">
-          <GeneralReportSettings />
-        </TabsContent>
-
-        <TabsContent value="chat" className="space-y-6">
+  const renderContent = () => {
+    switch (activeSection) {
+      case 'general':
+        return <GeneralReportSettings />;
+      
+      case 'chat':
+        return (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -90,9 +137,10 @@ export default function Settings() {
               <ChatSettings />
             </CardContent>
           </Card>
-        </TabsContent>
-
-        <TabsContent value="tickets" className="space-y-6">
+        );
+      
+      case 'tickets':
+        return (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -107,9 +155,10 @@ export default function Settings() {
               <TicketSettings />
             </CardContent>
           </Card>
-        </TabsContent>
-
-        <TabsContent value="titasks" className="space-y-6">
+        );
+      
+      case 'titasks':
+        return (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -124,9 +173,10 @@ export default function Settings() {
               <TiTaskSettings />
             </CardContent>
           </Card>
-        </TabsContent>
-
-        <TabsContent value="areas" className="space-y-6">
+        );
+      
+      case 'areas':
+        return (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -141,13 +191,13 @@ export default function Settings() {
               <SystemAreasSettings />
             </CardContent>
           </Card>
-        </TabsContent>
-
-        <TabsContent value="email" className="space-y-6">
-          <EmailNotificationSettings />
-        </TabsContent>
-
-        <TabsContent value="reports" className="space-y-6">
+        );
+      
+      case 'email':
+        return <EmailNotificationSettings />;
+      
+      case 'reports':
+        return (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -162,9 +212,10 @@ export default function Settings() {
               <AutomaticReportSettings />
             </CardContent>
           </Card>
-        </TabsContent>
-
-        <TabsContent value="views" className="space-y-6">
+        );
+      
+      case 'views':
+        return (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -179,9 +230,10 @@ export default function Settings() {
               <ViewSettings />
             </CardContent>
           </Card>
-        </TabsContent>
-
-        <TabsContent value="preferences" className="space-y-6">
+        );
+      
+      case 'preferences':
+        return (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -196,9 +248,10 @@ export default function Settings() {
               <UserTicketPreferences />
             </CardContent>
           </Card>
-        </TabsContent>
-
-        <TabsContent value="users" className="space-y-6">
+        );
+      
+      case 'users':
+        return (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -213,8 +266,100 @@ export default function Settings() {
               <UserPermissions />
             </CardContent>
           </Card>
-        </TabsContent>
-      </Tabs>
+        );
+      
+      default:
+        return <GeneralReportSettings />;
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen w-full">
+      {/* Sidebar */}
+      <aside className={cn(
+        "bg-background border-r transition-all duration-300 flex-shrink-0",
+        sidebarCollapsed ? "w-16" : "w-80"
+      )}>
+        {/* Sidebar Header */}
+        <div className="p-4 border-b">
+          <div className="flex items-center justify-between">
+            {!sidebarCollapsed && (
+              <div className="flex items-center space-x-3">
+                <div className="flex items-center justify-center w-10 h-10 bg-gradient-primary rounded-lg">
+                  <SettingsIcon className="h-5 w-5 text-primary-foreground" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-semibold">Configuración</h2>
+                  <p className="text-sm text-muted-foreground">Sistema</p>
+                </div>
+              </div>
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+              className="h-8 w-8 p-0"
+            >
+              {sidebarCollapsed ? <Menu className="h-4 w-4" /> : <X className="h-4 w-4" />}
+            </Button>
+          </div>
+        </div>
+
+        {/* Sidebar Menu */}
+        <nav className="p-2 space-y-1">
+          {settingsMenuItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeSection === item.id;
+            
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveSection(item.id)}
+                className={cn(
+                  "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left transition-colors",
+                  isActive 
+                    ? "bg-primary text-primary-foreground font-medium" 
+                    : "hover:bg-muted text-muted-foreground hover:text-foreground"
+                )}
+                title={sidebarCollapsed ? item.label : undefined}
+              >
+                <Icon className="h-5 w-5 flex-shrink-0" />
+                {!sidebarCollapsed && (
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-medium truncate">{item.label}</div>
+                    <div className="text-xs opacity-75 truncate">{item.description}</div>
+                  </div>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 overflow-auto">
+        <div className="p-6 space-y-6">
+          {/* Content Header */}
+          <div className="flex items-center space-x-4">
+            <div className="flex items-center justify-center w-12 h-12 bg-gradient-primary rounded-lg">
+              {activeMenuItem && <activeMenuItem.icon className="h-6 w-6 text-primary-foreground" />}
+            </div>
+            <div>
+              <h1 className="text-3xl font-bold">
+                {activeMenuItem?.label || 'Configuración del Sistema'}
+              </h1>
+              <p className="text-muted-foreground">
+                {activeMenuItem?.description || 'Gestiona los parámetros y configuraciones del sistema'}
+              </p>
+            </div>
+          </div>
+
+          {/* Content */}
+          <div className="space-y-6">
+            {renderContent()}
+          </div>
+        </div>
+      </main>
     </div>
   );
 }
