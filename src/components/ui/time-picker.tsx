@@ -23,9 +23,12 @@ const customTheme = createTheme({
       styleOverrides: {
         root: {
           '& .MuiOutlinedInput-root': {
-            height: '40px',
-            fontSize: '14px',
+            height: '32px',
+            fontSize: '12px',
             borderRadius: '6px',
+            minWidth: '120px',
+            width: '100%',
+            maxWidth: '160px',
             '& fieldset': {
               borderColor: 'hsl(var(--border))',
             },
@@ -38,7 +41,7 @@ const customTheme = createTheme({
             },
           },
           '& .MuiInputLabel-root': {
-            fontSize: '14px',
+            fontSize: '12px',
             '&.Mui-focused': {
               color: 'hsl(var(--foreground))',
             },
@@ -46,6 +49,7 @@ const customTheme = createTheme({
           '& .MuiInputBase-input': {
             color: 'hsl(var(--foreground))',
             backgroundColor: 'hsl(var(--background))',
+            padding: '6px 8px',
           },
         },
       },
@@ -100,6 +104,7 @@ export function CustomTimePicker({
           value={timeValue}
           onChange={handleTimeChange}
           disabled={disabled}
+          minutesStep={15}
           slotProps={{
             textField: {
               placeholder,
