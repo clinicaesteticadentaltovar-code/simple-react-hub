@@ -731,6 +731,7 @@ export type Database = {
           created_by: string
           description: string | null
           id: string
+          mentioned_users: string[] | null
           priority: Database["public"]["Enums"]["ticket_priority"]
           sede: string | null
           status: Database["public"]["Enums"]["ticket_status"]
@@ -751,6 +752,7 @@ export type Database = {
           created_by: string
           description?: string | null
           id?: string
+          mentioned_users?: string[] | null
           priority?: Database["public"]["Enums"]["ticket_priority"]
           sede?: string | null
           status?: Database["public"]["Enums"]["ticket_status"]
@@ -771,6 +773,7 @@ export type Database = {
           created_by?: string
           description?: string | null
           id?: string
+          mentioned_users?: string[] | null
           priority?: Database["public"]["Enums"]["ticket_priority"]
           sede?: string | null
           status?: Database["public"]["Enums"]["ticket_status"]
@@ -1016,6 +1019,7 @@ export type Database = {
           created_by: string
           description: string | null
           id: string
+          mentioned_users: string[] | null
           priority: Database["public"]["Enums"]["ticket_priority"]
           requester: string
           requester_area: string | null
@@ -1039,6 +1043,7 @@ export type Database = {
           created_by: string
           description?: string | null
           id?: string
+          mentioned_users?: string[] | null
           priority?: Database["public"]["Enums"]["ticket_priority"]
           requester: string
           requester_area?: string | null
@@ -1062,6 +1067,7 @@ export type Database = {
           created_by?: string
           description?: string | null
           id?: string
+          mentioned_users?: string[] | null
           priority?: Database["public"]["Enums"]["ticket_priority"]
           requester?: string
           requester_area?: string | null

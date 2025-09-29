@@ -35,6 +35,7 @@ export interface TiTask {
   conformidad_status?: boolean;
   conformidad_date?: Date;
   conformidad_user_id?: string;
+  mentioned_users?: string[];
   // Additional fields for display
   created_by_name?: string;
   assignee_name?: string;

@@ -128,6 +128,7 @@ export const useTiTasks = () => {
         tags: taskData.tags || [],
         sede: taskData.sede || 'Arequipa',
         area: taskData.area || 'Sistemas',
+        mentioned_users: taskData.mentioned_users || [],
         code: codeData,
       };
 
@@ -168,10 +169,11 @@ export const useTiTasks = () => {
   const updateTiTask = async (taskId: string, updates: Partial<TiTask>) => {
     try {
       // Convert Date fields to strings for database, exclude other Date fields
-      const { created_at, updated_at, conformidad_date, ...cleanUpdates } = updates;
+      const { created_at, updated_at, conformidad_date, mentioned_users, ...cleanUpdates } = updates;
       const updateData = {
         ...cleanUpdates,
-        conformidad_date: conformidad_date ? conformidad_date.toISOString() : undefined
+        conformidad_date: conformidad_date ? conformidad_date.toISOString() : undefined,
+        mentioned_users: mentioned_users || []
       };
 
       const { error } = await supabase
@@ -187,6 +189,29 @@ export const useTiTasks = () => {
           variant: "destructive",
         });
         return;
+      }
+
+      // Send mention notifications if there are mentioned users
+      if (mentioned_users && mentioned_users.length > 0) {
+        const task = tiTasks.find(t => t.id === taskId);
+        if (task) {
+          try {
+            await supabase.functions.invoke('send-mention-notification', {
+              body: {
+                task_id: taskId,
+                task_type: 'ti_task',
+                task_code: task.code,
+                task_subject: task.subject,
+                mentioned_users: mentioned_users,
+                action: 'task_updated',
+                action_description: 'La tarea ha sido actualizada'
+              }
+            });
+          } catch (notificationError) {
+            console.error('Error sending mention notifications:', notificationError);
+            // Don't fail the update if notifications fail
+          }
+        }
       }
 
       toast({
