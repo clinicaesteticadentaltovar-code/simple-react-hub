@@ -116,8 +116,17 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
         debugInfo: getDateDebugInfo()
       });
 
-      // Validate due date is not in the past
-      if (isDateInPast(normalizedDueDate)) {
+      // Check admin setting for allowing past due dates
+      const { data: allowPastDueDateSetting } = await supabase
+        .from('app_settings')
+        .select('value')
+        .eq('key', 'admin_titask_allow_past_due_date_enabled')
+        .single();
+
+      const allowPastDueDate = allowPastDueDateSetting?.value === 'true' || allowPastDueDateSetting?.value === true;
+
+      // Validate due date is not in the past (unless admin setting allows it)
+      if (!allowPastDueDate && isDateInPast(normalizedDueDate)) {
         toast({
           title: "Error de validación",
           description: "La fecha límite no puede ser anterior a hoy",
@@ -287,7 +296,16 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
           debugInfo: getDateDebugInfo()
         });
         
-        if (isDateInPast(normalizedDueDate)) {
+        // Check admin setting for allowing past due dates
+        const { data: allowPastDueDateSetting } = await supabase
+          .from('app_settings')
+          .select('value')
+          .eq('key', 'admin_titask_allow_past_due_date_enabled')
+          .single();
+
+        const allowPastDueDate = allowPastDueDateSetting?.value === 'true' || allowPastDueDateSetting?.value === true;
+
+        if (!allowPastDueDate && isDateInPast(normalizedDueDate)) {
           toast({
             title: "Error de validación",
             description: "La fecha límite no puede ser anterior a hoy",

@@ -647,6 +647,21 @@ const {
                   }
                 />
               </div>
+
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label className="text-base">Permitir editar fecha límite a fecha pasada</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Permite al administrador editar la fecha límite de actividades a fechas pasadas
+                  </p>
+                </div>
+                <Switch
+                  checked={Boolean(getSettingValue('admin_titask_allow_past_due_date_enabled', false))}
+                  onCheckedChange={(checked) => 
+                    updateAppSetting('admin_titask_allow_past_due_date_enabled', checked)
+                  }
+                />
+              </div>
             </div>
           </CardContent>
         </Card>

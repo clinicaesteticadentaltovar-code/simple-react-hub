@@ -8,6 +8,7 @@ import { Plus, X } from 'lucide-react';
 import { isToday, parseISO } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { getTodayDateString } from '@/utils/dateUtils';
+import { supabase } from '@/integrations/supabase/client';
 
 interface AddActivitySectionProps {
   taskId: string;
@@ -54,8 +55,17 @@ export function AddActivitySection({ taskId, onAddActivity }: AddActivitySection
     }
 
     // Additional client-side validation for date
+    // Check admin setting for allowing past due dates
+    const { data: allowPastDueDateSetting } = await supabase
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'admin_titask_allow_past_due_date_enabled')
+      .single();
+
+    const allowPastDueDate = allowPastDueDateSetting?.value === 'true' || allowPastDueDateSetting?.value === true;
+    
     const today = getTodayDateString();
-    if (formData.dueDate < today) {
+    if (!allowPastDueDate && formData.dueDate < today) {
       toast({
         title: "Error",
         description: "La fecha límite no puede ser anterior a hoy",

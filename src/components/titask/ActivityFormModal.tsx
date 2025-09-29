@@ -13,6 +13,7 @@ import { Plus, Clock, Calendar, Edit } from 'lucide-react';
 import { getTodayDateString } from '@/utils/dateUtils';
 import { format, parse } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 
 interface ActivityFormModalProps {
@@ -108,8 +109,17 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
 
     // Additional client-side validation for date (only for new activities)
     if (!isEditing) {
+      // Check admin setting for allowing past due dates
+      const { data: allowPastDueDateSetting } = await supabase
+        .from('app_settings')
+        .select('value')
+        .eq('key', 'admin_titask_allow_past_due_date_enabled')
+        .single();
+
+      const allowPastDueDate = allowPastDueDateSetting?.value === 'true' || allowPastDueDateSetting?.value === true;
+      
       const today = getTodayDateString();
-      if (formData.dueDate < today) {
+      if (!allowPastDueDate && formData.dueDate < today) {
         toast({
           title: "Error de validación",
           description: "La fecha límite no puede ser anterior a hoy",
