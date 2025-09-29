@@ -349,6 +349,34 @@ export default function DataReports() {
     ]
   };
 
+  // Datos para gráficos de tickets pendientes por áreas
+  const ticketPendingData = {
+    labels: uniqueAreas.length > 0 ? uniqueAreas : ['Sin áreas'],
+    datasets: [
+      {
+        label: 'Tickets Pendientes por Área',
+        data: uniqueAreas.length > 0 
+          ? uniqueAreas.map(area => 
+              filteredTickets?.filter(t => 
+                t.requesterArea === area && 
+                (t.status === 'open' || t.status === 'in_progress')
+              ).length || 0
+            )
+          : [0],
+        backgroundColor: [
+          'rgba(99, 102, 241, 0.6)',
+          'rgba(168, 85, 247, 0.6)',
+          'rgba(236, 72, 153, 0.6)',
+          'rgba(245, 158, 11, 0.6)',
+          'rgba(34, 197, 94, 0.6)',
+          'rgba(239, 68, 68, 0.6)',
+          'rgba(59, 130, 246, 0.6)',
+          'rgba(156, 163, 175, 0.6)'
+        ]
+      }
+    ]
+  };
+
   // Datos para gráficos de TI Tasks
   const tiTaskStatusData = {
     labels: ['Abierto', 'En Progreso', 'Resuelto', 'Cerrado'],
@@ -448,6 +476,34 @@ export default function DataReports() {
           'rgba(34, 197, 94, 0.6)',
           'rgba(251, 191, 36, 0.6)',
           'rgba(239, 68, 68, 0.6)',
+          'rgba(156, 163, 175, 0.6)'
+        ]
+      }
+    ]
+  };
+
+  // Datos para gráficos de TI Tasks pendientes por áreas
+  const tiTaskPendingData = {
+    labels: uniqueAreas.length > 0 ? uniqueAreas : ['Sin áreas'],
+    datasets: [
+      {
+        label: 'Tareas TI Pendientes por Área',
+        data: uniqueAreas.length > 0 
+          ? uniqueAreas.map(area => 
+              filteredTiTasks?.filter(t => 
+                t.area === area && 
+                (t.status === 'open' || t.status === 'in_progress')
+              ).length || 0
+            )
+          : [0],
+        backgroundColor: [
+          'rgba(99, 102, 241, 0.6)',
+          'rgba(168, 85, 247, 0.6)',
+          'rgba(236, 72, 153, 0.6)',
+          'rgba(245, 158, 11, 0.6)',
+          'rgba(34, 197, 94, 0.6)',
+          'rgba(239, 68, 68, 0.6)',
+          'rgba(59, 130, 246, 0.6)',
           'rgba(156, 163, 175, 0.6)'
         ]
       }
@@ -827,6 +883,20 @@ export default function DataReports() {
                 </CardContent>
               </Card>
             )}
+
+            {reportConfig.ticketCharts.byPending.enabled && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Tickets Pendientes por Área</CardTitle>
+                  <p className="text-xs text-muted-foreground mt-1">Estados: Abierto e En Progreso - {getDateRangeSubtitle()}</p>
+                </CardHeader>
+                <CardContent>
+                  <div style={{ height: '300px' }}>
+                    {renderChart(ticketPendingData, reportConfig.ticketCharts.byPending.type, reportConfig.ticketCharts.byPending.type === 'pie' ? pieOptions : chartOptions)}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </div>
 
           {/* Tabla de Tickets */}
@@ -989,6 +1059,20 @@ export default function DataReports() {
                 <CardContent>
                   <div style={{ height: '300px' }}>
                     {renderChart(tiTaskProductivityData, reportConfig.tiTaskCharts.byProductivity.type, reportConfig.tiTaskCharts.byProductivity.type === 'pie' ? pieOptions : chartOptions)}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {reportConfig.tiTaskCharts.byPending.enabled && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Tareas TI Pendientes por Área</CardTitle>
+                  <p className="text-xs text-muted-foreground mt-1">Estados: Abierto e En Progreso - {getDateRangeSubtitle()}</p>
+                </CardHeader>
+                <CardContent>
+                  <div style={{ height: '300px' }}>
+                    {renderChart(tiTaskPendingData, reportConfig.tiTaskCharts.byPending.type, reportConfig.tiTaskCharts.byPending.type === 'pie' ? pieOptions : chartOptions)}
                   </div>
                 </CardContent>
               </Card>
