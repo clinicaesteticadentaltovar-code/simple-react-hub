@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
-import { Bar, Pie } from 'react-chartjs-2';
+import { Bar, Pie, Line } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
   CategoryScale,
   LinearScale,
   BarElement,
+  LineElement,
+  PointElement,
+  Filler,
   Title,
   Tooltip,
   Legend,
@@ -35,6 +38,9 @@ ChartJS.register(
   CategoryScale,
   LinearScale,
   BarElement,
+  LineElement,
+  PointElement,
+  Filler,
   Title,
   Tooltip,
   Legend,
@@ -448,6 +454,36 @@ export default function DataReports() {
     ]
   };
 
+  // Function to render chart based on configured type
+  const renderChart = (data: any, type: 'pie' | 'bar' | 'area' | 'line', options: any) => {
+    switch (type) {
+      case 'pie':
+        return <Pie data={data} options={options} />;
+      case 'bar':
+        return <Bar data={data} options={options} />;
+      case 'area':
+        return <Line data={{
+          ...data,
+          datasets: data.datasets.map((dataset: any) => ({
+            ...dataset,
+            fill: true,
+            tension: 0.4
+          }))
+        }} options={options} />;
+      case 'line':
+        return <Line data={{
+          ...data,
+          datasets: data.datasets.map((dataset: any) => ({
+            ...dataset,
+            fill: false,
+            tension: 0.4
+          }))
+        }} options={options} />;
+      default:
+        return <Bar data={data} options={options} />;
+    }
+  };
+
   const exportToCSV = (data: any[], filename: string) => {
     const headers = Object.keys(data[0] || {});
     const csvContent = [
@@ -690,66 +726,66 @@ export default function DataReports() {
 
           {/* Gráficos de Tickets */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {reportConfig.ticketCharts.byStatus && (
+            {reportConfig.ticketCharts.byStatus.enabled && (
               <Card>
                 <CardHeader>
                   <CardTitle>Tickets por Estado</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div style={{ height: '300px' }}>
-                    <Bar data={ticketStatusData} options={chartOptions} />
+                    {renderChart(ticketStatusData, reportConfig.ticketCharts.byStatus.type, reportConfig.ticketCharts.byStatus.type === 'pie' ? pieOptions : chartOptions)}
                   </div>
                 </CardContent>
               </Card>
             )}
 
-            {reportConfig.ticketCharts.byPriority && (
+            {reportConfig.ticketCharts.byPriority.enabled && (
               <Card>
                 <CardHeader>
                   <CardTitle>Tickets por Prioridad</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div style={{ height: '300px' }}>
-                    <Pie data={ticketPriorityData} options={pieOptions} />
+                    {renderChart(ticketPriorityData, reportConfig.ticketCharts.byPriority.type, reportConfig.ticketCharts.byPriority.type === 'pie' ? pieOptions : chartOptions)}
                   </div>
                 </CardContent>
               </Card>
             )}
 
-            {reportConfig.ticketCharts.byAreas && (
+            {reportConfig.ticketCharts.byAreas.enabled && (
               <Card>
                 <CardHeader>
                   <CardTitle>Tickets por Áreas</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div style={{ height: '300px' }}>
-                    <Bar data={ticketAreasData} options={chartOptions} />
+                    {renderChart(ticketAreasData, reportConfig.ticketCharts.byAreas.type, reportConfig.ticketCharts.byAreas.type === 'pie' ? pieOptions : chartOptions)}
                   </div>
                 </CardContent>
               </Card>
             )}
 
-            {reportConfig.ticketCharts.byCategories && (
+            {reportConfig.ticketCharts.byCategories.enabled && (
               <Card>
                 <CardHeader>
                   <CardTitle>Tickets por Categorías</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div style={{ height: '300px' }}>
-                    <Pie data={ticketCategoriesData} options={pieOptions} />
+                    {renderChart(ticketCategoriesData, reportConfig.ticketCharts.byCategories.type, reportConfig.ticketCharts.byCategories.type === 'pie' ? pieOptions : chartOptions)}
                   </div>
                 </CardContent>
               </Card>
             )}
 
-            {reportConfig.ticketCharts.byProductivity && (
+            {reportConfig.ticketCharts.byProductivity.enabled && (
               <Card>
                 <CardHeader>
                   <CardTitle>Tickets por Productividad</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div style={{ height: '300px' }}>
-                    <Pie data={ticketProductivityData} options={pieOptions} />
+                    {renderChart(ticketProductivityData, reportConfig.ticketCharts.byProductivity.type, reportConfig.ticketCharts.byProductivity.type === 'pie' ? pieOptions : chartOptions)}
                   </div>
                 </CardContent>
               </Card>
@@ -851,66 +887,66 @@ export default function DataReports() {
 
           {/* Gráficos de TI Tasks */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {reportConfig.tiTaskCharts.byStatus && (
+            {reportConfig.tiTaskCharts.byStatus.enabled && (
               <Card>
                 <CardHeader>
                   <CardTitle>Tareas TI por Estado</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div style={{ height: '300px' }}>
-                    <Bar data={tiTaskStatusData} options={chartOptions} />
+                    {renderChart(tiTaskStatusData, reportConfig.tiTaskCharts.byStatus.type, reportConfig.tiTaskCharts.byStatus.type === 'pie' ? pieOptions : chartOptions)}
                   </div>
                 </CardContent>
               </Card>
             )}
 
-            {reportConfig.tiTaskCharts.byPriority && (
+            {reportConfig.tiTaskCharts.byPriority.enabled && (
               <Card>
                 <CardHeader>
                   <CardTitle>Tareas TI por Prioridad</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div style={{ height: '300px' }}>
-                    <Pie data={tiTaskPriorityData} options={pieOptions} />
+                    {renderChart(tiTaskPriorityData, reportConfig.tiTaskCharts.byPriority.type, reportConfig.tiTaskCharts.byPriority.type === 'pie' ? pieOptions : chartOptions)}
                   </div>
                 </CardContent>
               </Card>
             )}
 
-            {reportConfig.tiTaskCharts.byAreas && (
+            {reportConfig.tiTaskCharts.byAreas.enabled && (
               <Card>
                 <CardHeader>
                   <CardTitle>Tareas TI por Áreas</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div style={{ height: '300px' }}>
-                    <Bar data={tiTaskAreasData} options={chartOptions} />
+                    {renderChart(tiTaskAreasData, reportConfig.tiTaskCharts.byAreas.type, reportConfig.tiTaskCharts.byAreas.type === 'pie' ? pieOptions : chartOptions)}
                   </div>
                 </CardContent>
               </Card>
             )}
 
-            {reportConfig.tiTaskCharts.byCategories && (
+            {reportConfig.tiTaskCharts.byCategories.enabled && (
               <Card>
                 <CardHeader>
                   <CardTitle>Tareas TI por Categorías</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div style={{ height: '300px' }}>
-                    <Pie data={tiTaskCategoriesData} options={pieOptions} />
+                    {renderChart(tiTaskCategoriesData, reportConfig.tiTaskCharts.byCategories.type, reportConfig.tiTaskCharts.byCategories.type === 'pie' ? pieOptions : chartOptions)}
                   </div>
                 </CardContent>
               </Card>
             )}
 
-            {reportConfig.tiTaskCharts.byProductivity && (
+            {reportConfig.tiTaskCharts.byProductivity.enabled && (
               <Card>
                 <CardHeader>
                   <CardTitle>Tareas TI por Productividad</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div style={{ height: '300px' }}>
-                    <Pie data={tiTaskProductivityData} options={pieOptions} />
+                    {renderChart(tiTaskProductivityData, reportConfig.tiTaskCharts.byProductivity.type, reportConfig.tiTaskCharts.byProductivity.type === 'pie' ? pieOptions : chartOptions)}
                   </div>
                 </CardContent>
               </Card>
