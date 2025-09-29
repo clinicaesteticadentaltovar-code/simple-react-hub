@@ -2,9 +2,10 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import Link from '@tiptap/extension-link';
-import Mention from '@tiptap/extension-mention';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
 import { 
   Bold, 
@@ -13,14 +14,13 @@ import {
   ListOrdered, 
   Image as ImageIcon, 
   Paperclip,
-  AtSign
+  AtSign,
+  Check
 } from 'lucide-react';
 import { useState, useRef, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useUsers } from '@/hooks/useUsers';
-import { ReactRenderer } from '@tiptap/react';
-import tippy, { Instance as TippyInstance } from 'tippy.js';
 
 interface RichTextEditorWithMentionsProps {
   content: string;
@@ -29,65 +29,6 @@ interface RichTextEditorWithMentionsProps {
   placeholder?: string;
   className?: string;
 }
-
-interface MentionListProps {
-  items: any[];
-  command: any;
-}
-
-interface MentionListRef {
-  onKeyDown: (props: { event: KeyboardEvent }) => boolean;
-}
-
-const MentionList = ({ items, command }: MentionListProps) => {
-  const [selectedIndex, setSelectedIndex] = useState(0);
-
-  const selectItem = (index: number) => {
-    const item = items[index];
-    if (item) {
-      command({ id: item.user_id, label: item.full_name });
-    }
-  };
-
-  const upHandler = () => {
-    setSelectedIndex((selectedIndex + items.length - 1) % items.length);
-  };
-
-  const downHandler = () => {
-    setSelectedIndex((selectedIndex + 1) % items.length);
-  };
-
-  const enterHandler = () => {
-    selectItem(selectedIndex);
-  };
-
-  return (
-    <div className="bg-background border rounded-md shadow-lg p-1 max-h-48 overflow-y-auto">
-      {items.length ? (
-        items.map((item, index) => (
-          <button
-            key={item.user_id}
-            className={cn(
-              'flex items-center gap-2 w-full text-left px-2 py-1 text-sm rounded-sm',
-              index === selectedIndex ? 'bg-accent text-accent-foreground' : 'hover:bg-accent/50'
-            )}
-            onClick={() => selectItem(index)}
-          >
-            <div className="w-6 h-6 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs">
-              {item.full_name.charAt(0).toUpperCase()}
-            </div>
-            <div>
-              <div className="font-medium">{item.full_name}</div>
-              <div className="text-xs text-muted-foreground">{item.email}</div>
-            </div>
-          </button>
-        ))
-      ) : (
-        <div className="px-2 py-1 text-sm text-muted-foreground">No hay usuarios</div>
-      )}
-    </div>
-  );
-};
 
 export const RichTextEditorWithMentions = ({ 
   content, 
@@ -100,14 +41,16 @@ export const RichTextEditorWithMentions = ({
   const [imageUrl, setImageUrl] = useState('');
   const [showImageDialog, setShowImageDialog] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [showMentions, setShowMentions] = useState(false);
+  const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
   const { toast } = useToast();
   const { users, fetchUsers } = useUsers();
 
   const extractMentions = useCallback((htmlContent: string) => {
     const parser = new DOMParser();
     const doc = parser.parseFromString(htmlContent, 'text/html');
-    const mentionElements = doc.querySelectorAll('span[data-type="mention"]');
-    const mentions = Array.from(mentionElements).map(el => el.getAttribute('data-id')).filter(Boolean);
+    const mentionElements = doc.querySelectorAll('.mention[data-user-id]');
+    const mentions = Array.from(mentionElements).map(el => el.getAttribute('data-user-id')).filter(Boolean);
     return mentions as string[];
   }, []);
 
@@ -122,74 +65,6 @@ export const RichTextEditorWithMentions = ({
       Link.configure({
         HTMLAttributes: {
           class: 'text-primary underline',
-        },
-      }),
-      Mention.configure({
-        HTMLAttributes: {
-          class: 'mention bg-accent text-accent-foreground px-1 py-0.5 rounded-md text-sm',
-        },
-        suggestion: {
-          items: ({ query }: { query: string }) => {
-            return users
-              .filter(user => 
-                user.full_name.toLowerCase().includes(query.toLowerCase()) ||
-                user.email.toLowerCase().includes(query.toLowerCase())
-              )
-              .slice(0, 10);
-          },
-          render: () => {
-            let component: ReactRenderer<MentionListRef>;
-            let popup: TippyInstance[];
-
-            return {
-              onStart: (props: any) => {
-                component = new ReactRenderer(MentionList, {
-                  props,
-                  editor: props.editor,
-                });
-
-                if (!props.clientRect) {
-                  return;
-                }
-
-                popup = tippy('body', {
-                  getReferenceClientRect: props.clientRect,
-                  appendTo: () => document.body,
-                  content: component.element,
-                  showOnCreate: true,
-                  interactive: true,
-                  trigger: 'manual',
-                  placement: 'bottom-start',
-                });
-              },
-
-              onUpdate(props: any) {
-                component.updateProps(props);
-
-                if (!props.clientRect) {
-                  return;
-                }
-
-                popup[0].setProps({
-                  getReferenceClientRect: props.clientRect,
-                });
-              },
-
-              onKeyDown(props: any) {
-                if (props.event.key === 'Escape') {
-                  popup[0].hide();
-                  return true;
-                }
-
-                return component.ref?.onKeyDown?.(props) || false;
-              },
-
-              onExit() {
-                popup[0].destroy();
-                component.destroy();
-              },
-            };
-          },
         },
       }),
     ],
@@ -292,8 +167,18 @@ export const RichTextEditorWithMentions = ({
     event.target.value = '';
   };
 
-  const insertMention = () => {
-    editor?.commands.insertContent('@');
+  const insertMention = (user: any) => {
+    const mentionHtml = `<span class="mention bg-accent text-accent-foreground px-1 py-0.5 rounded-md text-sm" data-user-id="${user.user_id}">@${user.full_name}</span>&nbsp;`;
+    editor?.commands.insertContent(mentionHtml);
+    
+    // Add to selected users for tracking
+    if (!selectedUsers.includes(user.user_id)) {
+      const newSelectedUsers = [...selectedUsers, user.user_id];
+      setSelectedUsers(newSelectedUsers);
+      onMentionsChange?.(newSelectedUsers);
+    }
+    
+    setShowMentions(false);
   };
 
   if (!editor) {
@@ -339,15 +224,49 @@ export const RichTextEditorWithMentions = ({
         >
           <ListOrdered className="h-4 w-4" />
         </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={insertMention}
-          title="Mencionar usuario (@)"
-        >
-          <AtSign className="h-4 w-4" />
-        </Button>
+        
+        <Popover open={showMentions} onOpenChange={setShowMentions}>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              title="Mencionar usuario (@)"
+            >
+              <AtSign className="h-4 w-4" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-80 p-0" align="start">
+            <Command>
+              <CommandInput placeholder="Buscar usuario..." />
+              <CommandList>
+                <CommandEmpty>No se encontraron usuarios.</CommandEmpty>
+                <CommandGroup heading="Usuarios">
+                  {users.map((user) => (
+                    <CommandItem
+                      key={user.user_id}
+                      value={user.full_name}
+                      onSelect={() => insertMention(user)}
+                      className="flex items-center gap-2"
+                    >
+                      <div className="w-6 h-6 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs">
+                        {user.full_name.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="flex-1">
+                        <div className="font-medium">{user.full_name}</div>
+                        <div className="text-xs text-muted-foreground">{user.email}</div>
+                      </div>
+                      {selectedUsers.includes(user.user_id) && (
+                        <Check className="h-4 w-4" />
+                      )}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
+        
         <Button
           type="button"
           variant="ghost"
