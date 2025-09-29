@@ -141,10 +141,11 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
       // Validate end time format if provided
       if (endTime) {
         const trimmedTime = endTime.trim();
-        if (trimmedTime && !/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(trimmedTime)) {
+        // Accept HH:MM, HH:MM:SS, or HH:MM:SS.microseconds (PostgreSQL format)
+        if (trimmedTime && !/^([0-1]?[0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9](\.\d+)?)?$/.test(trimmedTime)) {
           toast({
             title: "Error de validación",
-            description: "Formato de hora inválido (HH:MM)",
+            description: "Formato de hora inválido (HH:MM o HH:MM:SS)",
             variant: "destructive",
           });
           return null;
@@ -324,12 +325,12 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
         if (!updates.end_time || updates.end_time.trim() === '') {
           updates.end_time = null;
         } else {
-          // Trim whitespace and validate format
+          // Trim whitespace and validate format (accepts HH:MM, HH:MM:SS, or HH:MM:SS.microseconds)
           const trimmedTime = updates.end_time.trim();
-          if (!/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(trimmedTime)) {
+          if (!/^([0-1]?[0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9](\.\d+)?)?$/.test(trimmedTime)) {
             toast({
               title: "Error de validación",
-              description: "Formato de hora inválido (HH:MM)",
+              description: "Formato de hora inválido (HH:MM o HH:MM:SS)",
               variant: "destructive",
             });
             return null;
@@ -344,10 +345,11 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
           updates.completion_time = null;
         } else {
           const trimmedTime = updates.completion_time.trim();
-          if (!/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(trimmedTime)) {
+          // Accept HH:MM, HH:MM:SS, or HH:MM:SS.microseconds (PostgreSQL format)
+          if (!/^([0-1]?[0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9](\.\d+)?)?$/.test(trimmedTime)) {
             toast({
               title: "Error de validación",
-              description: "Formato de hora de cumplimiento inválido (HH:MM)",
+              description: "Formato de hora de cumplimiento inválido (HH:MM o HH:MM:SS)",
               variant: "destructive",
             });
             return null;
