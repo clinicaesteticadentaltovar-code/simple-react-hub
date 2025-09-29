@@ -1,8 +1,9 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Settings as SettingsIcon, MessageCircle, Ticket, Users, Palette, Shield, Eye, UserCog, Mail, FileText } from "lucide-react";
+import { Settings as SettingsIcon, MessageCircle, Ticket, Users, Palette, Shield, Eye, UserCog, Mail, FileText, Laptop } from "lucide-react";
 import { ChatSettings } from "@/components/settings/ChatSettings";
 import { TicketSettings } from "@/components/settings/TicketSettings";
+import { TiTaskSettings } from "@/components/settings/TiTaskSettings";
 import { UserPermissions } from "@/components/settings/UserPermissions";
 import { ViewSettings } from "@/components/settings/ViewSettings";
 import { UserTicketPreferences } from "@/components/settings/UserTicketPreferences";
@@ -26,7 +27,7 @@ export default function Settings() {
       </div>
 
       <Tabs defaultValue="general" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-8">
+        <TabsList className="grid w-full grid-cols-9">
           <TabsTrigger value="general" className="flex items-center gap-2">
             <SettingsIcon className="h-4 w-4" />
             General
@@ -38,6 +39,10 @@ export default function Settings() {
           <TabsTrigger value="tickets" className="flex items-center gap-2">
             <Ticket className="h-4 w-4" />
             Tickets
+          </TabsTrigger>
+          <TabsTrigger value="titasks" className="flex items-center gap-2">
+            <Laptop className="h-4 w-4" />
+            Tareas TI
           </TabsTrigger>
           <TabsTrigger value="email" className="flex items-center gap-2">
             <Mail className="h-4 w-4" />
@@ -95,6 +100,23 @@ export default function Settings() {
             </CardHeader>
             <CardContent>
               <TicketSettings />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="titasks" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Laptop className="h-5 w-5" />
+                Configuración de Tareas TI
+              </CardTitle>
+              <CardDescription>
+                Gestiona categorías, prioridades y estados de las tareas de TI
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <TiTaskSettings />
             </CardContent>
           </Card>
         </TabsContent>

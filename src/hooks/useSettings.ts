@@ -37,6 +37,33 @@ export interface TicketStatus {
   order_index: number;
 }
 
+export interface TiTaskCategory {
+  id: string;
+  name: string;
+  color: string;
+  description?: string;
+  is_active: boolean;
+}
+
+export interface TiTaskPriority {
+  id: string;
+  name: string;
+  level: number;
+  color: string;
+  description?: string;
+  is_active: boolean;
+}
+
+export interface TiTaskStatus {
+  id: string;
+  name: string;
+  slug: string;
+  color: string;
+  description?: string;
+  is_active: boolean;
+  order_index: number;
+}
+
 export interface UserPermission {
   id: string;
   user_id: string;
@@ -49,6 +76,9 @@ export function useSettings() {
   const [ticketCategories, setTicketCategories] = useState<TicketCategory[]>([]);
   const [ticketPriorities, setTicketPriorities] = useState<TicketPriority[]>([]);
   const [ticketStatuses, setTicketStatuses] = useState<TicketStatus[]>([]);
+  const [tiTaskCategories, setTiTaskCategories] = useState<TiTaskCategory[]>([]);
+  const [tiTaskPriorities, setTiTaskPriorities] = useState<TiTaskPriority[]>([]);
+  const [tiTaskStatuses, setTiTaskStatuses] = useState<TiTaskStatus[]>([]);
   const [userPermissions, setUserPermissions] = useState<UserPermission[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
@@ -63,12 +93,18 @@ export function useSettings() {
         { data: categories, error: categoriesError },
         { data: priorities, error: prioritiesError },
         { data: statuses, error: statusesError },
+        { data: tiTaskCategories, error: tiTaskCategoriesError },
+        { data: tiTaskPriorities, error: tiTaskPrioritiesError },
+        { data: tiTaskStatuses, error: tiTaskStatusesError },
         { data: permissions, error: permissionsError }
       ] = await Promise.all([
         supabase.from('app_settings').select('*').order('module, key'),
         supabase.from('ticket_categories').select('*').order('name'),
         supabase.from('ticket_priorities').select('*').order('level'),
         supabase.from('ticket_statuses').select('*').order('order_index'),
+        supabase.from('ti_task_categories').select('*').order('name'),
+        supabase.from('ti_task_priorities').select('*').order('level'),
+        supabase.from('ti_task_statuses').select('*').order('order_index'),
         supabase.from('user_permissions').select('*')
       ]);
 
@@ -76,12 +112,18 @@ export function useSettings() {
       if (categoriesError) throw categoriesError;
       if (prioritiesError) throw prioritiesError;
       if (statusesError) throw statusesError;
+      if (tiTaskCategoriesError) throw tiTaskCategoriesError;
+      if (tiTaskPrioritiesError) throw tiTaskPrioritiesError;
+      if (tiTaskStatusesError) throw tiTaskStatusesError;
       if (permissionsError) throw permissionsError;
 
       setAppSettings(settings || []);
       setTicketCategories(categories || []);
       setTicketPriorities(priorities || []);
       setTicketStatuses(statuses || []);
+      setTiTaskCategories(tiTaskCategories || []);
+      setTiTaskPriorities(tiTaskPriorities || []);
+      setTiTaskStatuses(tiTaskStatuses || []);
       setUserPermissions(permissions || []);
     } catch (error) {
       console.error('Error fetching settings:', error);
@@ -351,6 +393,231 @@ export function useSettings() {
     }
   };
 
+  // CRUD for TI Task categories
+  const createTiTaskCategory = async (category: Omit<TiTaskCategory, 'id'>) => {
+    try {
+      const { error } = await supabase
+        .from('ti_task_categories')
+        .insert(category);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Categoría de TI creada",
+        description: `La categoría "${category.name}" se ha creado correctamente`
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error creating TI task category:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo crear la categoría de TI"
+      });
+    }
+  };
+
+  const updateTiTaskCategory = async (id: string, updates: Partial<TiTaskCategory>) => {
+    try {
+      const { error } = await supabase
+        .from('ti_task_categories')
+        .update(updates)
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Categoría de TI actualizada",
+        description: "Los cambios se han guardado correctamente"
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error updating TI task category:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo actualizar la categoría de TI"
+      });
+    }
+  };
+
+  const deleteTiTaskCategory = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from('ti_task_categories')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Categoría de TI eliminada",
+        description: "La categoría se ha eliminado correctamente"
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error deleting TI task category:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo eliminar la categoría de TI"
+      });
+    }
+  };
+
+  // CRUD for TI Task priorities
+  const createTiTaskPriority = async (priority: Omit<TiTaskPriority, 'id'>) => {
+    try {
+      const { error } = await supabase
+        .from('ti_task_priorities')
+        .insert(priority);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Prioridad de TI creada",
+        description: `La prioridad "${priority.name}" se ha creado correctamente`
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error creating TI task priority:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo crear la prioridad de TI"
+      });
+    }
+  };
+
+  const updateTiTaskPriority = async (id: string, updates: Partial<TiTaskPriority>) => {
+    try {
+      const { error } = await supabase
+        .from('ti_task_priorities')
+        .update(updates)
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Prioridad de TI actualizada",
+        description: "Los cambios se han guardado correctamente"
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error updating TI task priority:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo actualizar la prioridad de TI"
+      });
+    }
+  };
+
+  const deleteTiTaskPriority = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from('ti_task_priorities')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Prioridad de TI eliminada",
+        description: "La prioridad se ha eliminado correctamente"
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error deleting TI task priority:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo eliminar la prioridad de TI"
+      });
+    }
+  };
+
+  // CRUD for TI Task statuses
+  const createTiTaskStatus = async (status: Omit<TiTaskStatus, 'id'>) => {
+    try {
+      const { error } = await supabase
+        .from('ti_task_statuses')
+        .insert(status);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Estado de TI creado",
+        description: `El estado "${status.name}" se ha creado correctamente`
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error creating TI task status:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo crear el estado de TI"
+      });
+    }
+  };
+
+  const updateTiTaskStatus = async (id: string, updates: Partial<TiTaskStatus>) => {
+    try {
+      const { error } = await supabase
+        .from('ti_task_statuses')
+        .update(updates)
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Estado de TI actualizado",
+        description: "Los cambios se han guardado correctamente"
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error updating TI task status:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo actualizar el estado de TI"
+      });
+    }
+  };
+
+  const deleteTiTaskStatus = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from('ti_task_statuses')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Estado de TI eliminado",
+        description: "El estado se ha eliminado correctamente"
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error deleting TI task status:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo eliminar el estado de TI"
+      });
+    }
+  };
+
   // User permissions management
   const updateUserPermissions = async (userId: string, permissions: { page_slug: string; can_access: boolean }[]) => {
     try {
@@ -415,6 +682,9 @@ export function useSettings() {
     ticketCategories,
     ticketPriorities,
     ticketStatuses,
+    tiTaskCategories,
+    tiTaskPriorities,
+    tiTaskStatuses,
     userPermissions,
     loading,
     
@@ -429,6 +699,15 @@ export function useSettings() {
     createStatus,
     updateStatus,
     deleteStatus,
+    createTiTaskCategory,
+    updateTiTaskCategory,
+    deleteTiTaskCategory,
+    createTiTaskPriority,
+    updateTiTaskPriority,
+    deleteTiTaskPriority,
+    createTiTaskStatus,
+    updateTiTaskStatus,
+    deleteTiTaskStatus,
     updateUserPermissions,
     getSettingValue,
     refreshSettings: fetchSettings
