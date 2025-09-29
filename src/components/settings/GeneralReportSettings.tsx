@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Settings2 } from "lucide-react";
+import { Settings2, Ticket as TicketIcon, Wrench } from "lucide-react";
 
 interface GeneralReportConfig {
   filters: {
@@ -139,20 +139,19 @@ export const GeneralReportSettings = () => {
   }, [user]);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Settings2 className="h-5 w-5" />
-          Configuraciones Generales de Reportes
-        </CardTitle>
-        <CardDescription>
-          Establece las características que estarán disponibles para todos los reportes
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        {/* Filtros Disponibles */}
-        <div>
-          <h4 className="text-sm font-medium mb-4">Filtros Disponibles</h4>
+    <div className="space-y-6">
+      {/* Filtros Disponibles */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Settings2 className="h-5 w-5" />
+            Filtros Disponibles
+          </CardTitle>
+          <CardDescription>
+            Configura qué filtros estarán disponibles en todos los reportes
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
           <div className="grid grid-cols-2 gap-4">
             <div className="flex items-center justify-between">
               <Label htmlFor="filter-dates">Fechas</Label>
@@ -187,11 +186,21 @@ export const GeneralReportSettings = () => {
               />
             </div>
           </div>
-        </div>
+        </CardContent>
+      </Card>
 
-        {/* Gráficos de Tickets */}
-        <div>
-          <h4 className="text-sm font-medium mb-4">Gráficos de Tickets</h4>
+      {/* Configuración de Tickets */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <TicketIcon className="h-5 w-5" />
+            Gráficos de Tickets
+          </CardTitle>
+          <CardDescription>
+            Establece qué gráficos estarán disponibles para los reportes de tickets
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
           <div className="grid grid-cols-2 gap-4">
             <div className="flex items-center justify-between">
               <Label htmlFor="ticket-status">Por Estado</Label>
@@ -234,11 +243,21 @@ export const GeneralReportSettings = () => {
               />
             </div>
           </div>
-        </div>
+        </CardContent>
+      </Card>
 
-        {/* Gráficos de Tareas TI */}
-        <div>
-          <h4 className="text-sm font-medium mb-4">Gráficos de Tareas TI</h4>
+      {/* Configuración de Tareas TI */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Wrench className="h-5 w-5" />
+            Gráficos de Tareas TI
+          </CardTitle>
+          <CardDescription>
+            Establece qué gráficos estarán disponibles para los reportes de tareas de TI
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
           <div className="grid grid-cols-2 gap-4">
             <div className="flex items-center justify-between">
               <Label htmlFor="ti-status">Por Estado</Label>
@@ -281,12 +300,12 @@ export const GeneralReportSettings = () => {
               />
             </div>
           </div>
-        </div>
+        </CardContent>
+      </Card>
 
-        <Button onClick={saveConfig} disabled={loading} className="w-full">
-          {loading ? "Guardando..." : "Guardar Configuración"}
-        </Button>
-      </CardContent>
-    </Card>
+      <Button onClick={saveConfig} disabled={loading} className="w-full">
+        {loading ? "Guardando..." : "Guardar Configuración"}
+      </Button>
+    </div>
   );
 };

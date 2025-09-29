@@ -19,6 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Download, FileBarChart, Wrench, Ticket as TicketIcon } from "lucide-react";
 import { useTickets } from "@/hooks/useTickets";
 import { useTiTasks } from "@/hooks/useTiTasks";
+import { useGeneralReportConfig } from "@/hooks/useGeneralReportConfig";
 import { Badge } from "@/components/ui/badge";
 import { format, startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfQuarter, endOfQuarter, startOfYear, endOfYear, isWithinInterval } from "date-fns";
 import { es } from "date-fns/locale";
@@ -44,6 +45,7 @@ ChartJS.register(
 export default function DataReports() {
   const { tickets } = useTickets();
   const { tiTasks } = useTiTasks();
+  const { config: reportConfig } = useGeneralReportConfig();
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [selectedPeriod, setSelectedPeriod] = useState('all');
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
@@ -385,61 +387,71 @@ export default function DataReports() {
           <CardTitle>Filtros de Reporte</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-4">
-          <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
-            <SelectTrigger className="w-48">
-              <SelectValue placeholder="Seleccionar período" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todo el tiempo</SelectItem>
-              <SelectItem value="today">Hoy</SelectItem>
-              <SelectItem value="week">Esta semana</SelectItem>
-              <SelectItem value="month">Este mes</SelectItem>
-              <SelectItem value="quarter">Este trimestre</SelectItem>
-              <SelectItem value="year">Este año</SelectItem>
-            </SelectContent>
-          </Select>
+          {reportConfig.filters.dates && (
+            <>
+              <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
+                <SelectTrigger className="w-48">
+                  <SelectValue placeholder="Seleccionar período" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todo el tiempo</SelectItem>
+                  <SelectItem value="today">Hoy</SelectItem>
+                  <SelectItem value="week">Esta semana</SelectItem>
+                  <SelectItem value="month">Este mes</SelectItem>
+                  <SelectItem value="quarter">Este trimestre</SelectItem>
+                  <SelectItem value="year">Este año</SelectItem>
+                </SelectContent>
+              </Select>
 
-          <DatePickerWithRange
-            date={dateRange}
-            setDate={setDateRange}
-          />
+              <DatePickerWithRange
+                date={dateRange}
+                setDate={setDateRange}
+              />
+            </>
+          )}
 
-          <Select value={areaFilter} onValueChange={setAreaFilter}>
-            <SelectTrigger className="w-48">
-              <SelectValue placeholder="Filtrar por área" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todas las áreas</SelectItem>
-              {uniqueAreas.map(area => (
-                <SelectItem key={area} value={area}>{area}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {reportConfig.filters.areas && (
+            <Select value={areaFilter} onValueChange={setAreaFilter}>
+              <SelectTrigger className="w-48">
+                <SelectValue placeholder="Filtrar por área" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas las áreas</SelectItem>
+                {uniqueAreas.map(area => (
+                  <SelectItem key={area} value={area}>{area}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
 
-          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-            <SelectTrigger className="w-48">
-              <SelectValue placeholder="Filtrar por categoría" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todas las categorías</SelectItem>
-              {uniqueCategories.map(category => (
-                <SelectItem key={category} value={category}>{category}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {reportConfig.filters.categories && (
+            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+              <SelectTrigger className="w-48">
+                <SelectValue placeholder="Filtrar por categoría" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas las categorías</SelectItem>
+                {uniqueCategories.map(category => (
+                  <SelectItem key={category} value={category}>{category}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
 
-          <Select value={productivityFilter} onValueChange={setProductivityFilter}>
-            <SelectTrigger className="w-48">
-              <SelectValue placeholder="Filtrar por productividad" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Toda la productividad</SelectItem>
-              <SelectItem value="alta">Alta (cumple fechas límite)</SelectItem>
-              <SelectItem value="media">Media (equilibrado)</SelectItem>
-              <SelectItem value="baja">Baja (incumple fechas límite)</SelectItem>
-              <SelectItem value="sin-actividades">Sin actividades</SelectItem>
-            </SelectContent>
-          </Select>
+          {reportConfig.filters.productivity && (
+            <Select value={productivityFilter} onValueChange={setProductivityFilter}>
+              <SelectTrigger className="w-48">
+                <SelectValue placeholder="Filtrar por productividad" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Toda la productividad</SelectItem>
+                <SelectItem value="alta">Alta (cumple fechas límite)</SelectItem>
+                <SelectItem value="media">Media (equilibrado)</SelectItem>
+                <SelectItem value="baja">Baja (incumple fechas límite)</SelectItem>
+                <SelectItem value="sin-actividades">Sin actividades</SelectItem>
+              </SelectContent>
+            </Select>
+          )}
 
           <Button variant="outline" size="sm">
             <Download className="h-4 w-4 mr-2" />
