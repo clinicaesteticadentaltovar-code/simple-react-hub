@@ -26,15 +26,24 @@ interface ActivityFormModalProps {
 }
 
 export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActivityAdded }: ActivityFormModalProps) {
+  // Get current date and time
+  const getCurrentTime = () => {
+    const now = new Date();
+    return now.toTimeString().slice(0, 5); // HH:MM format
+  };
+
   const [formData, setFormData] = useState({
     description: '',
     dueDate: '',
+    startDate: getTodayDateString(),
+    startTime: getCurrentTime(),
     endTime: '',
     progress: 0,
     completionDate: '',
     completionTime: ''
   });
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
+  const [selectedStartDate, setSelectedStartDate] = useState<Date | undefined>(new Date());
   const [selectedCompletionDate, setSelectedCompletionDate] = useState<Date | undefined>(undefined);
   const [canEditCompletion, setCanEditCompletion] = useState(false);
   const { user } = useAuth();
@@ -99,17 +108,21 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
       const activity = activities.find(a => a.id === activityId);
       if (activity) {
         const activityDate = activity.due_date ? parse(activity.due_date, 'yyyy-MM-dd', new Date()) : undefined;
+        const startDateParsed = activity.start_date ? parse(activity.start_date, 'yyyy-MM-dd', new Date()) : undefined;
         const completionDateParsed = activity.completion_date ? parse(activity.completion_date, 'yyyy-MM-dd', new Date()) : undefined;
         
         setFormData({
           description: activity.description,
           dueDate: activity.due_date,
+          startDate: activity.start_date || getTodayDateString(),
+          startTime: activity.start_time || getCurrentTime(),
           endTime: convertTo12Hour(activity.end_time || ''),
           progress: activity.progress,
           completionDate: activity.completion_date || '',
           completionTime: convertTo12Hour(activity.completion_time || '')
         });
         setSelectedDate(activityDate);
+        setSelectedStartDate(startDateParsed || new Date());
         setSelectedCompletionDate(completionDateParsed);
       }
     }
@@ -119,12 +132,15 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
     setFormData({
       description: '',
       dueDate: '',
+      startDate: getTodayDateString(),
+      startTime: getCurrentTime(),
       endTime: '',
       progress: 0,
       completionDate: '',
       completionTime: ''
     });
     setSelectedDate(undefined);
+    setSelectedStartDate(new Date());
     setSelectedCompletionDate(undefined);
     onClose();
   };
@@ -197,7 +213,9 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
           formData.description.trim(),
           formData.dueDate,
           formData.progress,
-          convertTo24Hour(formData.endTime) || undefined
+          convertTo24Hour(formData.endTime) || undefined,
+          formData.startDate || undefined,
+          formData.startTime || undefined
         );
       }
 
@@ -205,6 +223,8 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
         setFormData({
           description: '',
           dueDate: '',
+          startDate: getTodayDateString(),
+          startTime: getCurrentTime(),
           endTime: '',
           progress: 0,
           completionDate: '',
@@ -241,6 +261,28 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
       setFormData({ ...formData, dueDate: '', endTime: '' });
     }
   };
+
+  const handleStartDateSelect = (date: Date | undefined) => {
+    setSelectedStartDate(date);
+    if (date) {
+      const dateString = format(date, 'yyyy-MM-dd');
+      setFormData({ ...formData, startDate: dateString });
+    } else {
+      setFormData({ ...formData, startDate: '' });
+    }
+  };
+
+  // Calculate duration in days
+  const calculateDuration = () => {
+    if (!formData.startDate || !formData.dueDate) return null;
+    const start = new Date(formData.startDate);
+    const due = new Date(formData.dueDate);
+    const diffTime = due.getTime() - start.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return diffDays;
+  };
+
+  const durationDays = calculateDuration();
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
@@ -280,6 +322,50 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
               <div>
                 <Label className="flex items-center gap-2">
                   <Calendar className="h-4 w-4" />
+                  Fecha de Inicio
+                </Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className={cn(
+                        "w-full justify-start text-left font-normal mt-1",
+                        !selectedStartDate && "text-muted-foreground"
+                      )}
+                    >
+                      <Calendar className="mr-2 h-4 w-4" />
+                      {selectedStartDate ? format(selectedStartDate, 'dd/MM/yyyy', { locale: es }) : <span>Seleccionar fecha</span>}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <CalendarComponent
+                      mode="single"
+                      selected={selectedStartDate}
+                      onSelect={handleStartDateSelect}
+                      initialFocus
+                      className={cn("p-3 pointer-events-auto")}
+                    />
+                  </PopoverContent>
+                </Popover>
+              </div>
+
+              <div>
+                <Label htmlFor="startTime" className="flex items-center gap-2">
+                  <Clock className="h-4 w-4" />
+                  Hora de Inicio
+                </Label>
+                <Input
+                  id="startTime"
+                  type="time"
+                  value={formData.startTime}
+                  onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
+                  className="mt-1"
+                />
+              </div>
+
+              <div>
+                <Label className="flex items-center gap-2">
+                  <Calendar className="h-4 w-4" />
                   Fecha Planificada *
                 </Label>
                 <Popover>
@@ -300,7 +386,7 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
                       mode="single"
                       selected={selectedDate}
                       onSelect={handleDateSelect}
-                      disabled={(date) => !isEditing && date < new Date()}
+                      disabled={(date) => !isEditing && formData.startDate && date < new Date(formData.startDate)}
                       initialFocus
                       className={cn("p-3 pointer-events-auto")}
                     />
@@ -335,6 +421,21 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
                       );
                     })}
                   </select>
+                </div>
+              )}
+
+              {durationDays !== null && (
+                <div>
+                  <Label className="flex items-center gap-2">
+                    <Calendar className="h-4 w-4" />
+                    Duración días
+                  </Label>
+                  <Input
+                    type="text"
+                    value={`${durationDays} ${durationDays === 1 ? 'día' : 'días'}`}
+                    className="mt-1 bg-muted"
+                    readOnly
+                  />
                 </div>
               )}
             </div>
