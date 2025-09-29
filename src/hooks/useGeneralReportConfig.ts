@@ -84,9 +84,35 @@ export const useGeneralReportConfig = () => {
     }
   };
 
+  const saveConfig = async (newConfig: GeneralReportConfig) => {
+    if (!user) return false;
+
+    setLoading(true);
+    try {
+      const { error } = await supabase
+        .from('app_settings')
+        .upsert({
+          key: 'general_report_config',
+          module: 'reports',
+          value: newConfig as any,
+          description: 'Configuración general para reportes'
+        });
+
+      if (error) throw error;
+
+      setConfig(newConfig);
+      return true;
+    } catch (error) {
+      console.error('Error saving general report config:', error);
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
     fetchConfig();
   }, [user]);
 
-  return { config, loading, refetch: fetchConfig };
+  return { config, loading, refetch: fetchConfig, saveConfig };
 };

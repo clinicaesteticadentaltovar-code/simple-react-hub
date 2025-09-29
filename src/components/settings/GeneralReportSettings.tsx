@@ -1,12 +1,11 @@
-import { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
 import { Settings2, Ticket as TicketIcon, Wrench } from "lucide-react";
+import { useGeneralReportConfig } from "@/hooks/useGeneralReportConfig";
 
 interface GeneralReportConfig {
   filters: {
@@ -32,75 +31,38 @@ interface GeneralReportConfig {
 }
 
 export const GeneralReportSettings = () => {
-  const { user } = useAuth();
   const { toast } = useToast();
-  const [config, setConfig] = useState<GeneralReportConfig>({
-    filters: {
-      dates: true,
-      areas: true,
-      categories: true,
-      productivity: true,
-    },
-    ticketCharts: {
-      byStatus: true,
-      byPriority: true,
-      byAreas: true,
-      byCategories: true,
-      byProductivity: true,
-    },
-    tiTaskCharts: {
-      byStatus: true,
-      byPriority: true,
-      byAreas: true,
-      byCategories: true,
-      byProductivity: true,
-    },
+  const { config, loading, saveConfig: saveConfigHook } = useGeneralReportConfig();
+  const [localConfig, setLocalConfig] = useState(config);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Update local config when hook config changes
+  useState(() => {
+    setLocalConfig(config);
   });
-  const [loading, setLoading] = useState(false);
 
-  const fetchConfig = async () => {
-    if (!user) return;
-
-    try {
-      const { data, error } = await supabase
-        .from('app_settings')
-        .select('value')
-        .eq('key', 'general_report_config')
-        .eq('module', 'reports')
-        .single();
-
-      if (error && error.code !== 'PGRST116') {
-        throw error;
-      }
-
-      if (data && data.value) {
-        setConfig(data.value as any);
-      }
-    } catch (error) {
-      console.error('Error fetching general report config:', error);
-    }
-  };
+  // Sync local config with hook config when it changes
+  React.useEffect(() => {
+    setLocalConfig(config);
+  }, [config]);
 
   const saveConfig = async () => {
-    if (!user) return;
-
-    setLoading(true);
+    setIsSaving(true);
     try {
-      const { error } = await supabase
-        .from('app_settings')
-        .upsert({
-          key: 'general_report_config',
-          module: 'reports',
-          value: config as any,
-          description: 'Configuración general para reportes'
-        } as any);
-
-      if (error) throw error;
-
-      toast({
-        title: "Éxito",
-        description: "Configuración general guardada correctamente"
-      });
+      const success = await saveConfigHook(localConfig);
+      
+      if (success) {
+        toast({
+          title: "Éxito",
+          description: "Configuración general guardada correctamente"
+        });
+      } else {
+        toast({
+          title: "Error",
+          description: "No se pudo guardar la configuración",
+          variant: "destructive"
+        });
+      }
     } catch (error) {
       console.error('Error saving general report config:', error);
       toast({
@@ -109,34 +71,31 @@ export const GeneralReportSettings = () => {
         variant: "destructive"
       });
     } finally {
-      setLoading(false);
+      setIsSaving(false);
     }
   };
 
   const updateFilter = (key: keyof GeneralReportConfig['filters'], value: boolean) => {
-    setConfig(prev => ({
+    setLocalConfig(prev => ({
       ...prev,
       filters: { ...prev.filters, [key]: value }
     }));
   };
 
   const updateTicketChart = (key: keyof GeneralReportConfig['ticketCharts'], value: boolean) => {
-    setConfig(prev => ({
+    setLocalConfig(prev => ({
       ...prev,
       ticketCharts: { ...prev.ticketCharts, [key]: value }
     }));
   };
 
   const updateTiTaskChart = (key: keyof GeneralReportConfig['tiTaskCharts'], value: boolean) => {
-    setConfig(prev => ({
+    setLocalConfig(prev => ({
       ...prev,
       tiTaskCharts: { ...prev.tiTaskCharts, [key]: value }
     }));
   };
 
-  useEffect(() => {
-    fetchConfig();
-  }, [user]);
 
   return (
     <div className="space-y-6">
@@ -157,7 +116,7 @@ export const GeneralReportSettings = () => {
               <Label htmlFor="filter-dates">Fechas</Label>
               <Switch
                 id="filter-dates"
-                checked={config.filters.dates}
+                checked={localConfig.filters.dates}
                 onCheckedChange={(value) => updateFilter('dates', value)}
               />
             </div>
@@ -165,7 +124,7 @@ export const GeneralReportSettings = () => {
               <Label htmlFor="filter-areas">Áreas</Label>
               <Switch
                 id="filter-areas"
-                checked={config.filters.areas}
+                checked={localConfig.filters.areas}
                 onCheckedChange={(value) => updateFilter('areas', value)}
               />
             </div>
@@ -173,7 +132,7 @@ export const GeneralReportSettings = () => {
               <Label htmlFor="filter-categories">Categorías</Label>
               <Switch
                 id="filter-categories"
-                checked={config.filters.categories}
+                checked={localConfig.filters.categories}
                 onCheckedChange={(value) => updateFilter('categories', value)}
               />
             </div>
@@ -181,7 +140,7 @@ export const GeneralReportSettings = () => {
               <Label htmlFor="filter-productivity">Productividad</Label>
               <Switch
                 id="filter-productivity"
-                checked={config.filters.productivity}
+                checked={localConfig.filters.productivity}
                 onCheckedChange={(value) => updateFilter('productivity', value)}
               />
             </div>
@@ -206,7 +165,7 @@ export const GeneralReportSettings = () => {
               <Label htmlFor="ticket-status">Por Estado</Label>
               <Switch
                 id="ticket-status"
-                checked={config.ticketCharts.byStatus}
+                checked={localConfig.ticketCharts.byStatus}
                 onCheckedChange={(value) => updateTicketChart('byStatus', value)}
               />
             </div>
@@ -214,7 +173,7 @@ export const GeneralReportSettings = () => {
               <Label htmlFor="ticket-priority">Por Prioridad</Label>
               <Switch
                 id="ticket-priority"
-                checked={config.ticketCharts.byPriority}
+                checked={localConfig.ticketCharts.byPriority}
                 onCheckedChange={(value) => updateTicketChart('byPriority', value)}
               />
             </div>
@@ -222,7 +181,7 @@ export const GeneralReportSettings = () => {
               <Label htmlFor="ticket-areas">Por Áreas</Label>
               <Switch
                 id="ticket-areas"
-                checked={config.ticketCharts.byAreas}
+                checked={localConfig.ticketCharts.byAreas}
                 onCheckedChange={(value) => updateTicketChart('byAreas', value)}
               />
             </div>
@@ -230,7 +189,7 @@ export const GeneralReportSettings = () => {
               <Label htmlFor="ticket-categories">Por Categorías</Label>
               <Switch
                 id="ticket-categories"
-                checked={config.ticketCharts.byCategories}
+                checked={localConfig.ticketCharts.byCategories}
                 onCheckedChange={(value) => updateTicketChart('byCategories', value)}
               />
             </div>
@@ -238,7 +197,7 @@ export const GeneralReportSettings = () => {
               <Label htmlFor="ticket-productivity">Por Productividad</Label>
               <Switch
                 id="ticket-productivity"
-                checked={config.ticketCharts.byProductivity}
+                checked={localConfig.ticketCharts.byProductivity}
                 onCheckedChange={(value) => updateTicketChart('byProductivity', value)}
               />
             </div>
@@ -263,7 +222,7 @@ export const GeneralReportSettings = () => {
               <Label htmlFor="ti-status">Por Estado</Label>
               <Switch
                 id="ti-status"
-                checked={config.tiTaskCharts.byStatus}
+                checked={localConfig.tiTaskCharts.byStatus}
                 onCheckedChange={(value) => updateTiTaskChart('byStatus', value)}
               />
             </div>
@@ -271,7 +230,7 @@ export const GeneralReportSettings = () => {
               <Label htmlFor="ti-priority">Por Prioridad</Label>
               <Switch
                 id="ti-priority"
-                checked={config.tiTaskCharts.byPriority}
+                checked={localConfig.tiTaskCharts.byPriority}
                 onCheckedChange={(value) => updateTiTaskChart('byPriority', value)}
               />
             </div>
@@ -279,7 +238,7 @@ export const GeneralReportSettings = () => {
               <Label htmlFor="ti-areas">Por Áreas</Label>
               <Switch
                 id="ti-areas"
-                checked={config.tiTaskCharts.byAreas}
+                checked={localConfig.tiTaskCharts.byAreas}
                 onCheckedChange={(value) => updateTiTaskChart('byAreas', value)}
               />
             </div>
@@ -287,7 +246,7 @@ export const GeneralReportSettings = () => {
               <Label htmlFor="ti-categories">Por Categorías</Label>
               <Switch
                 id="ti-categories"
-                checked={config.tiTaskCharts.byCategories}
+                checked={localConfig.tiTaskCharts.byCategories}
                 onCheckedChange={(value) => updateTiTaskChart('byCategories', value)}
               />
             </div>
@@ -295,7 +254,7 @@ export const GeneralReportSettings = () => {
               <Label htmlFor="ti-productivity">Por Productividad</Label>
               <Switch
                 id="ti-productivity"
-                checked={config.tiTaskCharts.byProductivity}
+                checked={localConfig.tiTaskCharts.byProductivity}
                 onCheckedChange={(value) => updateTiTaskChart('byProductivity', value)}
               />
             </div>
@@ -303,8 +262,8 @@ export const GeneralReportSettings = () => {
         </CardContent>
       </Card>
 
-      <Button onClick={saveConfig} disabled={loading} className="w-full">
-        {loading ? "Guardando..." : "Guardar Configuración"}
+      <Button onClick={saveConfig} disabled={isSaving || loading} className="w-full">
+        {isSaving ? "Guardando..." : "Guardar Configuración"}
       </Button>
     </div>
   );
