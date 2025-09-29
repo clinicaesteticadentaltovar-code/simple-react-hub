@@ -155,12 +155,22 @@ export function useSettings() {
   // Update app setting
   const updateAppSetting = async (key: string, value: any) => {
     try {
+      // Determine module based on key prefix
+      let module = 'general';
+      if (key.startsWith('chat_')) {
+        module = 'chat';
+      } else if (key.startsWith('admin_ticket_')) {
+        module = 'tickets';
+      } else if (key.startsWith('admin_titask_')) {
+        module = 'titasks';
+      }
+
       const { error } = await supabase
         .from('app_settings')
         .upsert({
           key,
           value: JSON.stringify(value),
-          module: key.startsWith('chat_') ? 'chat' : 'general'
+          module
         }, {
           onConflict: 'key'
         });

@@ -626,9 +626,9 @@ const {
                   </p>
                 </div>
                 <Switch
-                  checked={getSettingValue('admin_titask_create_activity_expired_enabled', true) === 'true'}
+                  checked={Boolean(getSettingValue('admin_titask_create_activity_expired_enabled', true))}
                   onCheckedChange={(checked) => 
-                    updateAppSetting('admin_titask_create_activity_expired_enabled', checked.toString())
+                    updateAppSetting('admin_titask_create_activity_expired_enabled', checked)
                   }
                 />
               </div>
@@ -641,9 +641,9 @@ const {
                   </p>
                 </div>
                 <Switch
-                  checked={getSettingValue('admin_titask_edit_activity_expired_enabled', true) === 'true'}
+                  checked={Boolean(getSettingValue('admin_titask_edit_activity_expired_enabled', true))}
                   onCheckedChange={(checked) => 
-                    updateAppSetting('admin_titask_edit_activity_expired_enabled', checked.toString())
+                    updateAppSetting('admin_titask_edit_activity_expired_enabled', checked)
                   }
                 />
               </div>
