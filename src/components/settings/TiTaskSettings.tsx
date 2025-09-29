@@ -37,7 +37,7 @@ interface StatusFormData {
 }
 
 export function TiTaskSettings() {
-  const {
+const {
     loading,
     tiTaskCategories,
     tiTaskPriorities,
@@ -50,7 +50,9 @@ export function TiTaskSettings() {
     deleteTiTaskPriority,
     createTiTaskStatus,
     updateTiTaskStatus,
-    deleteTiTaskStatus
+    deleteTiTaskStatus,
+    getSettingValue,
+    updateAppSetting
   } = useSettings();
 
   const [categoryForm, setCategoryForm] = useState<CategoryFormData>({
@@ -170,10 +172,11 @@ export function TiTaskSettings() {
 
   return (
     <Tabs defaultValue="categories" className="space-y-6">
-      <TabsList className="grid w-full grid-cols-3">
+      <TabsList className="grid w-full grid-cols-4">
         <TabsTrigger value="categories">Categorías</TabsTrigger>
         <TabsTrigger value="priorities">Prioridades</TabsTrigger>
         <TabsTrigger value="statuses">Estados</TabsTrigger>
+        <TabsTrigger value="admin">Administrador</TabsTrigger>
       </TabsList>
 
       {/* Categories Tab */}
@@ -603,6 +606,52 @@ export function TiTaskSettings() {
           </CardContent>
         </Card>
       </TabsContent>
+
+      {/* Admin Tab */}
+      <TabsContent value="admin">
+        <Card>
+          <CardHeader>
+            <CardTitle>Configuración del Administrador - Tareas TI</CardTitle>
+            <CardDescription>
+              Controla las restricciones de fecha para usuarios administradores
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label className="text-base">Crear actividades con fecha vencida</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Permite al administrador crear actividades con fecha vencida en tareas TI
+                  </p>
+                </div>
+                <Switch
+                  checked={getSettingValue('admin_titask_create_activity_expired_enabled', true) === 'true'}
+                  onCheckedChange={(checked) => 
+                    updateAppSetting('admin_titask_create_activity_expired_enabled', checked.toString())
+                  }
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label className="text-base">Editar actividades con fecha vencida</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Permite al administrador editar actividades con fecha vencida en tareas TI
+                  </p>
+                </div>
+                <Switch
+                  checked={getSettingValue('admin_titask_edit_activity_expired_enabled', true) === 'true'}
+                  onCheckedChange={(checked) => 
+                    updateAppSetting('admin_titask_edit_activity_expired_enabled', checked.toString())
+                  }
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </TabsContent>
+
     </Tabs>
   );
 }
