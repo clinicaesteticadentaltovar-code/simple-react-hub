@@ -7,7 +7,10 @@ export interface TiTaskActivity {
   activity_number: number;
   description: string;
   due_date: string;
+  start_date?: string;
+  start_time?: string;
   end_time?: string;
+  duration_days?: number;
   progress: number;
   completed: boolean;
   completed_at?: string;
