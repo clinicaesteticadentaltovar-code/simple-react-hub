@@ -516,10 +516,6 @@ export function TiTaskGanttChart({
                                           Hora límite: {activity.end_time}
                                         </div>
                                       )}
-                                      <div className="text-xs text-muted-foreground pt-1 border-t border-border/30">
-                                        <Edit className="h-3 w-3 inline mr-1" />
-                                        Doble click para editar
-                                      </div>
                                     </div>
                                     {/* Tooltip arrow */}
                                     <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-border"></div>
@@ -855,10 +851,6 @@ export function TiTaskGanttChart({
                                                   Hora límite: {activity.end_time}
                                                 </div>
                                               )}
-                                              <div className="text-xs text-muted-foreground pt-1 border-t border-border/30">
-                                                <Edit className="h-3 w-3 inline mr-1" />
-                                                Doble click para editar
-                                              </div>
                                             </div>
                                             <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-border"></div>
                                           </div>
