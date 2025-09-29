@@ -249,23 +249,29 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
                 <div>
                   <Label htmlFor="endTime" className="flex items-center gap-2">
                     <Clock className="h-4 w-4" />
-                    Hora límite (opcional)
+                    Hora límite
                   </Label>
-                  <Input
+                  <select
                     id="endTime"
-                    type="text"
-                    placeholder="ej: 02:30 PM"
                     value={formData.endTime}
-                    onChange={(e) => {
-                      const value = e.target.value;
-                      // Allow basic time format validation
-                      const timePattern = /^(0?[1-9]|1[0-2]):[0-5][0-9]\s?(AM|PM)$/i;
-                      if (value === '' || timePattern.test(value)) {
-                        setFormData({ ...formData, endTime: value.toUpperCase() });
-                      }
-                    }}
-                    className="mt-1"
-                  />
+                    onChange={(e) => setFormData({ ...formData, endTime: e.target.value })}
+                    className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <option value="">Seleccionar hora</option>
+                    {Array.from({ length: 96 }, (_, i) => {
+                      const totalMinutes = i * 15;
+                      const hours24 = Math.floor(totalMinutes / 60);
+                      const minutes = totalMinutes % 60;
+                      const hours12 = hours24 === 0 ? 12 : hours24 > 12 ? hours24 - 12 : hours24;
+                      const ampm = hours24 < 12 ? 'AM' : 'PM';
+                      const timeValue = `${hours12.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')} ${ampm}`;
+                      return (
+                        <option key={i} value={timeValue}>
+                          {timeValue}
+                        </option>
+                      );
+                    })}
+                  </select>
                 </div>
               )}
             </div>
