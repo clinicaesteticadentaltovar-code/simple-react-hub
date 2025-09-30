@@ -25,21 +25,47 @@ export function TiTasksGanttReport({ tiTasks, onViewTask }: TiTasksGanttReportPr
 
     // Calculate task timelines based on their activities
     const tasksWithDates = tiTasks.map(task => {
-      const taskCreatedDate = parseISO(task.created_at.toString());
+      // Handle created_at which is already a Date object
+      const taskCreatedDate = task.created_at instanceof Date 
+        ? task.created_at 
+        : new Date(task.created_at);
       
       // If task has activities, use their dates
       if (task.activities && task.activities.length > 0) {
-        const activityDates = task.activities.map(a => parseISO(a.due_date));
-        const earliestActivity = task.activities.length > 0 
-          ? min(task.activities.map(a => a.start_date ? parseISO(a.start_date) : parseISO(a.created_at)))
-          : taskCreatedDate;
+        // Filter out activities with invalid dates
+        const validActivities = task.activities.filter(a => a.due_date);
+        
+        if (validActivities.length === 0) {
+          // If no valid activities, show as 7-day task from creation
+          const endDate = addDays(taskCreatedDate, 7);
+          return {
+            ...task,
+            startDate: startOfDay(taskCreatedDate),
+            endDate: startOfDay(endDate),
+            duration: 7
+          };
+        }
+        
+        const activityDates = validActivities.map(a => parseISO(a.due_date));
+        
+        // Get earliest date from activities (start_date or created_at)
+        const activityStartDates = validActivities.map(a => {
+          if (a.start_date) {
+            return parseISO(a.start_date);
+          } else if (a.created_at) {
+            return new Date(a.created_at);
+          }
+          return taskCreatedDate;
+        });
+        
+        const earliestActivity = min([...activityStartDates, taskCreatedDate]);
         const latestActivity = max(activityDates);
         
         return {
           ...task,
           startDate: startOfDay(earliestActivity),
           endDate: startOfDay(latestActivity),
-          duration: differenceInDays(latestActivity, earliestActivity)
+          duration: Math.max(1, differenceInDays(latestActivity, earliestActivity))
         };
       } else {
         // If no activities, show as 7-day task from creation
