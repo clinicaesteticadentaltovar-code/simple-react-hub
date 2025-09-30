@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Settings2, Ticket as TicketIcon, Wrench, BarChart3, Calendar } from "lucide-react";
-import { useGeneralReportConfig, type GeneralReportConfig, type ChartType } from "@/hooks/useGeneralReportConfig";
+import { useGeneralReportConfig, type GeneralReportConfig, type ChartType, type ChartConfig } from "@/hooks/useGeneralReportConfig";
 
 
 export const GeneralReportSettings = () => {
@@ -266,7 +266,8 @@ export const GeneralReportSettings = () => {
               { key: 'byAreas', label: 'Por Áreas' },
               { key: 'byCategories', label: 'Por Categorías' },
               { key: 'byProductivity', label: 'Por Productividad' },
-              { key: 'byPending', label: 'Gráfico Pendientes' }
+              { key: 'byPending', label: 'Gráfico Pendientes' },
+              { key: 'ganttChart', label: 'Diagrama de Gantt' }
             ].map(({ key, label }) => (
               <div key={key} className="space-y-3 p-3 rounded-lg border bg-card">
                 <div className="flex items-center justify-between gap-4">
@@ -278,11 +279,11 @@ export const GeneralReportSettings = () => {
                     />
                     <Label htmlFor={`ti-${key}`} className="text-sm font-medium">{label}</Label>
                   </div>
-                  {localConfig.tiTaskCharts[key as keyof GeneralReportConfig['tiTaskCharts']].enabled && (
+                  {key !== 'ganttChart' && localConfig.tiTaskCharts[key as keyof GeneralReportConfig['tiTaskCharts']].enabled && (
                     <div className="flex items-center gap-2">
                       <BarChart3 className="h-4 w-4 text-muted-foreground" />
                       <Select
-                        value={localConfig.tiTaskCharts[key as keyof GeneralReportConfig['tiTaskCharts']].type}
+                        value={(localConfig.tiTaskCharts[key as keyof GeneralReportConfig['tiTaskCharts']] as ChartConfig).type}
                         onValueChange={(value: ChartType) => updateTiTaskChartType(key as keyof GeneralReportConfig['tiTaskCharts'], value)}
                       >
                         <SelectTrigger className="w-32 h-8">
@@ -298,11 +299,11 @@ export const GeneralReportSettings = () => {
                     </div>
                   )}
                 </div>
-                {localConfig.tiTaskCharts[key as keyof GeneralReportConfig['tiTaskCharts']].enabled && (
+                {key !== 'ganttChart' && localConfig.tiTaskCharts[key as keyof GeneralReportConfig['tiTaskCharts']].enabled && (
                   <div className="flex items-center gap-3 pl-8">
                     <Switch
                       id={`ti-${key}-daterange`}
-                      checked={localConfig.tiTaskCharts[key as keyof GeneralReportConfig['tiTaskCharts']].dateRange}
+                      checked={(localConfig.tiTaskCharts[key as keyof GeneralReportConfig['tiTaskCharts']] as ChartConfig).dateRange}
                       onCheckedChange={(value) => updateTiTaskChartDateRange(key as keyof GeneralReportConfig['tiTaskCharts'], value)}
                     />
                     <Label htmlFor={`ti-${key}-daterange`} className="text-xs text-muted-foreground flex items-center gap-1">

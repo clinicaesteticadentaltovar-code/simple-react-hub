@@ -34,6 +34,7 @@ import { TicketDetailModal } from "@/components/TicketDetailModal";
 import { TiTaskManagementModal } from "@/components/titask/TiTaskManagementModal";
 import { Ticket } from "@/types/ticket";
 import { TiTaskWithActivities } from "@/types/tiTask";
+import { TiTasksGanttReport } from "@/components/TiTasksGanttReport";
 
 ChartJS.register(
   CategoryScale,
@@ -990,6 +991,14 @@ export default function DataReports() {
               </CardContent>
             </Card>
           </div>
+
+          {/* Diagrama de Gantt de Tareas TI */}
+          {reportConfig.tiTaskCharts.ganttChart?.enabled && (
+            <TiTasksGanttReport 
+              tiTasks={filteredTiTasks || []} 
+              onViewTask={handleViewTiTask}
+            />
+          )}
 
           {/* Gráficos de TI Tasks */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

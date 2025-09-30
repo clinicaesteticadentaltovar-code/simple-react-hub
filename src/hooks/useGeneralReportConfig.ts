@@ -32,6 +32,7 @@ export interface GeneralReportConfig {
     byCategories: ChartConfig;
     byProductivity: ChartConfig;
     byPending: ChartConfig;
+    ganttChart: { enabled: boolean };
   };
 }
 
@@ -57,6 +58,7 @@ const defaultConfig: GeneralReportConfig = {
     byCategories: { enabled: true, type: 'bar', dateRange: false },
     byProductivity: { enabled: true, type: 'area', dateRange: false },
     byPending: { enabled: true, type: 'pie', dateRange: false },
+    ganttChart: { enabled: true },
   },
 };
 
@@ -84,8 +86,8 @@ export const useGeneralReportConfig = () => {
         const savedConfig = data.value as any;
         
         // Merge configs with proper defaults for chart configurations
-        const mergedTicketCharts: Record<string, ChartConfig> = {};
-        const mergedTiTaskCharts: Record<string, ChartConfig> = {};
+        const mergedTicketCharts: any = {};
+        const mergedTiTaskCharts: any = {};
         
         // Merge ticket charts
         Object.keys(defaultConfig.ticketCharts).forEach(key => {
@@ -111,17 +113,22 @@ export const useGeneralReportConfig = () => {
         // Merge TI task charts
         Object.keys(defaultConfig.tiTaskCharts).forEach(key => {
           const savedChart = savedConfig.tiTaskCharts?.[key];
-          if (savedChart && typeof savedChart === 'object' && 'enabled' in savedChart) {
+          if (key === 'ganttChart') {
+            // Special handling for ganttChart
+            mergedTiTaskCharts[key] = savedChart && typeof savedChart === 'object' 
+              ? { enabled: savedChart.enabled ?? true }
+              : { enabled: true };
+          } else if (savedChart && typeof savedChart === 'object' && 'enabled' in savedChart) {
             mergedTiTaskCharts[key] = {
               enabled: savedChart.enabled,
-              type: savedChart.type || defaultConfig.tiTaskCharts[key as keyof typeof defaultConfig.tiTaskCharts].type,
+              type: savedChart.type || (defaultConfig.tiTaskCharts[key as keyof typeof defaultConfig.tiTaskCharts] as ChartConfig).type,
               dateRange: savedChart.dateRange || false
             };
           } else if (typeof savedChart === 'boolean') {
             // Backward compatibility: convert old boolean format
             mergedTiTaskCharts[key] = {
               enabled: savedChart,
-              type: defaultConfig.tiTaskCharts[key as keyof typeof defaultConfig.tiTaskCharts].type,
+              type: (defaultConfig.tiTaskCharts[key as keyof typeof defaultConfig.tiTaskCharts] as ChartConfig).type,
               dateRange: false
             };
           } else {
