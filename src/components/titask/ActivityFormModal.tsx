@@ -41,17 +41,31 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
     return `${hours12.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')} ${ampm}`;
   };
 
+  // Get time 15 minutes from now
+  const getTime15MinutesLater = () => {
+    const now = new Date();
+    const minutes = now.getMinutes();
+    const roundedMinutes = Math.ceil(minutes / 15) * 15 + 15; // Add 15 minutes
+    now.setMinutes(roundedMinutes);
+    now.setSeconds(0);
+    const hours = now.getHours();
+    const mins = now.getMinutes();
+    const hours12 = hours === 0 ? 12 : hours > 12 ? hours - 12 : hours;
+    const ampm = hours < 12 ? 'AM' : 'PM';
+    return `${hours12.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')} ${ampm}`;
+  };
+
   const [formData, setFormData] = useState({
     description: '',
-    dueDate: '',
+    dueDate: getTodayDateString(), // Set to today by default
     startDate: getTodayDateString(),
     startTime: getCurrentTime(),
-    endTime: getCurrentTime(),
+    endTime: getTime15MinutesLater(), // Set to 15 minutes later by default
     progress: 0,
     completionDate: '',
     completionTime: ''
   });
-  const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   const [selectedStartDate, setSelectedStartDate] = useState<Date | undefined>(new Date());
   const [selectedCompletionDate, setSelectedCompletionDate] = useState<Date | undefined>(undefined);
   const [canEditCompletion, setCanEditCompletion] = useState(false);
@@ -143,15 +157,15 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
   const handleClose = () => {
     setFormData({
       description: '',
-      dueDate: '',
+      dueDate: getTodayDateString(),
       startDate: getTodayDateString(),
       startTime: getCurrentTime(),
-      endTime: '',
+      endTime: getTime15MinutesLater(),
       progress: 0,
       completionDate: '',
       completionTime: ''
     });
-    setSelectedDate(undefined);
+    setSelectedDate(new Date());
     setSelectedStartDate(new Date());
     setSelectedCompletionDate(undefined);
     onClose();
@@ -234,10 +248,10 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
       if (result) {
         setFormData({
           description: '',
-          dueDate: '',
+          dueDate: getTodayDateString(),
           startDate: getTodayDateString(),
           startTime: getCurrentTime(),
-          endTime: '',
+          endTime: getTime15MinutesLater(),
           progress: 0,
           completionDate: '',
           completionTime: ''
@@ -278,23 +292,68 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
     setSelectedStartDate(date);
     if (date) {
       const dateString = format(date, 'yyyy-MM-dd');
-      setFormData({ ...formData, startDate: dateString });
+      // Set both startDate and dueDate to the same value
+      setFormData({ ...formData, startDate: dateString, dueDate: dateString });
+      setSelectedDate(date);
     } else {
-      setFormData({ ...formData, startDate: '' });
+      setFormData({ ...formData, startDate: '', dueDate: '' });
+      setSelectedDate(undefined);
     }
   };
 
-  // Calculate duration in days
-  const calculateDuration = () => {
-    if (!formData.startDate || !formData.dueDate) return null;
-    const start = new Date(formData.startDate);
-    const due = new Date(formData.dueDate);
-    const diffTime = due.getTime() - start.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    return diffDays;
+  // Helper to add 15 minutes to a time string
+  const addMinutesToTime = (time12: string, minutesToAdd: number) => {
+    if (!time12) return '';
+    const time24 = convertTo24Hour(time12);
+    const [hours, minutes] = time24.split(':').map(Number);
+    const totalMinutes = hours * 60 + minutes + minutesToAdd;
+    const newHours = Math.floor(totalMinutes / 60) % 24;
+    const newMinutes = totalMinutes % 60;
+    const time24Result = `${newHours.toString().padStart(2, '0')}:${newMinutes.toString().padStart(2, '0')}`;
+    return convertTo12Hour(time24Result);
   };
 
-  const durationDays = calculateDuration();
+  // Calculate duration in days and hours
+  const calculateDuration = () => {
+    if (!formData.startDate || !formData.dueDate) return null;
+    
+    // Parse dates
+    const startDateTime = new Date(formData.startDate);
+    const dueDateTime = new Date(formData.dueDate);
+    
+    // If we have times, add them to the calculation
+    if (formData.startTime && formData.endTime) {
+      const startTime24 = convertTo24Hour(formData.startTime);
+      const endTime24 = convertTo24Hour(formData.endTime);
+      
+      const [startHours, startMinutes] = startTime24.split(':').map(Number);
+      const [endHours, endMinutes] = endTime24.split(':').map(Number);
+      
+      startDateTime.setHours(startHours, startMinutes, 0, 0);
+      dueDateTime.setHours(endHours, endMinutes, 0, 0);
+    }
+    
+    const diffTime = dueDateTime.getTime() - startDateTime.getTime();
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+    const diffHours = Math.floor((diffTime % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    
+    return { days: diffDays, hours: diffHours };
+  };
+
+  const duration = calculateDuration();
+  
+  // Format duration string
+  const formatDuration = () => {
+    if (!duration) return '';
+    const parts = [];
+    if (duration.days > 0) {
+      parts.push(`${duration.days} ${duration.days === 1 ? 'día' : 'días'}`);
+    }
+    if (duration.hours > 0) {
+      parts.push(`${duration.hours} ${duration.hours === 1 ? 'hora' : 'horas'}`);
+    }
+    return parts.length > 0 ? parts.join(' ') : '0 horas';
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
@@ -380,7 +439,10 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
                 </Button>
                 <TimePicker
                   value={formData.startTime}
-                  onChange={(value) => setFormData({ ...formData, startTime: value })}
+                  onChange={(value) => {
+                    const newEndTime = addMinutesToTime(value, 15);
+                    setFormData({ ...formData, startTime: value, endTime: newEndTime });
+                  }}
                   isOpen={isStartTimePickerOpen}
                   onClose={() => setIsStartTimePickerOpen(false)}
                 />
@@ -444,15 +506,15 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
                 </div>
               )}
 
-              {durationDays !== null && (
+              {duration !== null && (
                 <div>
                   <Label className="flex items-center gap-2">
                     <Calendar className="h-4 w-4" />
-                    Duración días
+                    Duración
                   </Label>
                   <Input
                     type="text"
-                    value={`${durationDays} ${durationDays === 1 ? 'día' : 'días'}`}
+                    value={formatDuration()}
                     className="mt-1 bg-muted"
                     readOnly
                   />
