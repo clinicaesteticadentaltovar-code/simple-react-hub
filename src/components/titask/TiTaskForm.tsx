@@ -43,7 +43,8 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
     assignee: task.assignee || '',
     sede: task.sede || 'Arequipa',
     area: task.area || 'Sistemas',
-    tags: task.tags || []
+    tags: task.tags || [],
+    created_at: task.created_at
   });
   const [isLoading, setIsLoading] = useState(false);
   const [mentionedUsers, setMentionedUsers] = useState<string[]>([]);
@@ -51,7 +52,9 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
   const { updateTiTask } = useTiTasks();
   const { toast } = useToast();
   const { users, fetchUsers } = useUsers();
-  const { systemAreas, tiTaskCategories } = useSettings();
+  const { systemAreas, tiTaskCategories, getSettingValue } = useSettings();
+  
+  const canEditCreatedDate = Boolean(getSettingValue('admin_titask_edit_created_date_enabled', false));
 
   useEffect(() => {
     fetchUsers();
@@ -90,7 +93,8 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
       assignee: task.assignee || '',
       sede: task.sede || 'Arequipa',
       area: task.area || 'Sistemas',
-      tags: task.tags || []
+      tags: task.tags || [],
+      created_at: task.created_at
     });
     setIsEditing(false);
   };
@@ -205,7 +209,7 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
             <div className="flex items-center gap-4 text-xs text-muted-foreground">
               <div className="flex items-center gap-1">
                 <Calendar className="h-3 w-3" />
-                <span>Creado: {formatDate(task.created_at)}</span>
+                <span>Creado: {formatDate(isEditing && canEditCreatedDate ? formData.created_at : task.created_at)}</span>
               </div>
               <div className="flex items-center gap-1">
                 <Clock className="h-3 w-3" />
@@ -250,6 +254,48 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
                 </p>
               )}
             </div>
+
+            {/* Created Date/Time - Only visible when editing and permission enabled */}
+            {isEditing && canEditCreatedDate && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3 border border-amber-200 bg-amber-50 dark:bg-amber-900/10 dark:border-amber-800 rounded-md">
+                <div className="space-y-1">
+                  <Label htmlFor="created-date" className="text-xs font-medium flex items-center gap-1">
+                    <Calendar className="h-3 w-3" />
+                    Fecha de Creación
+                  </Label>
+                  <Input
+                    id="created-date"
+                    type="date"
+                    value={new Date(formData.created_at).toISOString().split('T')[0]}
+                    onChange={(e) => {
+                      const currentDate = new Date(formData.created_at);
+                      const newDate = new Date(e.target.value);
+                      newDate.setHours(currentDate.getHours(), currentDate.getMinutes(), currentDate.getSeconds());
+                      setFormData({ ...formData, created_at: newDate });
+                    }}
+                    className="h-8"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="created-time" className="text-xs font-medium flex items-center gap-1">
+                    <Clock className="h-3 w-3" />
+                    Hora de Creación
+                  </Label>
+                  <Input
+                    id="created-time"
+                    type="time"
+                    value={new Date(formData.created_at).toTimeString().slice(0, 5)}
+                    onChange={(e) => {
+                      const currentDate = new Date(formData.created_at);
+                      const [hours, minutes] = e.target.value.split(':');
+                      currentDate.setHours(parseInt(hours), parseInt(minutes));
+                      setFormData({ ...formData, created_at: currentDate });
+                    }}
+                    className="h-8"
+                  />
+                </div>
+              </div>
+            )}
 
             {/* Status, Priority, Category Row */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
