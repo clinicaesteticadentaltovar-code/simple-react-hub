@@ -62,6 +62,19 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
     return user;
   };
 
+  // Helper function to extract mentioned user IDs from HTML description
+  const extractMentionedUsers = (htmlContent: string): string[] => {
+    const mentionedUsers: string[] = [];
+    const mentionRegex = /<span[^>]*data-user-id="([^"]+)"[^>]*>/g;
+    let match;
+    
+    while ((match = mentionRegex.exec(htmlContent)) !== null) {
+      mentionedUsers.push(match[1]);
+    }
+    
+    return mentionedUsers;
+  };
+
   const addActivity = async (
     taskId: string, 
     description: string, 
@@ -233,6 +246,37 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
         title: "Éxito",
         description: "Actividad agregada correctamente",
       });
+
+      // Extract mentioned users and send notifications
+      const mentionedUsers = extractMentionedUsers(description);
+      if (mentionedUsers.length > 0) {
+        try {
+          // Get task details for notification
+          const { data: taskData } = await supabase
+            .from('ti_tasks')
+            .select('code, subject')
+            .eq('id', taskId)
+            .single();
+
+          if (taskData) {
+            await supabase.functions.invoke('send-mention-notification', {
+              body: {
+                task_id: taskId,
+                task_type: 'ti_task_activity',
+                task_code: taskData.code,
+                task_subject: taskData.subject,
+                activity_number: nextActivityNumber,
+                mentioned_users: mentionedUsers,
+                action: 'activity_created',
+                action_description: 'Se ha creado una nueva actividad'
+              }
+            });
+          }
+        } catch (notificationError) {
+          console.error('Error sending mention notifications:', notificationError);
+          // Don't fail the activity creation if notifications fail
+        }
+      }
 
       // Reload activities to ensure consistency
       await loadActivities(taskId);
@@ -410,6 +454,47 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
         title: "Éxito",
         description: "Actividad actualizada correctamente",
       });
+
+      // Extract mentioned users and send notifications if description was updated
+      if (cleanUpdates.description) {
+        const mentionedUsers = extractMentionedUsers(cleanUpdates.description);
+        if (mentionedUsers.length > 0) {
+          try {
+            // Get task details for notification
+            const { data: activityData } = await supabase
+              .from('ti_task_activities')
+              .select('ti_task_id, activity_number')
+              .eq('id', activityId)
+              .single();
+
+            if (activityData) {
+              const { data: taskData } = await supabase
+                .from('ti_tasks')
+                .select('code, subject')
+                .eq('id', activityData.ti_task_id)
+                .single();
+
+              if (taskData) {
+                await supabase.functions.invoke('send-mention-notification', {
+                  body: {
+                    task_id: activityData.ti_task_id,
+                    task_type: 'ti_task_activity',
+                    task_code: taskData.code,
+                    task_subject: taskData.subject,
+                    activity_number: activityData.activity_number,
+                    mentioned_users: mentionedUsers,
+                    action: 'activity_updated',
+                    action_description: 'Se ha actualizado una actividad'
+                  }
+                });
+              }
+            }
+          } catch (notificationError) {
+            console.error('Error sending mention notifications:', notificationError);
+            // Don't fail the update if notifications fail
+          }
+        }
+      }
 
       // If progress is 100% or completed is true, reload activities to get trigger-set values
       const shouldReload = cleanUpdates.progress === 100 || cleanUpdates.completed === true;

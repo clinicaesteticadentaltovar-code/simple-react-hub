@@ -122,4 +122,34 @@
   body {
     @apply bg-background text-foreground;
   }
+  
+  /* Mention styles for rich text editor */
+  .mention {
+    @apply bg-accent text-accent-foreground px-1 py-0.5 rounded-md text-sm inline-block;
+  }
+  
+  /* Prose styles for rendered HTML content */
+  .prose {
+    @apply text-foreground;
+  }
+  
+  .prose p {
+    @apply my-2;
+  }
+  
+  .prose strong {
+    @apply font-semibold;
+  }
+  
+  .prose em {
+    @apply italic;
+  }
+  
+  .prose ul {
+    @apply list-disc list-inside my-2;
+  }
+  
+  .prose ol {
+    @apply list-decimal list-inside my-2;
+  }
 }

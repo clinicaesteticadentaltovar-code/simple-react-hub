@@ -252,9 +252,14 @@ export function ActivityCard({
                 />
               </div>
             ) : (
-              <p className={`text-sm ${activity.completed ? 'line-through text-muted-foreground' : ''}`}>
-                {activity.description}
-              </p>
+              <div 
+                className={`text-sm prose prose-sm max-w-none ${activity.completed ? 'line-through text-muted-foreground' : ''}`}
+                dangerouslySetInnerHTML={{ __html: activity.description }}
+                style={{
+                  overflowWrap: 'break-word',
+                  wordBreak: 'break-word'
+                }}
+              />
             )}
 
             {/* Date and Time */}

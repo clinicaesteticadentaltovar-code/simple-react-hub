@@ -301,9 +301,14 @@ export function ModernActivityList({
               />
             ) : (
               <div className="space-y-1">
-                <p className={`text-sm leading-relaxed ${activity.completed ? 'line-through text-muted-foreground' : ''}`}>
-                  {activity.description}
-                </p>
+                <div 
+                  className={`text-sm leading-relaxed prose prose-sm max-w-none ${activity.completed ? 'line-through text-muted-foreground' : ''}`}
+                  dangerouslySetInnerHTML={{ __html: activity.description }}
+                  style={{
+                    overflowWrap: 'break-word',
+                    wordBreak: 'break-word'
+                  }}
+                />
                 {overdueStatus && (
                   <Badge className="bg-red-100 text-red-800 border-red-300 text-xs">
                     <AlertTriangle className="h-3 w-3 mr-1" />
