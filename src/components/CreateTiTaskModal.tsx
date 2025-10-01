@@ -30,7 +30,7 @@ export function CreateTiTaskModal({ onTaskCreated, open, onOpenChange }: CreateT
   const [attachments, setAttachments] = useState<File[]>([]);
   const { createTiTask } = useTiTasks();
   const { uploadAttachment } = useTiTaskAttachments();
-  const { ticketCategories, loading: categoriesLoading } = useSettings();
+  const { tiTaskCategories, loading: categoriesLoading } = useSettings();
   const { user } = useAuth();
   const { users, fetchUsers } = useUsers();
   const { toast } = useToast();
@@ -160,7 +160,7 @@ export function CreateTiTaskModal({ onTaskCreated, open, onOpenChange }: CreateT
                   <SelectValue placeholder={categoriesLoading ? "Cargando categorías..." : "Selecciona categoría"} />
                 </SelectTrigger>
                 <SelectContent>
-                  {ticketCategories
+                  {tiTaskCategories
                     .filter(category => category.is_active)
                     .map(category => (
                       <SelectItem key={category.id} value={category.name}>

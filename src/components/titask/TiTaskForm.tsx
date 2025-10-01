@@ -51,7 +51,7 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
   const { updateTiTask } = useTiTasks();
   const { toast } = useToast();
   const { users, fetchUsers } = useUsers();
-  const { systemAreas } = useSettings();
+  const { systemAreas, tiTaskCategories } = useSettings();
 
   useEffect(() => {
     fetchUsers();
@@ -323,16 +323,11 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Desarrollo">Desarrollo</SelectItem>
-                      <SelectItem value="Soporte">Soporte</SelectItem>
-                      <SelectItem value="Mantenimiento">Mantenimiento</SelectItem>
-                      <SelectItem value="Infraestructura">Infraestructura</SelectItem>
-                      <SelectItem value="Seguridad">Seguridad</SelectItem>
-                      <SelectItem value="Base de Datos">Base de Datos</SelectItem>
-                      <SelectItem value="Redes">Redes</SelectItem>
-                      <SelectItem value="Hardware">Hardware</SelectItem>
-                      <SelectItem value="Software">Software</SelectItem>
-                      <SelectItem value="Otros">Otros</SelectItem>
+                      {tiTaskCategories?.filter(category => category.is_active).map((category) => (
+                        <SelectItem key={category.id} value={category.name}>
+                          {category.name}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 ) : (
