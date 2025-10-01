@@ -152,16 +152,28 @@ const handler = async (req: Request): Promise<Response> => {
                       <h3 style="color: #1f2937; margin: 0 0 15px 0; text-align: center; font-size: 16px;">📊 Estado de Tickets</h3>
                       <table width="100%" cellpadding="0" cellspacing="0">
                         <tr>
-                          <td align="center" style="padding: 10px;">
+                           <td align="center" style="padding: 10px;">
                             <table cellpadding="0" cellspacing="0">
                               <tr>
-                                <td align="center" width="70" height="70" style="background: #ef4444; border-radius: 50%; mso-border-radius-alt: 35px; color: white; font-weight: bold; font-size: 18px;">
-                                  ${ticketsStats.open}
+                                <td align="center">
+                                  <!--[if mso]>
+                                  <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" style="height:70px;width:70px;v-text-anchor:middle;" arcsize="50%" fillcolor="#ef4444" stroke="f">
+                                    <w:anchorlock/>
+                                    <center style="color:#ffffff;font-family:sans-serif;font-size:18px;font-weight:bold;">
+                                      ${ticketsStats.open}
+                                    </center>
+                                  </v:roundrect>
+                                  <![endif]-->
+                                  <!--[if !mso]><!-->
+                                  <div style="width: 70px; height: 70px; background: #ef4444; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px;">
+                                    ${ticketsStats.open}
+                                  </div>
+                                  <!--<![endif]-->
                                 </td>
                               </tr>
                               <tr>
-                                <td align="center" style="padding-top: 5px;">
-                                  <small style="color: #6b7280; font-size: 12px;">Abiertos</small>
+                                <td align="center" style="padding-top: 8px;">
+                                  <span style="color: #6b7280; font-size: 12px;">Abiertos</span>
                                 </td>
                               </tr>
                             </table>
@@ -169,13 +181,25 @@ const handler = async (req: Request): Promise<Response> => {
                           <td align="center" style="padding: 10px;">
                             <table cellpadding="0" cellspacing="0">
                               <tr>
-                                <td align="center" width="70" height="70" style="background: #f59e0b; border-radius: 50%; mso-border-radius-alt: 35px; color: white; font-weight: bold; font-size: 18px;">
-                                  ${ticketsStats.in_progress}
+                                <td align="center">
+                                  <!--[if mso]>
+                                  <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" style="height:70px;width:70px;v-text-anchor:middle;" arcsize="50%" fillcolor="#f59e0b" stroke="f">
+                                    <w:anchorlock/>
+                                    <center style="color:#ffffff;font-family:sans-serif;font-size:18px;font-weight:bold;">
+                                      ${ticketsStats.in_progress}
+                                    </center>
+                                  </v:roundrect>
+                                  <![endif]-->
+                                  <!--[if !mso]><!-->
+                                  <div style="width: 70px; height: 70px; background: #f59e0b; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px;">
+                                    ${ticketsStats.in_progress}
+                                  </div>
+                                  <!--<![endif]-->
                                 </td>
                               </tr>
                               <tr>
-                                <td align="center" style="padding-top: 5px;">
-                                  <small style="color: #6b7280; font-size: 12px;">En Progreso</small>
+                                <td align="center" style="padding-top: 8px;">
+                                  <span style="color: #6b7280; font-size: 12px;">En Progreso</span>
                                 </td>
                               </tr>
                             </table>
@@ -185,13 +209,25 @@ const handler = async (req: Request): Promise<Response> => {
                           <td align="center" style="padding: 10px;">
                             <table cellpadding="0" cellspacing="0">
                               <tr>
-                                <td align="center" width="70" height="70" style="background: #22c55e; border-radius: 50%; mso-border-radius-alt: 35px; color: white; font-weight: bold; font-size: 18px;">
-                                  ${ticketsStats.resolved}
+                                <td align="center">
+                                  <!--[if mso]>
+                                  <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" style="height:70px;width:70px;v-text-anchor:middle;" arcsize="50%" fillcolor="#22c55e" stroke="f">
+                                    <w:anchorlock/>
+                                    <center style="color:#ffffff;font-family:sans-serif;font-size:18px;font-weight:bold;">
+                                      ${ticketsStats.resolved}
+                                    </center>
+                                  </v:roundrect>
+                                  <![endif]-->
+                                  <!--[if !mso]><!-->
+                                  <div style="width: 70px; height: 70px; background: #22c55e; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px;">
+                                    ${ticketsStats.resolved}
+                                  </div>
+                                  <!--<![endif]-->
                                 </td>
                               </tr>
                               <tr>
-                                <td align="center" style="padding-top: 5px;">
-                                  <small style="color: #6b7280; font-size: 12px;">Resueltos</small>
+                                <td align="center" style="padding-top: 8px;">
+                                  <span style="color: #6b7280; font-size: 12px;">Resueltos</span>
                                 </td>
                               </tr>
                             </table>
@@ -199,13 +235,25 @@ const handler = async (req: Request): Promise<Response> => {
                           <td align="center" style="padding: 10px;">
                             <table cellpadding="0" cellspacing="0">
                               <tr>
-                                <td align="center" width="70" height="70" style="background: #10b981; border-radius: 50%; mso-border-radius-alt: 35px; color: white; font-weight: bold; font-size: 18px;">
-                                  ${ticketsStats.closed}
+                                <td align="center">
+                                  <!--[if mso]>
+                                  <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" style="height:70px;width:70px;v-text-anchor:middle;" arcsize="50%" fillcolor="#10b981" stroke="f">
+                                    <w:anchorlock/>
+                                    <center style="color:#ffffff;font-family:sans-serif;font-size:18px;font-weight:bold;">
+                                      ${ticketsStats.closed}
+                                    </center>
+                                  </v:roundrect>
+                                  <![endif]-->
+                                  <!--[if !mso]><!-->
+                                  <div style="width: 70px; height: 70px; background: #10b981; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px;">
+                                    ${ticketsStats.closed}
+                                  </div>
+                                  <!--<![endif]-->
                                 </td>
                               </tr>
                               <tr>
-                                <td align="center" style="padding-top: 5px;">
-                                  <small style="color: #6b7280; font-size: 12px;">Cerrados</small>
+                                <td align="center" style="padding-top: 8px;">
+                                  <span style="color: #6b7280; font-size: 12px;">Cerrados</span>
                                 </td>
                               </tr>
                             </table>
@@ -229,13 +277,25 @@ const handler = async (req: Request): Promise<Response> => {
                           <td align="center" style="padding: 10px;">
                             <table cellpadding="0" cellspacing="0">
                               <tr>
-                                <td align="center" width="70" height="70" style="background: #ef4444; border-radius: 50%; mso-border-radius-alt: 35px; color: white; font-weight: bold; font-size: 18px;">
-                                  ${tiTasksStats.open}
+                                <td align="center">
+                                  <!--[if mso]>
+                                  <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" style="height:70px;width:70px;v-text-anchor:middle;" arcsize="50%" fillcolor="#ef4444" stroke="f">
+                                    <w:anchorlock/>
+                                    <center style="color:#ffffff;font-family:sans-serif;font-size:18px;font-weight:bold;">
+                                      ${tiTasksStats.open}
+                                    </center>
+                                  </v:roundrect>
+                                  <![endif]-->
+                                  <!--[if !mso]><!-->
+                                  <div style="width: 70px; height: 70px; background: #ef4444; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px;">
+                                    ${tiTasksStats.open}
+                                  </div>
+                                  <!--<![endif]-->
                                 </td>
                               </tr>
                               <tr>
-                                <td align="center" style="padding-top: 5px;">
-                                  <small style="color: #6b7280; font-size: 12px;">Abiertas</small>
+                                <td align="center" style="padding-top: 8px;">
+                                  <span style="color: #6b7280; font-size: 12px;">Abiertas</span>
                                 </td>
                               </tr>
                             </table>
@@ -243,13 +303,25 @@ const handler = async (req: Request): Promise<Response> => {
                           <td align="center" style="padding: 10px;">
                             <table cellpadding="0" cellspacing="0">
                               <tr>
-                                <td align="center" width="70" height="70" style="background: #f59e0b; border-radius: 50%; mso-border-radius-alt: 35px; color: white; font-weight: bold; font-size: 18px;">
-                                  ${tiTasksStats.in_progress}
+                                <td align="center">
+                                  <!--[if mso]>
+                                  <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" style="height:70px;width:70px;v-text-anchor:middle;" arcsize="50%" fillcolor="#f59e0b" stroke="f">
+                                    <w:anchorlock/>
+                                    <center style="color:#ffffff;font-family:sans-serif;font-size:18px;font-weight:bold;">
+                                      ${tiTasksStats.in_progress}
+                                    </center>
+                                  </v:roundrect>
+                                  <![endif]-->
+                                  <!--[if !mso]><!-->
+                                  <div style="width: 70px; height: 70px; background: #f59e0b; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px;">
+                                    ${tiTasksStats.in_progress}
+                                  </div>
+                                  <!--<![endif]-->
                                 </td>
                               </tr>
                               <tr>
-                                <td align="center" style="padding-top: 5px;">
-                                  <small style="color: #6b7280; font-size: 12px;">En Progreso</small>
+                                <td align="center" style="padding-top: 8px;">
+                                  <span style="color: #6b7280; font-size: 12px;">En Progreso</span>
                                 </td>
                               </tr>
                             </table>
@@ -259,13 +331,25 @@ const handler = async (req: Request): Promise<Response> => {
                           <td align="center" style="padding: 10px;">
                             <table cellpadding="0" cellspacing="0">
                               <tr>
-                                <td align="center" width="70" height="70" style="background: #22c55e; border-radius: 50%; mso-border-radius-alt: 35px; color: white; font-weight: bold; font-size: 18px;">
-                                  ${tiTasksStats.resolved}
+                                <td align="center">
+                                  <!--[if mso]>
+                                  <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" style="height:70px;width:70px;v-text-anchor:middle;" arcsize="50%" fillcolor="#22c55e" stroke="f">
+                                    <w:anchorlock/>
+                                    <center style="color:#ffffff;font-family:sans-serif;font-size:18px;font-weight:bold;">
+                                      ${tiTasksStats.resolved}
+                                    </center>
+                                  </v:roundrect>
+                                  <![endif]-->
+                                  <!--[if !mso]><!-->
+                                  <div style="width: 70px; height: 70px; background: #22c55e; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px;">
+                                    ${tiTasksStats.resolved}
+                                  </div>
+                                  <!--<![endif]-->
                                 </td>
                               </tr>
                               <tr>
-                                <td align="center" style="padding-top: 5px;">
-                                  <small style="color: #6b7280; font-size: 12px;">Resueltas</small>
+                                <td align="center" style="padding-top: 8px;">
+                                  <span style="color: #6b7280; font-size: 12px;">Resueltas</span>
                                 </td>
                               </tr>
                             </table>
@@ -273,13 +357,25 @@ const handler = async (req: Request): Promise<Response> => {
                           <td align="center" style="padding: 10px;">
                             <table cellpadding="0" cellspacing="0">
                               <tr>
-                                <td align="center" width="70" height="70" style="background: #10b981; border-radius: 50%; mso-border-radius-alt: 35px; color: white; font-weight: bold; font-size: 18px;">
-                                  ${tiTasksStats.closed}
+                                <td align="center">
+                                  <!--[if mso]>
+                                  <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" style="height:70px;width:70px;v-text-anchor:middle;" arcsize="50%" fillcolor="#10b981" stroke="f">
+                                    <w:anchorlock/>
+                                    <center style="color:#ffffff;font-family:sans-serif;font-size:18px;font-weight:bold;">
+                                      ${tiTasksStats.closed}
+                                    </center>
+                                  </v:roundrect>
+                                  <![endif]-->
+                                  <!--[if !mso]><!-->
+                                  <div style="width: 70px; height: 70px; background: #10b981; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px;">
+                                    ${tiTasksStats.closed}
+                                  </div>
+                                  <!--<![endif]-->
                                 </td>
                               </tr>
                               <tr>
-                                <td align="center" style="padding-top: 5px;">
-                                  <small style="color: #6b7280; font-size: 12px;">Cerradas</small>
+                                <td align="center" style="padding-top: 8px;">
+                                  <span style="color: #6b7280; font-size: 12px;">Cerradas</span>
                                 </td>
                               </tr>
                             </table>
@@ -327,10 +423,21 @@ const handler = async (req: Request): Promise<Response> => {
     // Create professional HTML report
     const reportHtml = `
       <!DOCTYPE html>
-      <html>
+      <html xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
         <head>
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width, initial-scale=1">
+          <meta http-equiv="X-UA-Compatible" content="IE=edge">
+          <!--[if mso]>
+          <noscript>
+            <xml>
+              <o:OfficeDocumentSettings>
+                <o:AllowPNG/>
+                <o:PixelsPerInch>96</o:PixelsPerInch>
+              </o:OfficeDocumentSettings>
+            </xml>
+          </noscript>
+          <![endif]-->
           <title>Reporte de Gestión - ${config.name}</title>
         </head>
         <body style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 20px; background-color: #f8fafc; line-height: 1.6;">
