@@ -696,6 +696,38 @@ export type Database = {
         }
         Relationships: []
       }
+      ti_task_reminders_sent: {
+        Row: {
+          created_at: string
+          id: string
+          reminder_type: string
+          sent_at: string
+          ti_task_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          reminder_type: string
+          sent_at?: string
+          ti_task_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          reminder_type?: string
+          sent_at?: string
+          ti_task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ti_task_reminders_sent_ti_task_id_fkey"
+            columns: ["ti_task_id"]
+            isOneToOne: false
+            referencedRelation: "ti_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ti_task_statuses: {
         Row: {
           color: string
@@ -748,6 +780,8 @@ export type Database = {
           id: string
           mentioned_users: string[] | null
           priority: Database["public"]["Enums"]["ticket_priority"]
+          reminder_date: string | null
+          reminder_frequency: Json | null
           sede: string | null
           status: Database["public"]["Enums"]["ticket_status"]
           subject: string
@@ -769,6 +803,8 @@ export type Database = {
           id?: string
           mentioned_users?: string[] | null
           priority?: Database["public"]["Enums"]["ticket_priority"]
+          reminder_date?: string | null
+          reminder_frequency?: Json | null
           sede?: string | null
           status?: Database["public"]["Enums"]["ticket_status"]
           subject: string
@@ -790,6 +826,8 @@ export type Database = {
           id?: string
           mentioned_users?: string[] | null
           priority?: Database["public"]["Enums"]["ticket_priority"]
+          reminder_date?: string | null
+          reminder_frequency?: Json | null
           sede?: string | null
           status?: Database["public"]["Enums"]["ticket_status"]
           subject?: string

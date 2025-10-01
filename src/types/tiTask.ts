@@ -21,6 +21,10 @@ export interface TiTaskActivity {
   updated_at: string;
 }
 
+export interface ReminderFrequency {
+  type: 'one_day_before' | 'same_day' | 'three_times_daily' | 'none';
+}
+
 export interface TiTask {
   id: string;
   code: string;
@@ -41,6 +45,8 @@ export interface TiTask {
   conformidad_date?: Date;
   conformidad_user_id?: string;
   mentioned_users?: string[];
+  reminder_date?: string;
+  reminder_frequency?: ReminderFrequency;
   // Additional fields for display
   created_by_name?: string;
   assignee_name?: string;

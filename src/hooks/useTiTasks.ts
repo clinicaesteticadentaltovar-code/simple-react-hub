@@ -81,6 +81,7 @@ export const useTiTasks = () => {
             created_at: new Date(task.created_at),
             updated_at: new Date(task.updated_at),
             conformidad_date: task.conformidad_date ? new Date(task.conformidad_date) : undefined,
+            reminder_frequency: task.reminder_frequency as any,
             activities: activitiesData || [],
             created_by_name: creatorProfile?.full_name || 'Usuario desconocido',
             assignee_name: assigneeProfile?.full_name || (task.assignee ? 'Usuario no encontrado' : 'Sin asignar')
