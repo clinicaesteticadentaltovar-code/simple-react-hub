@@ -168,14 +168,27 @@ export const useTiTasks = () => {
 
   const updateTiTask = async (taskId: string, updates: Partial<TiTask>) => {
     try {
-      // Convert Date fields to strings for database, exclude updated_at as it's auto-managed
-      const { updated_at, conformidad_date, created_at, mentioned_users, ...cleanUpdates } = updates;
-      const updateData = {
-        ...cleanUpdates,
-        conformidad_date: conformidad_date ? conformidad_date.toISOString() : undefined,
-        created_at: created_at ? created_at.toISOString() : undefined,
-        mentioned_users: mentioned_users || []
-      };
+      // Prepare update data, converting Date objects to ISO strings
+      const updateData: any = { ...updates };
+      
+      // Remove updated_at as it's auto-managed by the database trigger
+      delete updateData.updated_at;
+      
+      // Convert Date fields to ISO strings
+      if (updateData.conformidad_date instanceof Date) {
+        updateData.conformidad_date = updateData.conformidad_date.toISOString();
+      }
+      
+      if (updateData.created_at instanceof Date) {
+        updateData.created_at = updateData.created_at.toISOString();
+      }
+      
+      // Ensure mentioned_users is an array
+      if (!updateData.mentioned_users) {
+        updateData.mentioned_users = [];
+      }
+
+      console.log('Updating TI task with data:', updateData);
 
       const { error } = await supabase
         .from('ti_tasks')
@@ -193,7 +206,7 @@ export const useTiTasks = () => {
       }
 
       // Send mention notifications if there are mentioned users
-      if (mentioned_users && mentioned_users.length > 0) {
+      if (updateData.mentioned_users && updateData.mentioned_users.length > 0) {
         const task = tiTasks.find(t => t.id === taskId);
         if (task) {
           try {
@@ -203,7 +216,7 @@ export const useTiTasks = () => {
                 task_type: 'ti_task',
                 task_code: task.code,
                 task_subject: task.subject,
-                mentioned_users: mentioned_users,
+                mentioned_users: updateData.mentioned_users,
                 action: 'task_updated',
                 action_description: 'La tarea ha sido actualizada'
               }
