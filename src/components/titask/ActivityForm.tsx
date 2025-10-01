@@ -17,9 +17,13 @@ interface ActivityFormProps {
 }
 
 export function ActivityForm({ taskId, onActivityAdded, onCancel }: ActivityFormProps) {
-  // Get current date and time
+  // Get current date and time, rounded to nearest 15 minutes
   const getCurrentTime = () => {
     const now = new Date();
+    const minutes = now.getMinutes();
+    const roundedMinutes = Math.round(minutes / 15) * 15;
+    now.setMinutes(roundedMinutes);
+    now.setSeconds(0);
     return now.toTimeString().slice(0, 5); // HH:MM format
   };
 
@@ -170,6 +174,7 @@ export function ActivityForm({ taskId, onActivityAdded, onCancel }: ActivityForm
                 value={formData.startTime}
                 onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
                 className="mt-1"
+                step="900"
               />
             </div>
 
@@ -193,7 +198,7 @@ export function ActivityForm({ taskId, onActivityAdded, onCancel }: ActivityForm
               <div>
                 <Label htmlFor="endTime" className="flex items-center gap-2">
                   <Clock className="h-4 w-4" />
-                  Hora límite (opcional)
+                  Hora Planificada
                 </Label>
                 <Input
                   id="endTime"
@@ -201,6 +206,7 @@ export function ActivityForm({ taskId, onActivityAdded, onCancel }: ActivityForm
                   value={formData.endTime}
                   onChange={(e) => setFormData({ ...formData, endTime: e.target.value })}
                   className="mt-1"
+                  step="900"
                 />
               </div>
             )}
