@@ -87,7 +87,7 @@ const handler = async (req: Request): Promise<Response> => {
       `;
 
       return resend.emails.send({
-        from: "Sistema TI <onboarding@resend.dev>",
+        from: "Sistema TI <soporte@livigui.com>",
         to: [profile.email],
         subject: subject,
         html: htmlContent,

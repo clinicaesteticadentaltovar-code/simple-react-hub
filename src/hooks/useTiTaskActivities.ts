@@ -455,43 +455,70 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
         description: "Actividad actualizada correctamente",
       });
 
-      // Extract mentioned users and send notifications if description was updated
-      if (cleanUpdates.description) {
-        const mentionedUsers = extractMentionedUsers(cleanUpdates.description);
-        if (mentionedUsers.length > 0) {
-          try {
-            // Get task details for notification
-            const { data: activityData } = await supabase
-              .from('ti_task_activities')
-              .select('ti_task_id, activity_number')
-              .eq('id', activityId)
-              .single();
+      // Get task and activity details for notifications
+      const { data: activityData } = await supabase
+        .from('ti_task_activities')
+        .select('ti_task_id, activity_number, description')
+        .eq('id', activityId)
+        .single();
 
-            if (activityData) {
-              const { data: taskData } = await supabase
-                .from('ti_tasks')
-                .select('code, subject')
-                .eq('id', activityData.ti_task_id)
-                .single();
+      if (activityData) {
+        const { data: taskData } = await supabase
+          .from('ti_tasks')
+          .select('code, subject, mentioned_users')
+          .eq('id', activityData.ti_task_id)
+          .single();
 
-              if (taskData) {
-                await supabase.functions.invoke('send-mention-notification', {
-                  body: {
-                    task_id: activityData.ti_task_id,
-                    task_type: 'ti_task_activity',
-                    task_code: taskData.code,
-                    task_subject: taskData.subject,
-                    activity_number: activityData.activity_number,
-                    mentioned_users: mentionedUsers,
-                    action: 'activity_updated',
-                    action_description: 'Se ha actualizado una actividad'
-                  }
-                });
-              }
+        if (taskData) {
+          // Extract mentioned users from updated or current description
+          const descriptionToCheck = cleanUpdates.description || activityData.description;
+          const mentionedUsers = extractMentionedUsers(descriptionToCheck);
+          
+          // Send notifications if:
+          // 1. Description was updated and has mentions
+          // 2. Activity was just completed (progress = 100%)
+          const shouldNotifyForDescription = cleanUpdates.description && mentionedUsers.length > 0;
+          const shouldNotifyForCompletion = cleanUpdates.progress === 100 || cleanUpdates.completed === true;
+
+          if (shouldNotifyForDescription) {
+            try {
+              await supabase.functions.invoke('send-mention-notification', {
+                body: {
+                  task_id: activityData.ti_task_id,
+                  task_type: 'ti_task_activity',
+                  task_code: taskData.code,
+                  task_subject: taskData.subject,
+                  activity_number: activityData.activity_number,
+                  mentioned_users: mentionedUsers,
+                  action: 'activity_updated',
+                  action_description: 'Se ha actualizado una actividad'
+                }
+              });
+            } catch (notificationError) {
+              console.error('Error sending mention notifications:', notificationError);
             }
-          } catch (notificationError) {
-            console.error('Error sending mention notifications:', notificationError);
-            // Don't fail the update if notifications fail
+          }
+
+          if (shouldNotifyForCompletion && (mentionedUsers.length > 0 || taskData.mentioned_users?.length > 0)) {
+            try {
+              // Notify both activity mentions and task mentions
+              const allMentionedUsers = [...new Set([...mentionedUsers, ...(taskData.mentioned_users || [])])];
+              
+              await supabase.functions.invoke('send-mention-notification', {
+                body: {
+                  task_id: activityData.ti_task_id,
+                  task_type: 'ti_task_activity',
+                  task_code: taskData.code,
+                  task_subject: taskData.subject,
+                  activity_number: activityData.activity_number,
+                  mentioned_users: allMentionedUsers,
+                  action: 'activity_completed',
+                  action_description: `Se ha completado la actividad ${activityData.activity_number}`
+                }
+              });
+            } catch (notificationError) {
+              console.error('Error sending completion notifications:', notificationError);
+            }
           }
         }
       }

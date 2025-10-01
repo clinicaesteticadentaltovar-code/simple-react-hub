@@ -101,6 +101,20 @@ export const useTiTasks = () => {
     }
   };
 
+  // Helper function to extract mentioned user IDs from HTML description
+  const extractMentionedUsers = (htmlContent: string): string[] => {
+    if (!htmlContent) return [];
+    const mentionedUsers: string[] = [];
+    const mentionRegex = /<span[^>]*data-user-id="([^"]+)"[^>]*>/g;
+    let match;
+    
+    while ((match = mentionRegex.exec(htmlContent)) !== null) {
+      mentionedUsers.push(match[1]);
+    }
+    
+    return mentionedUsers;
+  };
+
   const createTiTask = async (taskData: Partial<TiTask>) => {
     try {
       // Get the code from the database function (TSK-0000 format)
@@ -117,6 +131,9 @@ export const useTiTasks = () => {
         return;
       }
 
+      // Extract mentioned users from description
+      const mentionedUsers = extractMentionedUsers(taskData.description || '');
+
       const insertData = {
         subject: taskData.subject || '',
         description: taskData.description,
@@ -128,7 +145,7 @@ export const useTiTasks = () => {
         tags: taskData.tags || [],
         sede: taskData.sede || 'Arequipa',
         area: taskData.area || 'Sistemas',
-        mentioned_users: taskData.mentioned_users || [],
+        mentioned_users: mentionedUsers,
         code: codeData,
       };
 
@@ -146,6 +163,26 @@ export const useTiTasks = () => {
           variant: "destructive",
         });
         return;
+      }
+
+      // Send mention notifications if there are mentioned users
+      if (mentionedUsers.length > 0) {
+        try {
+          await supabase.functions.invoke('send-mention-notification', {
+            body: {
+              task_id: data.id,
+              task_type: 'ti_task',
+              task_code: codeData,
+              task_subject: taskData.subject || '',
+              mentioned_users: mentionedUsers,
+              action: 'task_created',
+              action_description: 'Se ha creado una nueva tarea de TI'
+            }
+          });
+        } catch (notificationError) {
+          console.error('Error sending mention notifications:', notificationError);
+          // Don't fail the creation if notifications fail
+        }
       }
 
       toast({
