@@ -256,46 +256,52 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
             </div>
 
             {/* Created Date/Time - Only visible when editing and permission enabled */}
-            {isEditing && canEditCreatedDate && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3 border border-amber-200 bg-amber-50 dark:bg-amber-900/10 dark:border-amber-800 rounded-md">
-                <div className="space-y-1">
-                  <Label htmlFor="created-date" className="text-xs font-medium flex items-center gap-1">
-                    <Calendar className="h-3 w-3" />
-                    Fecha de Creación
-                  </Label>
-                  <Input
-                    id="created-date"
-                    type="date"
-                    value={new Date(formData.created_at).toISOString().split('T')[0]}
-                    onChange={(e) => {
-                      const currentDate = new Date(formData.created_at);
-                      const newDate = new Date(e.target.value);
-                      newDate.setHours(currentDate.getHours(), currentDate.getMinutes(), currentDate.getSeconds());
-                      setFormData({ ...formData, created_at: newDate });
-                    }}
-                    className="h-8"
-                  />
+            {isEditing && canEditCreatedDate && (() => {
+              const createdDate = new Date(formData.created_at);
+              const isValidDate = !isNaN(createdDate.getTime());
+              
+              if (!isValidDate) return null;
+              
+              return (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3 border border-amber-200 bg-amber-50 dark:bg-amber-900/10 dark:border-amber-800 rounded-md">
+                  <div className="space-y-1">
+                    <Label htmlFor="created-date" className="text-xs font-medium flex items-center gap-1">
+                      <Calendar className="h-3 w-3" />
+                      Fecha de Creación
+                    </Label>
+                    <Input
+                      id="created-date"
+                      type="date"
+                      value={createdDate.toISOString().split('T')[0]}
+                      onChange={(e) => {
+                        const newDate = new Date(e.target.value);
+                        newDate.setHours(createdDate.getHours(), createdDate.getMinutes(), createdDate.getSeconds());
+                        setFormData({ ...formData, created_at: newDate });
+                      }}
+                      className="h-8"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="created-time" className="text-xs font-medium flex items-center gap-1">
+                      <Clock className="h-3 w-3" />
+                      Hora de Creación
+                    </Label>
+                    <Input
+                      id="created-time"
+                      type="time"
+                      value={createdDate.toTimeString().slice(0, 5)}
+                      onChange={(e) => {
+                        const [hours, minutes] = e.target.value.split(':');
+                        const newDate = new Date(formData.created_at);
+                        newDate.setHours(parseInt(hours), parseInt(minutes));
+                        setFormData({ ...formData, created_at: newDate });
+                      }}
+                      className="h-8"
+                    />
+                  </div>
                 </div>
-                <div className="space-y-1">
-                  <Label htmlFor="created-time" className="text-xs font-medium flex items-center gap-1">
-                    <Clock className="h-3 w-3" />
-                    Hora de Creación
-                  </Label>
-                  <Input
-                    id="created-time"
-                    type="time"
-                    value={new Date(formData.created_at).toTimeString().slice(0, 5)}
-                    onChange={(e) => {
-                      const currentDate = new Date(formData.created_at);
-                      const [hours, minutes] = e.target.value.split(':');
-                      currentDate.setHours(parseInt(hours), parseInt(minutes));
-                      setFormData({ ...formData, created_at: currentDate });
-                    }}
-                    className="h-8"
-                  />
-                </div>
-              </div>
-            )}
+              );
+            })()}
 
             {/* Status, Priority, Category Row */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
