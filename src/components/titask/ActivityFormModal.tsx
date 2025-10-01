@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Slider } from '@/components/ui/slider';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { TimePicker } from '@/components/ui/time-picker';
 import { useTiTaskActivities } from '@/hooks/useTiTaskActivities';
 import { useToast } from '@/hooks/use-toast';
 import { Plus, Clock, Calendar, Edit, CheckCircle2 } from 'lucide-react';
@@ -54,6 +55,9 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
   const [selectedStartDate, setSelectedStartDate] = useState<Date | undefined>(new Date());
   const [selectedCompletionDate, setSelectedCompletionDate] = useState<Date | undefined>(undefined);
   const [canEditCompletion, setCanEditCompletion] = useState(false);
+  const [isStartTimePickerOpen, setIsStartTimePickerOpen] = useState(false);
+  const [isEndTimePickerOpen, setIsEndTimePickerOpen] = useState(false);
+  const [isCompletionTimePickerOpen, setIsCompletionTimePickerOpen] = useState(false);
   const { user } = useAuth();
 
   // Helper functions for 12-hour format
@@ -362,27 +366,24 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
                   <Clock className="h-4 w-4" />
                   Hora de Inicio
                 </Label>
-                <select
-                  id="startTime"
-                  value={formData.startTime}
-                  onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
-                  className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsStartTimePickerOpen(true)}
+                  className={cn(
+                    "w-full justify-start text-left font-normal mt-1",
+                    !formData.startTime && "text-muted-foreground"
+                  )}
                 >
-                  <option value="">Seleccionar hora</option>
-                  {Array.from({ length: 96 }, (_, i) => {
-                    const totalMinutes = i * 15;
-                    const hours24 = Math.floor(totalMinutes / 60);
-                    const minutes = totalMinutes % 60;
-                    const hours12 = hours24 === 0 ? 12 : hours24 > 12 ? hours24 - 12 : hours24;
-                    const ampm = hours24 < 12 ? 'AM' : 'PM';
-                    const timeValue = `${hours12.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')} ${ampm}`;
-                    return (
-                      <option key={i} value={timeValue}>
-                        {timeValue}
-                      </option>
-                    );
-                  })}
-                </select>
+                  <Clock className="mr-2 h-4 w-4" />
+                  {formData.startTime || "Seleccionar hora"}
+                </Button>
+                <TimePicker
+                  value={formData.startTime}
+                  onChange={(value) => setFormData({ ...formData, startTime: value })}
+                  isOpen={isStartTimePickerOpen}
+                  onClose={() => setIsStartTimePickerOpen(false)}
+                />
               </div>
 
               <div>
@@ -422,27 +423,24 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
                     <Clock className="h-4 w-4" />
                     Hora Planificada
                   </Label>
-                  <select
-                    id="endTime"
-                    value={formData.endTime}
-                    onChange={(e) => setFormData({ ...formData, endTime: e.target.value })}
-                    className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsEndTimePickerOpen(true)}
+                    className={cn(
+                      "w-full justify-start text-left font-normal mt-1",
+                      !formData.endTime && "text-muted-foreground"
+                    )}
                   >
-                    <option value="">Seleccionar hora</option>
-                    {Array.from({ length: 96 }, (_, i) => {
-                      const totalMinutes = i * 15;
-                      const hours24 = Math.floor(totalMinutes / 60);
-                      const minutes = totalMinutes % 60;
-                      const hours12 = hours24 === 0 ? 12 : hours24 > 12 ? hours24 - 12 : hours24;
-                      const ampm = hours24 < 12 ? 'AM' : 'PM';
-                      const timeValue = `${hours12.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')} ${ampm}`;
-                      return (
-                        <option key={i} value={timeValue}>
-                          {timeValue}
-                        </option>
-                      );
-                    })}
-                  </select>
+                    <Clock className="mr-2 h-4 w-4" />
+                    {formData.endTime || "Seleccionar hora"}
+                  </Button>
+                  <TimePicker
+                    value={formData.endTime}
+                    onChange={(value) => setFormData({ ...formData, endTime: value })}
+                    isOpen={isEndTimePickerOpen}
+                    onClose={() => setIsEndTimePickerOpen(false)}
+                  />
                 </div>
               )}
 
@@ -531,27 +529,24 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
                       <Clock className="h-4 w-4" />
                       Hora de Cumplimiento
                     </Label>
-                    <select
-                      id="completionTime"
-                      value={formData.completionTime}
-                      onChange={(e) => setFormData({ ...formData, completionTime: e.target.value })}
-                      className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setIsCompletionTimePickerOpen(true)}
+                      className={cn(
+                        "w-full justify-start text-left font-normal mt-1",
+                        !formData.completionTime && "text-muted-foreground"
+                      )}
                     >
-                      <option value="">Seleccionar hora</option>
-                      {Array.from({ length: 96 }, (_, i) => {
-                        const totalMinutes = i * 15;
-                        const hours24 = Math.floor(totalMinutes / 60);
-                        const minutes = totalMinutes % 60;
-                        const hours12 = hours24 === 0 ? 12 : hours24 > 12 ? hours24 - 12 : hours24;
-                        const ampm = hours24 < 12 ? 'AM' : 'PM';
-                        const timeValue = `${hours12.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')} ${ampm}`;
-                        return (
-                          <option key={i} value={timeValue}>
-                            {timeValue}
-                          </option>
-                        );
-                      })}
-                    </select>
+                      <Clock className="mr-2 h-4 w-4" />
+                      {formData.completionTime || "Seleccionar hora"}
+                    </Button>
+                    <TimePicker
+                      value={formData.completionTime}
+                      onChange={(value) => setFormData({ ...formData, completionTime: value })}
+                      isOpen={isCompletionTimePickerOpen}
+                      onClose={() => setIsCompletionTimePickerOpen(false)}
+                    />
                   </div>
                 </div>
               </div>
