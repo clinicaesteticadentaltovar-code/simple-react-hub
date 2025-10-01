@@ -77,8 +77,8 @@ const handler = async (req: Request): Promise<Response> => {
     // Fetch real data based on configuration
     let ticketsData: any[] = [];
     let tiTasksData: any[] = [];
-    let ticketsStats = { total: 0, open: 0, closed: 0, in_progress: 0 };
-    let tiTasksStats = { total: 0, open: 0, closed: 0, in_progress: 0 };
+    let ticketsStats = { total: 0, open: 0, closed: 0, resolved: 0, in_progress: 0 };
+    let tiTasksStats = { total: 0, open: 0, closed: 0, resolved: 0, in_progress: 0 };
 
     if (config.report_type === 'tickets' || config.report_type === 'both') {
       const { data: tickets, error: ticketsError } = await supabaseClient
@@ -94,6 +94,7 @@ const handler = async (req: Request): Promise<Response> => {
         ticketsStats.total = tickets.length;
         ticketsStats.open = tickets.filter(t => t.status === 'open').length;
         ticketsStats.closed = tickets.filter(t => t.status === 'closed').length;
+        ticketsStats.resolved = tickets.filter(t => t.status === 'resolved').length;
         ticketsStats.in_progress = tickets.filter(t => t.status === 'in_progress').length;
       }
     }
@@ -112,6 +113,7 @@ const handler = async (req: Request): Promise<Response> => {
         tiTasksStats.total = tiTasks.length;
         tiTasksStats.open = tiTasks.filter(t => t.status === 'open').length;
         tiTasksStats.closed = tiTasks.filter(t => t.status === 'closed').length;
+        tiTasksStats.resolved = tiTasks.filter(t => t.status === 'resolved').length;
         tiTasksStats.in_progress = tiTasks.filter(t => t.status === 'in_progress').length;
       }
     }
@@ -121,6 +123,7 @@ const handler = async (req: Request): Promise<Response> => {
       switch (status) {
         case 'open': return '#ef4444';
         case 'in_progress': return '#f59e0b';
+        case 'resolved': return '#22c55e';
         case 'closed': return '#10b981';
         default: return '#6b7280';
       }
@@ -135,63 +138,161 @@ const handler = async (req: Request): Promise<Response> => {
       }
     };
 
-    // Generate charts HTML if enabled
+    // Generate charts HTML if enabled (using tables for Outlook compatibility)
     let chartsHtml = '';
     if (config.include_charts) {
       chartsHtml = `
-        <div style="display: flex; justify-content: space-between; gap: 20px; margin: 30px 0;">
-          ${config.report_type === 'tickets' || config.report_type === 'both' ? `
-            <div style="flex: 1; background: #f9fafb; padding: 20px; border-radius: 8px; border: 1px solid #e5e7eb;">
-              <h3 style="color: #1f2937; margin-bottom: 15px; text-align: center;">📊 Estado de Tickets</h3>
-              <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
-                <div style="text-align: center; padding: 10px;">
-                  <div style="width: 60px; height: 60px; border-radius: 50%; background: #ef4444; margin: 0 auto 5px; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px;">
-                    ${ticketsStats.open}
-                  </div>
-                  <small style="color: #6b7280;">Abiertos</small>
-                </div>
-                <div style="text-align: center; padding: 10px;">
-                  <div style="width: 60px; height: 60px; border-radius: 50%; background: #f59e0b; margin: 0 auto 5px; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px;">
-                    ${ticketsStats.in_progress}
-                  </div>
-                  <small style="color: #6b7280;">En Progreso</small>
-                </div>
-                <div style="text-align: center; padding: 10px;">
-                  <div style="width: 60px; height: 60px; border-radius: 50%; background: #10b981; margin: 0 auto 5px; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px;">
-                    ${ticketsStats.closed}
-                  </div>
-                  <small style="color: #6b7280;">Cerrados</small>
-                </div>
-              </div>
-            </div>
-          ` : ''}
-          
-          ${config.report_type === 'ti_tasks' || config.report_type === 'both' ? `
-            <div style="flex: 1; background: #f9fafb; padding: 20px; border-radius: 8px; border: 1px solid #e5e7eb;">
-              <h3 style="color: #1f2937; margin-bottom: 15px; text-align: center;">⚙️ Estado de Tareas TI</h3>
-              <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
-                <div style="text-align: center; padding: 10px;">
-                  <div style="width: 60px; height: 60px; border-radius: 50%; background: #ef4444; margin: 0 auto 5px; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px;">
-                    ${tiTasksStats.open}
-                  </div>
-                  <small style="color: #6b7280;">Abiertas</small>
-                </div>
-                <div style="text-align: center; padding: 10px;">
-                  <div style="width: 60px; height: 60px; border-radius: 50%; background: #f59e0b; margin: 0 auto 5px; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px;">
-                    ${tiTasksStats.in_progress}
-                  </div>
-                  <small style="color: #6b7280;">En Progreso</small>
-                </div>
-                <div style="text-align: center; padding: 10px;">
-                  <div style="width: 60px; height: 60px; border-radius: 50%; background: #10b981; margin: 0 auto 5px; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px;">
-                    ${tiTasksStats.closed}
-                  </div>
-                  <small style="color: #6b7280;">Cerradas</small>
-                </div>
-              </div>
-            </div>
-          ` : ''}
-        </div>
+        <table width="100%" cellpadding="0" cellspacing="0" style="margin: 30px 0;">
+          <tr>
+            ${config.report_type === 'tickets' || config.report_type === 'both' ? `
+              <td width="50%" valign="top" style="padding-right: 10px;">
+                <table width="100%" cellpadding="20" cellspacing="0" style="background: #f9fafb; border-radius: 8px; border: 1px solid #e5e7eb;">
+                  <tr>
+                    <td>
+                      <h3 style="color: #1f2937; margin: 0 0 15px 0; text-align: center; font-size: 16px;">📊 Estado de Tickets</h3>
+                      <table width="100%" cellpadding="0" cellspacing="0">
+                        <tr>
+                          <td align="center" style="padding: 10px;">
+                            <table cellpadding="0" cellspacing="0">
+                              <tr>
+                                <td align="center" width="70" height="70" style="background: #ef4444; border-radius: 50%; mso-border-radius-alt: 35px; color: white; font-weight: bold; font-size: 18px;">
+                                  ${ticketsStats.open}
+                                </td>
+                              </tr>
+                              <tr>
+                                <td align="center" style="padding-top: 5px;">
+                                  <small style="color: #6b7280; font-size: 12px;">Abiertos</small>
+                                </td>
+                              </tr>
+                            </table>
+                          </td>
+                          <td align="center" style="padding: 10px;">
+                            <table cellpadding="0" cellspacing="0">
+                              <tr>
+                                <td align="center" width="70" height="70" style="background: #f59e0b; border-radius: 50%; mso-border-radius-alt: 35px; color: white; font-weight: bold; font-size: 18px;">
+                                  ${ticketsStats.in_progress}
+                                </td>
+                              </tr>
+                              <tr>
+                                <td align="center" style="padding-top: 5px;">
+                                  <small style="color: #6b7280; font-size: 12px;">En Progreso</small>
+                                </td>
+                              </tr>
+                            </table>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td align="center" style="padding: 10px;">
+                            <table cellpadding="0" cellspacing="0">
+                              <tr>
+                                <td align="center" width="70" height="70" style="background: #22c55e; border-radius: 50%; mso-border-radius-alt: 35px; color: white; font-weight: bold; font-size: 18px;">
+                                  ${ticketsStats.resolved}
+                                </td>
+                              </tr>
+                              <tr>
+                                <td align="center" style="padding-top: 5px;">
+                                  <small style="color: #6b7280; font-size: 12px;">Resueltos</small>
+                                </td>
+                              </tr>
+                            </table>
+                          </td>
+                          <td align="center" style="padding: 10px;">
+                            <table cellpadding="0" cellspacing="0">
+                              <tr>
+                                <td align="center" width="70" height="70" style="background: #10b981; border-radius: 50%; mso-border-radius-alt: 35px; color: white; font-weight: bold; font-size: 18px;">
+                                  ${ticketsStats.closed}
+                                </td>
+                              </tr>
+                              <tr>
+                                <td align="center" style="padding-top: 5px;">
+                                  <small style="color: #6b7280; font-size: 12px;">Cerrados</small>
+                                </td>
+                              </tr>
+                            </table>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            ` : ''}
+            
+            ${config.report_type === 'ti_tasks' || config.report_type === 'both' ? `
+              <td width="50%" valign="top" style="${config.report_type === 'both' ? 'padding-left: 10px;' : ''}">
+                <table width="100%" cellpadding="20" cellspacing="0" style="background: #f9fafb; border-radius: 8px; border: 1px solid #e5e7eb;">
+                  <tr>
+                    <td>
+                      <h3 style="color: #1f2937; margin: 0 0 15px 0; text-align: center; font-size: 16px;">⚙️ Estado de Tareas TI</h3>
+                      <table width="100%" cellpadding="0" cellspacing="0">
+                        <tr>
+                          <td align="center" style="padding: 10px;">
+                            <table cellpadding="0" cellspacing="0">
+                              <tr>
+                                <td align="center" width="70" height="70" style="background: #ef4444; border-radius: 50%; mso-border-radius-alt: 35px; color: white; font-weight: bold; font-size: 18px;">
+                                  ${tiTasksStats.open}
+                                </td>
+                              </tr>
+                              <tr>
+                                <td align="center" style="padding-top: 5px;">
+                                  <small style="color: #6b7280; font-size: 12px;">Abiertas</small>
+                                </td>
+                              </tr>
+                            </table>
+                          </td>
+                          <td align="center" style="padding: 10px;">
+                            <table cellpadding="0" cellspacing="0">
+                              <tr>
+                                <td align="center" width="70" height="70" style="background: #f59e0b; border-radius: 50%; mso-border-radius-alt: 35px; color: white; font-weight: bold; font-size: 18px;">
+                                  ${tiTasksStats.in_progress}
+                                </td>
+                              </tr>
+                              <tr>
+                                <td align="center" style="padding-top: 5px;">
+                                  <small style="color: #6b7280; font-size: 12px;">En Progreso</small>
+                                </td>
+                              </tr>
+                            </table>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td align="center" style="padding: 10px;">
+                            <table cellpadding="0" cellspacing="0">
+                              <tr>
+                                <td align="center" width="70" height="70" style="background: #22c55e; border-radius: 50%; mso-border-radius-alt: 35px; color: white; font-weight: bold; font-size: 18px;">
+                                  ${tiTasksStats.resolved}
+                                </td>
+                              </tr>
+                              <tr>
+                                <td align="center" style="padding-top: 5px;">
+                                  <small style="color: #6b7280; font-size: 12px;">Resueltas</small>
+                                </td>
+                              </tr>
+                            </table>
+                          </td>
+                          <td align="center" style="padding: 10px;">
+                            <table cellpadding="0" cellspacing="0">
+                              <tr>
+                                <td align="center" width="70" height="70" style="background: #10b981; border-radius: 50%; mso-border-radius-alt: 35px; color: white; font-weight: bold; font-size: 18px;">
+                                  ${tiTasksStats.closed}
+                                </td>
+                              </tr>
+                              <tr>
+                                <td align="center" style="padding-top: 5px;">
+                                  <small style="color: #6b7280; font-size: 12px;">Cerradas</small>
+                                </td>
+                              </tr>
+                            </table>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            ` : ''}
+          </tr>
+        </table>
       `;
     }
 
