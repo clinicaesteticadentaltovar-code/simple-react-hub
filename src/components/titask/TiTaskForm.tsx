@@ -8,11 +8,16 @@ import { Textarea } from '@/components/ui/textarea';
 import { RichTextEditorWithMentions } from '@/components/ui/rich-text-editor-with-mentions';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { TiTaskWithActivities, TiTaskPriority, TiTaskStatus } from '@/types/tiTask';
 import { useTiTasks } from '@/hooks/useTiTasks';
 import { useToast } from '@/hooks/use-toast';
 import { useUsers } from '@/hooks/useUsers';
 import { useSettings } from '@/hooks/useSettings';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { cn } from '@/lib/utils';
 import { 
   Calendar, 
   User, 
@@ -265,21 +270,40 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
               return (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3 border border-amber-200 bg-amber-50 dark:bg-amber-900/10 dark:border-amber-800 rounded-md">
                   <div className="space-y-1">
-                    <Label htmlFor="created-date" className="text-xs font-medium flex items-center gap-1">
+                    <Label className="text-xs font-medium flex items-center gap-1">
                       <Calendar className="h-3 w-3" />
                       Fecha de Creación
                     </Label>
-                    <Input
-                      id="created-date"
-                      type="date"
-                      value={createdDate.toISOString().split('T')[0]}
-                      onChange={(e) => {
-                        const newDate = new Date(e.target.value);
-                        newDate.setHours(createdDate.getHours(), createdDate.getMinutes(), createdDate.getSeconds());
-                        setFormData({ ...formData, created_at: newDate });
-                      }}
-                      className="h-8"
-                    />
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className={cn(
+                            "w-full justify-start text-left font-normal h-8",
+                            !createdDate && "text-muted-foreground"
+                          )}
+                        >
+                          <Calendar className="mr-2 h-4 w-4" />
+                          {format(createdDate, "dd 'de' MMMM, yyyy", { locale: es })}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <CalendarComponent
+                          mode="single"
+                          selected={createdDate}
+                          onSelect={(date) => {
+                            if (date) {
+                              // Preserve the time from the current created_at
+                              const currentDate = new Date(formData.created_at);
+                              date.setHours(currentDate.getHours(), currentDate.getMinutes(), currentDate.getSeconds());
+                              setFormData({ ...formData, created_at: date });
+                            }
+                          }}
+                          initialFocus
+                          className="pointer-events-auto"
+                        />
+                      </PopoverContent>
+                    </Popover>
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor="created-time" className="text-xs font-medium flex items-center gap-1">
