@@ -26,10 +26,18 @@ interface ActivityFormModalProps {
 }
 
 export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActivityAdded }: ActivityFormModalProps) {
-  // Get current date and time
+  // Get current date and time, rounded to nearest 15 minutes
   const getCurrentTime = () => {
     const now = new Date();
-    return now.toTimeString().slice(0, 5); // HH:MM format
+    const minutes = now.getMinutes();
+    const roundedMinutes = Math.round(minutes / 15) * 15;
+    now.setMinutes(roundedMinutes);
+    now.setSeconds(0);
+    const hours = now.getHours();
+    const mins = now.getMinutes();
+    const hours12 = hours === 0 ? 12 : hours > 12 ? hours - 12 : hours;
+    const ampm = hours < 12 ? 'AM' : 'PM';
+    return `${hours12.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')} ${ampm}`;
   };
 
   const [formData, setFormData] = useState({
@@ -115,7 +123,7 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
           description: activity.description,
           dueDate: activity.due_date,
           startDate: activity.start_date || getTodayDateString(),
-          startTime: activity.start_time || getCurrentTime(),
+          startTime: convertTo12Hour(activity.start_time || ''),
           endTime: convertTo12Hour(activity.end_time || ''),
           progress: activity.progress,
           completionDate: activity.completion_date || '',
@@ -215,7 +223,7 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
           formData.progress,
           convertTo24Hour(formData.endTime) || undefined,
           formData.startDate || undefined,
-          formData.startTime || undefined
+          convertTo24Hour(formData.startTime) || undefined
         );
       }
 
@@ -354,13 +362,27 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
                   <Clock className="h-4 w-4" />
                   Hora de Inicio
                 </Label>
-                <Input
+                <select
                   id="startTime"
-                  type="time"
                   value={formData.startTime}
                   onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
-                  className="mt-1"
-                />
+                  className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <option value="">Seleccionar hora</option>
+                  {Array.from({ length: 96 }, (_, i) => {
+                    const totalMinutes = i * 15;
+                    const hours24 = Math.floor(totalMinutes / 60);
+                    const minutes = totalMinutes % 60;
+                    const hours12 = hours24 === 0 ? 12 : hours24 > 12 ? hours24 - 12 : hours24;
+                    const ampm = hours24 < 12 ? 'AM' : 'PM';
+                    const timeValue = `${hours12.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')} ${ampm}`;
+                    return (
+                      <option key={i} value={timeValue}>
+                        {timeValue}
+                      </option>
+                    );
+                  })}
+                </select>
               </div>
 
               <div>
