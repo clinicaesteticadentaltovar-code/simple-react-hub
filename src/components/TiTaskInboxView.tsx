@@ -20,8 +20,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { TiTaskWithActivities } from '@/types/tiTask';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { stripHtmlAndImages } from '@/utils/htmlUtils';
+import { useSettings } from '@/hooks/useSettings';
 
 interface TiTaskInboxViewProps {
   tiTasks: TiTaskWithActivities[];
@@ -31,21 +32,54 @@ interface TiTaskInboxViewProps {
 export function TiTaskInboxView({ tiTasks, onViewTask }: TiTaskInboxViewProps) {
   const [selectedTasks, setSelectedTasks] = useState<string[]>([]);
   const [previewTask, setPreviewTask] = useState<TiTaskWithActivities | null>(tiTasks[0] || null);
+  const { tiTaskStatuses, tiTaskPriorities } = useSettings();
+
+  const statusMap = useMemo(() => {
+    const map = new Map();
+    tiTaskStatuses.forEach(status => {
+      map.set(status.slug, status);
+    });
+    return map;
+  }, [tiTaskStatuses]);
+
+  const priorityMap = useMemo(() => {
+    const map = new Map();
+    tiTaskPriorities.forEach(priority => {
+      map.set(priority.level, priority);
+    });
+    return map;
+  }, [tiTaskPriorities]);
+
+  const getPriorityLevel = (priority: string): number => {
+    switch (priority) {
+      case 'low': return 1;
+      case 'medium': return 2;
+      case 'high': return 3;
+      case 'critical': return 4;
+      default: return 2;
+    }
+  };
 
   const getStatusBadge = (task: TiTaskWithActivities) => {
     const effectiveStatus = task.conformidad_status ? 'closed' : task.status;
-    switch (effectiveStatus) {
-      case 'open':
-        return <Badge variant="destructive" className="text-xs">Ingresada</Badge>;
-      case 'in_progress':
-        return <Badge variant="default" className="text-xs">En Proceso</Badge>;
-      case 'resolved':
-        return <Badge variant="secondary" className="text-xs">Resuelta</Badge>;
-      case 'closed':
-        return <Badge variant="outline" className="text-xs">Cerrada</Badge>;
-      default:
-        return <Badge variant="outline" className="text-xs">{effectiveStatus}</Badge>;
+    const statusConfig = statusMap.get(effectiveStatus);
+    
+    if (statusConfig) {
+      return (
+        <Badge 
+          className="text-xs"
+          style={{ 
+            backgroundColor: statusConfig.color,
+            color: '#ffffff',
+            borderColor: statusConfig.color
+          }}
+        >
+          {statusConfig.name}
+        </Badge>
+      );
     }
+    
+    return <Badge variant="outline" className="text-xs">{effectiveStatus}</Badge>;
   };
 
   const getPriorityColor = (priority: string) => {
@@ -109,18 +143,26 @@ export function TiTaskInboxView({ tiTasks, onViewTask }: TiTaskInboxViewProps) {
   };
 
   const getPriorityBadgeForPreview = (priority: string) => {
-    switch (priority) {
-      case 'critical':
-        return <Badge variant="destructive" className="gap-1"><AlertCircle className="h-3 w-3" />Crítico</Badge>;
-      case 'high':
-        return <Badge variant="destructive" className="bg-orange-500 hover:bg-orange-600 gap-1"><AlertCircle className="h-3 w-3" />Alto</Badge>;
-      case 'medium':
-        return <Badge variant="default" className="gap-1"><AlertCircle className="h-3 w-3" />Medio</Badge>;
-      case 'low':
-        return <Badge variant="outline" className="gap-1"><AlertCircle className="h-3 w-3" />Bajo</Badge>;
-      default:
-        return <Badge variant="outline" className="gap-1"><AlertCircle className="h-3 w-3" />{priority}</Badge>;
+    const level = getPriorityLevel(priority);
+    const priorityConfig = priorityMap.get(level);
+    
+    if (priorityConfig) {
+      return (
+        <Badge 
+          className="gap-1"
+          style={{ 
+            backgroundColor: priorityConfig.color,
+            color: '#ffffff',
+            borderColor: priorityConfig.color
+          }}
+        >
+          <AlertCircle className="h-3 w-3" />
+          {priorityConfig.name}
+        </Badge>
+      );
     }
+    
+    return <Badge variant="outline" className="gap-1"><AlertCircle className="h-3 w-3" />{priority}</Badge>;
   };
 
   return (

@@ -24,6 +24,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { useSettings } from '@/hooks/useSettings';
 
 interface TiTaskKanbanViewProps {
   tiTasks: TiTaskWithActivities[];
@@ -34,6 +35,26 @@ interface TiTaskKanbanViewProps {
 export function TiTaskKanbanView({ tiTasks, onViewTask, onTaskUpdated }: TiTaskKanbanViewProps) {
   const [closedExpanded, setClosedExpanded] = useState(false);
   const [archivingTask, setArchivingTask] = useState<string | null>(null);
+  const { tiTaskPriorities } = useSettings();
+
+  const priorityMap = useMemo(() => {
+    const map = new Map();
+    tiTaskPriorities.forEach(priority => {
+      map.set(priority.level, priority);
+    });
+    return map;
+  }, [tiTaskPriorities]);
+
+  const getPriorityLevel = (priority: string): number => {
+    switch (priority) {
+      case 'low': return 1;
+      case 'medium': return 2;
+      case 'high': return 3;
+      case 'critical': return 4;
+      default: return 2;
+    }
+  };
+
   const columns = useMemo(() => [
     {
       id: 'open',
@@ -80,18 +101,25 @@ export function TiTaskKanbanView({ tiTasks, onViewTask, onTaskUpdated }: TiTaskK
   }, [tiTasks, columns]);
 
   const getPriorityBadge = (priority: string) => {
-    switch (priority) {
-      case 'critical':
-        return <Badge variant="destructive" className="text-xs">Crítico</Badge>;
-      case 'high':
-        return <Badge variant="destructive" className="text-xs bg-orange-500 hover:bg-orange-600">Alto</Badge>;
-      case 'medium':
-        return <Badge variant="default" className="text-xs">Medio</Badge>;
-      case 'low':
-        return <Badge variant="outline" className="text-xs">Bajo</Badge>;
-      default:
-        return <Badge variant="outline" className="text-xs">{priority}</Badge>;
+    const level = getPriorityLevel(priority);
+    const priorityConfig = priorityMap.get(level);
+    
+    if (priorityConfig) {
+      return (
+        <Badge 
+          className="text-xs"
+          style={{ 
+            backgroundColor: priorityConfig.color,
+            color: '#ffffff',
+            borderColor: priorityConfig.color
+          }}
+        >
+          {priorityConfig.name}
+        </Badge>
+      );
     }
+    
+    return <Badge variant="outline" className="text-xs">{priority}</Badge>;
   };
 
   const formatRelativeTime = (date: Date) => {

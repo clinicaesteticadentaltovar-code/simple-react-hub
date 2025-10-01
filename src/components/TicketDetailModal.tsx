@@ -22,7 +22,7 @@ import { Ticket, TicketStatus, TicketPriority } from "@/types/ticket";
 import { Calendar, User, Mail, Tag, Clock, UserCheck, ChevronDown, ChevronUp, Building, CheckSquare } from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useTicketResponses } from "@/hooks/support/useTicketResponses";
@@ -32,6 +32,7 @@ import { TicketGanttChart } from "./TicketGanttChart";
 import { supabase } from "@/integrations/supabase/client";
 import { useTicketActivities } from "@/hooks/useTicketActivities";
 import { getEffectiveTicketStatus } from "@/utils/ticketUtils";
+import { useSettings } from "@/hooks/useSettings";
 
 interface TicketDetailModalProps {
   ticket: Ticket | null;
@@ -39,34 +40,6 @@ interface TicketDetailModalProps {
   onClose: () => void;
   onUpdateTicket: (ticket: Ticket) => void;
 }
-
-const statusColors: Record<TicketStatus, string> = {
-  open: "bg-primary text-primary-foreground",
-  in_progress: "bg-warning text-warning-foreground", 
-  resolved: "bg-success text-success-foreground",
-  closed: "bg-muted text-muted-foreground"
-};
-
-const statusLabels: Record<TicketStatus, string> = {
-  open: "Ingresado",
-  in_progress: "En Progreso",
-  resolved: "Resuelto", 
-  closed: "Cerrado"
-};
-
-const priorityColors: Record<TicketPriority, string> = {
-  low: "text-priority-low border-priority-low",
-  medium: "text-priority-medium border-priority-medium",
-  high: "text-priority-high border-priority-high",
-  critical: "text-priority-critical border-priority-critical bg-priority-critical/10"
-};
-
-const priorityLabels: Record<TicketPriority, string> = {
-  low: "Baja",
-  medium: "Media", 
-  high: "Alta",
-  critical: "Crítica"
-};
 
 export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: TicketDetailModalProps) => {
   const [status, setStatus] = useState<TicketStatus>(ticket?.status || 'open');
@@ -79,12 +52,39 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
   const { toast } = useToast();
   const { user } = useAuth();
   const { activities, loadActivities } = useTicketActivities(ticket?.id);
+  const { ticketStatuses, ticketPriorities } = useSettings();
   
   const { 
     responses, 
     isLoading: responsesLoading, 
     addResponse 
   } = useTicketResponses(ticket?.id);
+
+  const statusMap = useMemo(() => {
+    const map = new Map();
+    ticketStatuses.forEach(status => {
+      map.set(status.slug, status);
+    });
+    return map;
+  }, [ticketStatuses]);
+
+  const priorityMap = useMemo(() => {
+    const map = new Map();
+    ticketPriorities.forEach(priority => {
+      map.set(priority.level, priority);
+    });
+    return map;
+  }, [ticketPriorities]);
+
+  const getPriorityLevel = (priority: string): number => {
+    switch (priority) {
+      case 'low': return 1;
+      case 'medium': return 2;
+      case 'high': return 3;
+      case 'critical': return 4;
+      default: return 2;
+    }
+  };
 
   // Load user role when ticket changes
   useEffect(() => {
@@ -262,9 +262,26 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <span className="text-primary font-mono">{ticket.code}</span>
-             <Badge className={statusColors[getEffectiveTicketStatus(ticket.status, ticket.conformidadStatus)]}>
-               {statusLabels[getEffectiveTicketStatus(ticket.status, ticket.conformidadStatus)]}
-             </Badge>
+             {(() => {
+               const effectiveStatus = getEffectiveTicketStatus(ticket.status, ticket.conformidadStatus);
+               const statusConfig = statusMap.get(effectiveStatus);
+               
+               if (statusConfig) {
+                 return (
+                   <Badge 
+                     style={{ 
+                       backgroundColor: statusConfig.color,
+                       color: '#ffffff',
+                       borderColor: statusConfig.color
+                     }}
+                   >
+                     {statusConfig.name}
+                   </Badge>
+                 );
+               }
+               
+               return <Badge variant="outline">{effectiveStatus}</Badge>;
+             })()}
           </DialogTitle>
         </DialogHeader>
         

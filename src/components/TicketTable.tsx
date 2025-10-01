@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -16,6 +16,8 @@ import { Ticket, TicketStatus, TicketPriority } from "@/types/ticket";
 import { Search, Eye, Filter } from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
+import { useSettings } from "@/hooks/useSettings";
+import { getEffectiveTicketStatus } from "@/utils/ticketUtils";
 
 interface TicketTableProps {
   tickets: Ticket[];
@@ -29,37 +31,36 @@ const getActivityStatus = (progress: number) => {
   return { status: "Terminado", variant: "default" as const };
 };
 
-const statusColors: Record<TicketStatus, string> = {
-  open: "bg-primary text-primary-foreground",
-  in_progress: "bg-warning text-warning-foreground", 
-  resolved: "bg-success text-success-foreground",
-  closed: "bg-muted text-muted-foreground"
-};
-
-const statusLabels: Record<TicketStatus, string> = {
-  open: "Ingresado",
-  in_progress: "En Progreso",
-  resolved: "Resuelto", 
-  closed: "Cerrado"
-};
-
-const priorityColors: Record<TicketPriority, string> = {
-  low: "text-priority-low border-priority-low",
-  medium: "text-priority-medium border-priority-medium",
-  high: "text-priority-high border-priority-high",
-  critical: "text-priority-critical border-priority-critical bg-priority-critical/10"
-};
-
-const priorityLabels: Record<TicketPriority, string> = {
-  low: "Baja",
-  medium: "Media", 
-  high: "Alta",
-  critical: "Crítica"
-};
-
 export const TicketTable = ({ tickets, onViewTicket }: TicketTableProps) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<TicketStatus | "all">("all");
+  const { ticketStatuses, ticketPriorities } = useSettings();
+
+  const statusMap = useMemo(() => {
+    const map = new Map();
+    ticketStatuses.forEach(status => {
+      map.set(status.slug, status);
+    });
+    return map;
+  }, [ticketStatuses]);
+
+  const priorityMap = useMemo(() => {
+    const map = new Map();
+    ticketPriorities.forEach(priority => {
+      map.set(priority.level, priority);
+    });
+    return map;
+  }, [ticketPriorities]);
+
+  const getPriorityLevel = (priority: string): number => {
+    switch (priority) {
+      case 'low': return 1;
+      case 'medium': return 2;
+      case 'high': return 3;
+      case 'critical': return 4;
+      default: return 2;
+    }
+  };
 
   const filteredTickets = tickets.filter(ticket => {
     const matchesSearch = 
@@ -138,14 +139,48 @@ export const TicketTable = ({ tickets, onViewTicket }: TicketTableProps) => {
                   </div>
                 </TableCell>
                 <TableCell>
-                  <Badge className={statusColors[ticket.status]}>
-                    {statusLabels[ticket.status]}
-                  </Badge>
+                  {(() => {
+                    const effectiveStatus = getEffectiveTicketStatus(ticket.status, ticket.conformidadStatus);
+                    const statusConfig = statusMap.get(effectiveStatus);
+                    
+                    if (statusConfig) {
+                      return (
+                        <Badge 
+                          style={{ 
+                            backgroundColor: statusConfig.color,
+                            color: '#ffffff',
+                            borderColor: statusConfig.color
+                          }}
+                        >
+                          {statusConfig.name}
+                        </Badge>
+                      );
+                    }
+                    
+                    return <Badge variant="outline">{effectiveStatus}</Badge>;
+                  })()}
                 </TableCell>
                 <TableCell>
-                  <Badge variant="outline" className={priorityColors[ticket.priority]}>
-                    {priorityLabels[ticket.priority]}
-                  </Badge>
+                  {(() => {
+                    const level = getPriorityLevel(ticket.priority);
+                    const priorityConfig = priorityMap.get(level);
+                    
+                    if (priorityConfig) {
+                      return (
+                        <Badge 
+                          style={{ 
+                            backgroundColor: priorityConfig.color,
+                            color: '#ffffff',
+                            borderColor: priorityConfig.color
+                          }}
+                        >
+                          {priorityConfig.name}
+                        </Badge>
+                      );
+                    }
+                    
+                    return <Badge variant="outline">{ticket.priority}</Badge>;
+                  })()}
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-2 min-w-[120px]">

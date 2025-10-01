@@ -23,11 +23,12 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { TiTaskWithActivities } from '@/types/tiTask';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { stripHtmlAndImages } from '@/utils/htmlUtils';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Switch } from '@/components/ui/switch';
+import { useSettings } from '@/hooks/useSettings';
 
 interface TiTaskTableViewProps {
   tiTasks: TiTaskWithActivities[];
@@ -43,36 +44,75 @@ export function TiTaskTableView({ tiTasks, onViewTask, onDeleteTask, onTaskUpdat
   const [sortField, setSortField] = useState<SortField>('created_at');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const [archivingTask, setArchivingTask] = useState<string | null>(null);
+  const { tiTaskStatuses, tiTaskPriorities } = useSettings();
 
-  const getStatusBadge = (task: TiTaskWithActivities) => {
-    const effectiveStatus = task.conformidad_status ? 'closed' : task.status;
-    switch (effectiveStatus) {
-      case 'open':
-        return <Badge variant="destructive">Ingresada</Badge>;
-      case 'in_progress':
-        return <Badge variant="default">En Proceso</Badge>;
-      case 'resolved':
-        return <Badge variant="secondary">Resuelta</Badge>;
-      case 'closed':
-        return <Badge variant="outline">Cerrada</Badge>;
-      default:
-        return <Badge variant="outline">{effectiveStatus}</Badge>;
+  const statusMap = useMemo(() => {
+    const map = new Map();
+    tiTaskStatuses.forEach(status => {
+      map.set(status.slug, status);
+    });
+    return map;
+  }, [tiTaskStatuses]);
+
+  const priorityMap = useMemo(() => {
+    const map = new Map();
+    tiTaskPriorities.forEach(priority => {
+      map.set(priority.level, priority);
+    });
+    return map;
+  }, [tiTaskPriorities]);
+
+  const getPriorityLevel = (priority: string): number => {
+    switch (priority) {
+      case 'low': return 1;
+      case 'medium': return 2;
+      case 'high': return 3;
+      case 'critical': return 4;
+      default: return 2;
     }
   };
 
-  const getPriorityBadge = (priority: string) => {
-    switch (priority) {
-      case 'critical':
-        return <Badge variant="destructive" className="text-xs">Crítico</Badge>;
-      case 'high':
-        return <Badge variant="destructive" className="text-xs bg-orange-500 hover:bg-orange-600">Alto</Badge>;
-      case 'medium':
-        return <Badge variant="default" className="text-xs">Medio</Badge>;
-      case 'low':
-        return <Badge variant="outline" className="text-xs">Bajo</Badge>;
-      default:
-        return <Badge variant="outline" className="text-xs">{priority}</Badge>;
+  const getStatusBadge = (task: TiTaskWithActivities) => {
+    const effectiveStatus = task.conformidad_status ? 'closed' : task.status;
+    const statusConfig = statusMap.get(effectiveStatus);
+    
+    if (statusConfig) {
+      return (
+        <Badge 
+          style={{ 
+            backgroundColor: statusConfig.color,
+            color: '#ffffff',
+            borderColor: statusConfig.color
+          }}
+        >
+          {statusConfig.name}
+        </Badge>
+      );
     }
+    
+    return <Badge variant="outline">{effectiveStatus}</Badge>;
+  };
+
+  const getPriorityBadge = (priority: string) => {
+    const level = getPriorityLevel(priority);
+    const priorityConfig = priorityMap.get(level);
+    
+    if (priorityConfig) {
+      return (
+        <Badge 
+          className="text-xs"
+          style={{ 
+            backgroundColor: priorityConfig.color,
+            color: '#ffffff',
+            borderColor: priorityConfig.color
+          }}
+        >
+          {priorityConfig.name}
+        </Badge>
+      );
+    }
+    
+    return <Badge variant="outline" className="text-xs">{priority}</Badge>;
   };
 
   const handleSort = (field: SortField) => {

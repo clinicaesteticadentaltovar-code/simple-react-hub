@@ -22,7 +22,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Ticket, TicketStatus } from '@/types/ticket';
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { stripHtmlAndImages } from '@/utils/htmlUtils';
 import { getEffectiveTicketStatus } from '@/utils/ticketUtils';
 import { TicketResponseThread } from '@/components/TicketResponseThread';
@@ -31,7 +31,7 @@ import { useTicketResponses } from '@/hooks/support/useTicketResponses';
 import { useTicketActivities } from '@/hooks/useTicketActivities';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { useEffect } from 'react';
+import { useSettings } from '@/hooks/useSettings';
 
 interface TicketInboxViewProps {
   tickets: Ticket[];
@@ -43,6 +43,7 @@ export function TicketInboxView({ tickets, onViewTicket }: TicketInboxViewProps)
   const [previewTicket, setPreviewTicket] = useState<Ticket | null>(tickets[0] || null);
   const [userRole, setUserRole] = useState<string>('usuario');
   const { user } = useAuth();
+  const { ticketStatuses, ticketPriorities } = useSettings();
 
   // Hooks for ticket data
   const { activities } = useTicketActivities(previewTicket?.id);
@@ -51,6 +52,32 @@ export function TicketInboxView({ tickets, onViewTicket }: TicketInboxViewProps)
     isLoading: responsesLoading, 
     addResponse 
   } = useTicketResponses(previewTicket?.id);
+
+  const statusMap = useMemo(() => {
+    const map = new Map();
+    ticketStatuses.forEach(status => {
+      map.set(status.slug, status);
+    });
+    return map;
+  }, [ticketStatuses]);
+
+  const priorityMap = useMemo(() => {
+    const map = new Map();
+    ticketPriorities.forEach(priority => {
+      map.set(priority.level, priority);
+    });
+    return map;
+  }, [ticketPriorities]);
+
+  const getPriorityLevel = (priority: string): number => {
+    switch (priority) {
+      case 'low': return 1;
+      case 'medium': return 2;
+      case 'high': return 3;
+      case 'critical': return 4;
+      default: return 2;
+    }
+  };
 
   // Load user role when preview ticket changes
   useEffect(() => {
@@ -77,18 +104,24 @@ export function TicketInboxView({ tickets, onViewTicket }: TicketInboxViewProps)
 
   const getStatusBadge = (ticket: Ticket) => {
     const effectiveStatus = getEffectiveTicketStatus(ticket.status, ticket.conformidadStatus);
-    switch (effectiveStatus) {
-      case 'open':
-        return <Badge variant="destructive" className="text-xs">Ingresado</Badge>;
-      case 'in_progress':
-        return <Badge variant="default" className="text-xs">Progreso</Badge>;
-      case 'resolved':
-        return <Badge variant="secondary" className="text-xs">Resuelto</Badge>;
-      case 'closed':
-        return <Badge variant="outline" className="text-xs">Cerrado</Badge>;
-      default:
-        return <Badge variant="outline" className="text-xs">{effectiveStatus}</Badge>;
+    const statusConfig = statusMap.get(effectiveStatus);
+    
+    if (statusConfig) {
+      return (
+        <Badge 
+          className="text-xs"
+          style={{ 
+            backgroundColor: statusConfig.color,
+            color: '#ffffff',
+            borderColor: statusConfig.color
+          }}
+        >
+          {statusConfig.name}
+        </Badge>
+      );
     }
+    
+    return <Badge variant="outline" className="text-xs">{effectiveStatus}</Badge>;
   };
 
   const getPriorityColor = (priority: string) => {
@@ -152,18 +185,26 @@ export function TicketInboxView({ tickets, onViewTicket }: TicketInboxViewProps)
   };
 
   const getPriorityBadgeForPreview = (priority: string) => {
-    switch (priority) {
-      case 'critical':
-        return <Badge variant="destructive" className="gap-1"><AlertCircle className="h-3 w-3" />Crítico</Badge>;
-      case 'high':
-        return <Badge variant="destructive" className="bg-orange-500 hover:bg-orange-600 gap-1"><AlertCircle className="h-3 w-3" />Alto</Badge>;
-      case 'medium':
-        return <Badge variant="default" className="gap-1"><AlertCircle className="h-3 w-3" />Medio</Badge>;
-      case 'low':
-        return <Badge variant="outline" className="gap-1"><AlertCircle className="h-3 w-3" />Bajo</Badge>;
-      default:
-        return <Badge variant="outline" className="gap-1"><AlertCircle className="h-3 w-3" />{priority}</Badge>;
+    const level = getPriorityLevel(priority);
+    const priorityConfig = priorityMap.get(level);
+    
+    if (priorityConfig) {
+      return (
+        <Badge 
+          className="gap-1"
+          style={{ 
+            backgroundColor: priorityConfig.color,
+            color: '#ffffff',
+            borderColor: priorityConfig.color
+          }}
+        >
+          <AlertCircle className="h-3 w-3" />
+          {priorityConfig.name}
+        </Badge>
+      );
     }
+    
+    return <Badge variant="outline" className="gap-1"><AlertCircle className="h-3 w-3" />{priority}</Badge>;
   };
 
   return (

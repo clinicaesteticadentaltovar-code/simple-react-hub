@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,7 @@ import { MoreVertical, Eye, Clock, Calendar } from 'lucide-react';
 import { TiTaskWithActivities } from '@/types/tiTask';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { useSettings } from '@/hooks/useSettings';
 
 interface TiTaskCardsViewProps {
   tiTasks: TiTaskWithActivities[];
@@ -16,6 +17,34 @@ interface TiTaskCardsViewProps {
 }
 
 export function TiTaskCardsView({ tiTasks, onViewTask }: TiTaskCardsViewProps) {
+  const { tiTaskStatuses, tiTaskPriorities } = useSettings();
+
+  const statusMap = useMemo(() => {
+    const map = new Map();
+    tiTaskStatuses.forEach(status => {
+      map.set(status.slug, status);
+    });
+    return map;
+  }, [tiTaskStatuses]);
+
+  const priorityMap = useMemo(() => {
+    const map = new Map();
+    tiTaskPriorities.forEach(priority => {
+      map.set(priority.level, priority);
+    });
+    return map;
+  }, [tiTaskPriorities]);
+
+  const getPriorityLevel = (priority: string): number => {
+    switch (priority) {
+      case 'low': return 1;
+      case 'medium': return 2;
+      case 'high': return 3;
+      case 'critical': return 4;
+      default: return 2;
+    }
+  };
+
   const getActivityStatus = (progress: number) => {
     if (progress === 100) return { status: 'Completado', variant: 'default' as const };
     if (progress > 0) return { status: 'En progreso', variant: 'secondary' as const };
@@ -23,40 +52,46 @@ export function TiTaskCardsView({ tiTasks, onViewTask }: TiTaskCardsViewProps) {
   };
 
   const getStatusBadge = (task: TiTaskWithActivities) => {
-    // Use conformidad_status if available, otherwise use regular status
     const effectiveStatus = task.conformidad_status ? 'closed' : task.status;
+    const statusConfig = statusMap.get(effectiveStatus);
     
-    const statusConfig = {
-      open: { label: 'Ingresada', className: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300' },
-      in_progress: { label: 'En Proceso', className: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300' },
-      resolved: { label: 'Resuelta', className: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300' },
-      closed: { label: 'Cerrada', className: 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300' }
-    };
-
-    const config = statusConfig[effectiveStatus as keyof typeof statusConfig] || statusConfig.open;
-
-    return (
-      <Badge variant="outline" className={config.className}>
-        {config.label}
-      </Badge>
-    );
+    if (statusConfig) {
+      return (
+        <Badge 
+          variant="outline"
+          style={{ 
+            backgroundColor: statusConfig.color,
+            color: '#ffffff',
+            borderColor: statusConfig.color
+          }}
+        >
+          {statusConfig.name}
+        </Badge>
+      );
+    }
+    
+    return <Badge variant="outline">{effectiveStatus}</Badge>;
   };
 
   const getPriorityBadge = (priority: string) => {
-    const priorityConfig = {
-      critical: { label: 'Crítica', className: 'bg-red-500 text-white' },
-      high: { label: 'Alta', className: 'bg-orange-500 text-white' },
-      medium: { label: 'Media', className: 'bg-blue-500 text-white' },
-      low: { label: 'Baja', className: 'bg-green-500 text-white' }
-    };
-
-    const config = priorityConfig[priority as keyof typeof priorityConfig] || priorityConfig.medium;
-
-    return (
-      <Badge className={config.className}>
-        {config.label}
-      </Badge>
-    );
+    const level = getPriorityLevel(priority);
+    const priorityConfig = priorityMap.get(level);
+    
+    if (priorityConfig) {
+      return (
+        <Badge 
+          style={{ 
+            backgroundColor: priorityConfig.color,
+            color: '#ffffff',
+            borderColor: priorityConfig.color
+          }}
+        >
+          {priorityConfig.name}
+        </Badge>
+      );
+    }
+    
+    return <Badge variant="outline">{priority}</Badge>;
   };
 
   const formatRelativeTime = (date: Date): string => {
