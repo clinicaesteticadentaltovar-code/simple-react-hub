@@ -254,9 +254,16 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
           // Get task details for notification
           const { data: taskData } = await supabase
             .from('ti_tasks')
-            .select('code, subject')
+            .select('code, subject, description, status, priority, category')
             .eq('id', taskId)
             .single();
+
+          // Get all activities for the task
+          const { data: activitiesData } = await supabase
+            .from('ti_task_activities')
+            .select('activity_number, description, progress, completed')
+            .eq('ti_task_id', taskId)
+            .order('activity_number');
 
           if (taskData) {
             await supabase.functions.invoke('send-mention-notification', {
@@ -265,10 +272,15 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
                 task_type: 'ti_task_activity',
                 task_code: taskData.code,
                 task_subject: taskData.subject,
+                task_description: taskData.description,
+                task_status: taskData.status,
+                task_priority: taskData.priority,
+                task_category: taskData.category,
                 activity_number: nextActivityNumber,
                 mentioned_users: mentionedUsers,
                 action: 'activity_created',
-                action_description: 'Se ha creado una nueva actividad'
+                action_description: 'Se ha creado una nueva actividad',
+                activities: activitiesData || []
               }
             });
           }
@@ -465,7 +477,7 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
       if (activityData) {
         const { data: taskData } = await supabase
           .from('ti_tasks')
-          .select('code, subject, mentioned_users')
+          .select('code, subject, description, status, priority, category, mentioned_users')
           .eq('id', activityData.ti_task_id)
           .single();
 
@@ -473,6 +485,13 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
           // Extract mentioned users from updated or current description
           const descriptionToCheck = cleanUpdates.description || activityData.description;
           const mentionedUsers = extractMentionedUsers(descriptionToCheck);
+
+          // Get all activities for progress visualization
+          const { data: activitiesData } = await supabase
+            .from('ti_task_activities')
+            .select('activity_number, description, progress, completed')
+            .eq('ti_task_id', activityData.ti_task_id)
+            .order('activity_number');
           
           // Send notifications if:
           // 1. Description was updated and has mentions
@@ -488,10 +507,15 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
                   task_type: 'ti_task_activity',
                   task_code: taskData.code,
                   task_subject: taskData.subject,
+                  task_description: taskData.description,
+                  task_status: taskData.status,
+                  task_priority: taskData.priority,
+                  task_category: taskData.category,
                   activity_number: activityData.activity_number,
                   mentioned_users: mentionedUsers,
                   action: 'activity_updated',
-                  action_description: 'Se ha actualizado una actividad'
+                  action_description: 'Se ha actualizado una actividad',
+                  activities: activitiesData || []
                 }
               });
             } catch (notificationError) {
@@ -510,10 +534,15 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
                   task_type: 'ti_task_activity',
                   task_code: taskData.code,
                   task_subject: taskData.subject,
+                  task_description: taskData.description,
+                  task_status: taskData.status,
+                  task_priority: taskData.priority,
+                  task_category: taskData.category,
                   activity_number: activityData.activity_number,
                   mentioned_users: allMentionedUsers,
                   action: 'activity_completed',
-                  action_description: `Se ha completado la actividad ${activityData.activity_number}`
+                  action_description: `Se ha completado la actividad ${activityData.activity_number}`,
+                  activities: activitiesData || []
                 }
               });
             } catch (notificationError) {

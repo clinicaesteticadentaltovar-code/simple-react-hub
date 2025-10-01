@@ -174,6 +174,10 @@ export const useTiTasks = () => {
               task_type: 'ti_task',
               task_code: codeData,
               task_subject: taskData.subject || '',
+              task_description: taskData.description,
+              task_status: taskData.status,
+              task_priority: taskData.priority,
+              task_category: taskData.category,
               mentioned_users: mentionedUsers,
               action: 'task_created',
               action_description: 'Se ha creado una nueva tarea de TI'
@@ -247,15 +251,27 @@ export const useTiTasks = () => {
         const task = tiTasks.find(t => t.id === taskId);
         if (task) {
           try {
+            // Get activities for the task
+            const { data: activitiesData } = await supabase
+              .from('ti_task_activities')
+              .select('activity_number, description, progress, completed')
+              .eq('ti_task_id', taskId)
+              .order('activity_number');
+
             await supabase.functions.invoke('send-mention-notification', {
               body: {
                 task_id: taskId,
                 task_type: 'ti_task',
                 task_code: task.code,
                 task_subject: task.subject,
+                task_description: task.description,
+                task_status: task.status,
+                task_priority: task.priority,
+                task_category: task.category,
                 mentioned_users: updateData.mentioned_users,
                 action: 'task_updated',
-                action_description: 'La tarea ha sido actualizada'
+                action_description: 'La tarea ha sido actualizada',
+                activities: activitiesData || []
               }
             });
           } catch (notificationError) {
