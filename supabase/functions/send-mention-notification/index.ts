@@ -83,7 +83,7 @@ const handler = async (req: Request): Promise<Response> => {
           ${action_description ? `<p><strong>Detalles:</strong> ${action_description}</p>` : ''}
         </div>
         <p>Por favor, revisa los detalles en el sistema para mantenerte al día con los cambios.</p>
-        <p>Saludos,<br>Equipo de TI</p>
+        <p>Saludos,<br>Área de TI</p>
       `;
 
       return resend.emails.send({
