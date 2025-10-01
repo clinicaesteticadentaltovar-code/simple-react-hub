@@ -313,7 +313,7 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
     return convertTo12Hour(time24Result);
   };
 
-  // Calculate duration in days and hours
+  // Calculate duration in days, hours, and minutes
   const calculateDuration = () => {
     if (!formData.startDate || !formData.dueDate) return null;
     
@@ -333,11 +333,17 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
       dueDateTime.setHours(endHours, endMinutes, 0, 0);
     }
     
+    // Calculate total difference in milliseconds
     const diffTime = dueDateTime.getTime() - startDateTime.getTime();
-    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-    const diffHours = Math.floor((diffTime % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
     
-    return { days: diffDays, hours: diffHours };
+    // Calculate days, hours, and minutes separately
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+    const remainingAfterDays = diffTime % (1000 * 60 * 60 * 24);
+    const diffHours = Math.floor(remainingAfterDays / (1000 * 60 * 60));
+    const remainingAfterHours = remainingAfterDays % (1000 * 60 * 60);
+    const diffMinutes = Math.floor(remainingAfterHours / (1000 * 60));
+    
+    return { days: diffDays, hours: diffHours, minutes: diffMinutes };
   };
 
   const duration = calculateDuration();
@@ -352,7 +358,10 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
     if (duration.hours > 0) {
       parts.push(`${duration.hours} ${duration.hours === 1 ? 'hora' : 'horas'}`);
     }
-    return parts.length > 0 ? parts.join(' ') : '0 horas';
+    if (duration.minutes > 0) {
+      parts.push(`${duration.minutes} ${duration.minutes === 1 ? 'minuto' : 'minutos'}`);
+    }
+    return parts.length > 0 ? parts.join(' ') : '0 minutos';
   };
 
   return (
