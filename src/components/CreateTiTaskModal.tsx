@@ -30,7 +30,7 @@ export function CreateTiTaskModal({ onTaskCreated, open, onOpenChange }: CreateT
   const [attachments, setAttachments] = useState<File[]>([]);
   const { createTiTask } = useTiTasks();
   const { uploadAttachment } = useTiTaskAttachments();
-  const { tiTaskCategories, loading: categoriesLoading } = useSettings();
+  const { tiTaskCategories, systemAreas, loading: categoriesLoading } = useSettings();
   const { user } = useAuth();
   const { users, fetchUsers } = useUsers();
   const { toast } = useToast();
@@ -212,22 +212,19 @@ export function CreateTiTaskModal({ onTaskCreated, open, onOpenChange }: CreateT
               <Select
                 value={formData.area}
                 onValueChange={(value) => handleInputChange('area', value)}
+                disabled={categoriesLoading}
               >
                 <SelectTrigger>
-                  <SelectValue />
+                  <SelectValue placeholder={categoriesLoading ? "Cargando áreas..." : "Selecciona área"} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Sistemas">Sistemas</SelectItem>
-                  <SelectItem value="Contabilidad">Contabilidad</SelectItem>
-                  <SelectItem value="Recursos Humanos">Recursos Humanos</SelectItem>
-                  <SelectItem value="Ventas">Ventas</SelectItem>
-                  <SelectItem value="Marketing">Marketing</SelectItem>
-                  <SelectItem value="Administración">Administración</SelectItem>
-                  <SelectItem value="Gerencia">Gerencia</SelectItem>
-                  <SelectItem value="Finanzas">Finanzas</SelectItem>
-                  <SelectItem value="Operaciones">Operaciones</SelectItem>
-                  <SelectItem value="Logística">Logística</SelectItem>
-                  <SelectItem value="Soporte">Soporte</SelectItem>
+                  {systemAreas
+                    .filter(area => area.is_active)
+                    .map((area) => (
+                      <SelectItem key={area.id} value={area.name}>
+                        {area.name}
+                      </SelectItem>
+                    ))}
                 </SelectContent>
               </Select>
             </div>

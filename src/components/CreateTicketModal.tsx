@@ -17,7 +17,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
-import { useAreas } from "@/hooks/useAreas";
 import { useSettings } from "@/hooks/useSettings";
 import { Ticket, TicketPriority, TicketStatus, TicketCategory } from "@/types/ticket";
 import { Plus, ChevronDown, ChevronUp, User, Mail, MapPin, Briefcase, Building } from "lucide-react";
@@ -50,8 +49,7 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
     tags: ""
   });
   const { toast } = useToast();
-  const { areas, loading: areasLoading } = useAreas();
-  const { ticketCategories, loading: categoriesLoading } = useSettings();
+  const { systemAreas, ticketCategories, loading: categoriesLoading } = useSettings();
 
   // Load current user data when modal opens
   useEffect(() => {
@@ -377,17 +375,19 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
                     <Select 
                       value={formData.requesterArea} 
                       onValueChange={(value) => setFormData({ ...formData, requesterArea: value })}
-                      disabled={areasLoading}
+                      disabled={categoriesLoading}
                     >
                       <SelectTrigger>
-                        <SelectValue placeholder={areasLoading ? "Cargando áreas..." : "Selecciona área"} />
+                        <SelectValue placeholder={categoriesLoading ? "Cargando áreas..." : "Selecciona área"} />
                       </SelectTrigger>
                       <SelectContent>
-                        {areas.map((area) => (
-                          <SelectItem key={area} value={area}>
-                            {area}
-                          </SelectItem>
-                        ))}
+                        {systemAreas
+                          .filter(area => area.is_active)
+                          .map((area) => (
+                            <SelectItem key={area.id} value={area.name}>
+                              {area.name}
+                            </SelectItem>
+                          ))}
                       </SelectContent>
                     </Select>
                   </div>
