@@ -26,11 +26,11 @@ interface ActivityFormModalProps {
 }
 
 export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActivityAdded }: ActivityFormModalProps) {
-  // Get current date and time, rounded to nearest 15 minutes
+  // Get current date and time, rounded UP to nearest 15 minutes
   const getCurrentTime = () => {
     const now = new Date();
     const minutes = now.getMinutes();
-    const roundedMinutes = Math.round(minutes / 15) * 15;
+    const roundedMinutes = Math.ceil(minutes / 15) * 15;
     now.setMinutes(roundedMinutes);
     now.setSeconds(0);
     const hours = now.getHours();
@@ -45,7 +45,7 @@ export function ActivityFormModal({ taskId, activityId, isOpen, onClose, onActiv
     dueDate: '',
     startDate: getTodayDateString(),
     startTime: getCurrentTime(),
-    endTime: '',
+    endTime: getCurrentTime(),
     progress: 0,
     completionDate: '',
     completionTime: ''
