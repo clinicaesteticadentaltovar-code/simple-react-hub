@@ -28,8 +28,13 @@ import {
   Save, 
   X,
   FileText,
-  Clock
+  Clock,
+  Bell,
+  CalendarIcon
 } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
+import { TiTaskReminderModal } from './TiTaskReminderModal';
+import { ReminderFrequency } from '@/types/tiTask';
 
 interface TiTaskFormProps {
   task: TiTaskWithActivities;
@@ -49,10 +54,16 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
     sede: task.sede || 'Arequipa',
     area: task.area || 'Sistemas',
     tags: task.tags || [],
-    created_at: task.created_at
+    created_at: task.created_at,
+    reminder_date: task.reminder_date,
+    reminder_frequency: task.reminder_frequency
   });
   const [isLoading, setIsLoading] = useState(false);
   const [mentionedUsers, setMentionedUsers] = useState<string[]>([]);
+  const [showReminderModal, setShowReminderModal] = useState(false);
+  const [reminderEnabled, setReminderEnabled] = useState(
+    Boolean(task.reminder_date && task.reminder_frequency?.type !== 'none')
+  );
 
   const { updateTiTask } = useTiTasks();
   const { toast } = useToast();
@@ -99,9 +110,44 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
       sede: task.sede || 'Arequipa',
       area: task.area || 'Sistemas',
       tags: task.tags || [],
-      created_at: task.created_at
+      created_at: task.created_at,
+      reminder_date: task.reminder_date,
+      reminder_frequency: task.reminder_frequency
     });
+    setReminderEnabled(Boolean(task.reminder_date && task.reminder_frequency?.type !== 'none'));
     setIsEditing(false);
+  };
+
+  const handleReminderSave = (reminderDate: string | undefined, reminderFrequency: ReminderFrequency) => {
+    setFormData({
+      ...formData,
+      reminder_date: reminderDate,
+      reminder_frequency: reminderFrequency
+    });
+    setReminderEnabled(Boolean(reminderDate && reminderFrequency.type !== 'none'));
+  };
+
+  const handleReminderToggle = (checked: boolean) => {
+    setReminderEnabled(checked);
+    if (checked) {
+      setShowReminderModal(true);
+    } else {
+      setFormData({
+        ...formData,
+        reminder_date: undefined,
+        reminder_frequency: { type: 'none' }
+      });
+    }
+  };
+
+  const getFrequencyText = (frequency?: ReminderFrequency) => {
+    if (!frequency || frequency.type === 'none') return 'Sin recordatorio';
+    switch (frequency.type) {
+      case 'one_day_before': return '1 día antes';
+      case 'same_day': return 'Mismo día';
+      case 'three_times_daily': return '3 veces al día (9am, 1pm, 4pm)';
+      default: return 'Sin recordatorio';
+    }
   };
 
   const getStatusColor = (status: TiTaskStatus) => {
@@ -492,9 +538,85 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
               )}
             </div>
 
+            {/* Reminder Section */}
+            {isAdmin && isEditing && (
+              <>
+                <Separator className="my-4" />
+                <div className="space-y-3 p-3 border rounded-lg bg-muted/30">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Bell className="h-4 w-4 text-primary" />
+                      <Label className="text-sm font-semibold">Configurar Recordatorio</Label>
+                    </div>
+                    <Switch
+                      checked={reminderEnabled}
+                      onCheckedChange={handleReminderToggle}
+                    />
+                  </div>
+                  
+                  {reminderEnabled && formData.reminder_date && (
+                    <div className="space-y-2 text-xs">
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <CalendarIcon className="h-3 w-3" />
+                        <span>
+                          Fecha: {format(new Date(formData.reminder_date), "dd 'de' MMMM, yyyy", { locale: es })}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <Clock className="h-3 w-3" />
+                        <span>Frecuencia: {getFrequencyText(formData.reminder_frequency)}</span>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setShowReminderModal(true)}
+                        className="mt-2"
+                      >
+                        Modificar Recordatorio
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+
+            {/* Display Reminder Info when not editing */}
+            {!isEditing && task.reminder_date && task.reminder_frequency?.type !== 'none' && (
+              <>
+                <Separator className="my-4" />
+                <div className="space-y-2 p-3 border rounded-lg bg-blue-50 dark:bg-blue-900/10">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Bell className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                    <Label className="text-sm font-semibold">Recordatorio Activo</Label>
+                  </div>
+                  <div className="space-y-1 text-xs text-muted-foreground">
+                    <div className="flex items-center gap-2">
+                      <CalendarIcon className="h-3 w-3" />
+                      <span>
+                        Fecha: {format(new Date(task.reminder_date), "dd 'de' MMMM, yyyy", { locale: es })}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Clock className="h-3 w-3" />
+                      <span>Frecuencia: {getFrequencyText(task.reminder_frequency)}</span>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
           </div>
         </CardContent>
       </Card>
+
+      {/* Reminder Modal */}
+      <TiTaskReminderModal
+        open={showReminderModal}
+        onOpenChange={setShowReminderModal}
+        reminderDate={formData.reminder_date}
+        reminderFrequency={formData.reminder_frequency}
+        onSave={handleReminderSave}
+      />
     </div>
   );
 }
