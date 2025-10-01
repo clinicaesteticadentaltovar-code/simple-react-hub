@@ -13,7 +13,8 @@ import {
 import { 
   MoreHorizontal,
   ArrowUpDown,
-  Trash2
+  Trash2,
+  Archive
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -24,19 +25,24 @@ import {
 import { TiTaskWithActivities } from '@/types/tiTask';
 import { useState } from 'react';
 import { stripHtmlAndImages } from '@/utils/htmlUtils';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { Switch } from '@/components/ui/switch';
 
 interface TiTaskTableViewProps {
   tiTasks: TiTaskWithActivities[];
   onViewTask: (task: TiTaskWithActivities) => void;
   onDeleteTask?: (task: TiTaskWithActivities) => void;
+  onTaskUpdated?: () => void;
 }
 
 type SortField = 'subject' | 'created_by' | 'status' | 'priority' | 'created_at';
 type SortDirection = 'asc' | 'desc';
 
-export function TiTaskTableView({ tiTasks, onViewTask, onDeleteTask }: TiTaskTableViewProps) {
+export function TiTaskTableView({ tiTasks, onViewTask, onDeleteTask, onTaskUpdated }: TiTaskTableViewProps) {
   const [sortField, setSortField] = useState<SortField>('created_at');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
+  const [archivingTask, setArchivingTask] = useState<string | null>(null);
 
   const getStatusBadge = (task: TiTaskWithActivities) => {
     const effectiveStatus = task.conformidad_status ? 'closed' : task.status;
@@ -99,6 +105,30 @@ export function TiTaskTableView({ tiTasks, onViewTask, onDeleteTask }: TiTaskTab
     }
   });
 
+  const handleArchiveTask = async (taskId: string, shouldArchive: boolean) => {
+    setArchivingTask(taskId);
+    try {
+      const { error } = await supabase
+        .from('ti_tasks')
+        .update({ 
+          status: shouldArchive ? 'closed' : 'resolved',
+          conformidad_status: shouldArchive,
+          conformidad_date: shouldArchive ? new Date().toISOString() : null
+        })
+        .eq('id', taskId);
+
+      if (error) throw error;
+
+      toast.success(shouldArchive ? 'Tarea cerrada exitosamente' : 'Tarea reabierta');
+      onTaskUpdated?.();
+    } catch (error) {
+      console.error('Error al archivar tarea:', error);
+      toast.error('Error al actualizar la tarea');
+    } finally {
+      setArchivingTask(null);
+    }
+  };
+
   const SortableHeader = ({ field, children }: { field: SortField; children: React.ReactNode }) => (
     <TableHead>
       <Button 
@@ -125,6 +155,7 @@ export function TiTaskTableView({ tiTasks, onViewTask, onDeleteTask }: TiTaskTab
               <SortableHeader field="priority">Prioridad</SortableHeader>
               <TableHead>Progreso</TableHead>
               <SortableHeader field="created_at">Creado</SortableHeader>
+              <TableHead className="w-24">Acciones</TableHead>
               <TableHead className="w-12"></TableHead>
             </TableRow>
           </TableHeader>
@@ -183,6 +214,28 @@ export function TiTaskTableView({ tiTasks, onViewTask, onDeleteTask }: TiTaskTab
                     hour: '2-digit',
                     minute: '2-digit'
                   })}
+                </TableCell>
+                <TableCell onClick={(e) => e.stopPropagation()}>
+                  {task.status === 'resolved' && (
+                    <div className="flex items-center gap-2">
+                      <Archive className="h-4 w-4 text-muted-foreground" />
+                      <Switch
+                        checked={false}
+                        disabled={archivingTask === task.id}
+                        onCheckedChange={(checked) => handleArchiveTask(task.id, checked)}
+                      />
+                    </div>
+                  )}
+                  {task.status === 'closed' && (
+                    <div className="flex items-center gap-2">
+                      <Archive className="h-4 w-4 text-primary" />
+                      <Switch
+                        checked={true}
+                        disabled={archivingTask === task.id}
+                        onCheckedChange={(checked) => handleArchiveTask(task.id, checked)}
+                      />
+                    </div>
+                  )}
                 </TableCell>
                 <TableCell>
                   <DropdownMenu>

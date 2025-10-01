@@ -371,6 +371,7 @@ export default function TiTasks() {
                           tiTasks={displayTasks} 
                           onViewTask={handleTaskView}
                           onDeleteTask={handleDeleteTask}
+                          onTaskUpdated={refreshTiTasks}
                         />
                       )}
                       {viewMode === 'inbox' && isViewEnabled('ti-tasks', 'inbox') && (
@@ -383,6 +384,7 @@ export default function TiTasks() {
                         <TiTaskKanbanView 
                           tiTasks={displayTasks} 
                           onViewTask={handleTaskView}
+                          onTaskUpdated={refreshTiTasks}
                         />
                       )}
                     </div>
