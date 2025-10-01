@@ -484,9 +484,9 @@ export function TiTaskForm({ task, isAdmin, onTaskUpdated }: TiTaskFormProps) {
                 />
               ) : (
                 <div 
-                  className="text-xs text-muted-foreground py-1.5 px-2 bg-muted/30 rounded-md min-h-16"
+                  className="description-content text-sm py-3 px-3 bg-muted/20 rounded-md border min-h-[4rem]"
                   dangerouslySetInnerHTML={{ 
-                    __html: task.description || '<span class="text-muted-foreground">Sin descripción</span>' 
+                    __html: task.description || '<span class="text-muted-foreground italic">Sin descripción</span>' 
                   }}
                 />
               )}

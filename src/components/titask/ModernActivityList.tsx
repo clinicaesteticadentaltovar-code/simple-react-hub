@@ -302,7 +302,7 @@ export function ModernActivityList({
             ) : (
               <div className="space-y-1">
                 <div 
-                  className={`text-sm leading-relaxed prose prose-sm max-w-none ${activity.completed ? 'line-through text-muted-foreground' : ''}`}
+                  className={`description-content text-sm leading-relaxed max-w-none ${activity.completed ? 'line-through text-muted-foreground' : ''}`}
                   dangerouslySetInnerHTML={{ __html: activity.description }}
                   style={{
                     overflowWrap: 'break-word',

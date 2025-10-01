@@ -70,13 +70,13 @@ export const RichTextEditorWithMentions = ({
       }),
       Mention.configure({
         HTMLAttributes: {
-          class: 'mention bg-accent text-accent-foreground px-1 py-0.5 rounded-md text-sm',
+          class: 'mention',
         },
         renderHTML({ options, node }) {
           return [
             'span',
             {
-              class: 'mention bg-accent text-accent-foreground px-1 py-0.5 rounded-md text-sm',
+              class: 'mention',
               'data-user-id': node.attrs.id,
               'data-id': node.attrs.id,
             },
@@ -104,7 +104,7 @@ export const RichTextEditorWithMentions = ({
     },
     editorProps: {
       attributes: {
-        class: 'prose prose-sm sm:prose lg:prose-lg xl:prose-2xl mx-auto focus:outline-none min-h-[100px] p-3',
+        class: 'description-content focus:outline-none min-h-[100px] p-3',
       },
       handlePaste: (view, event, slice) => {
         const items = Array.from(event.clipboardData?.items || []);

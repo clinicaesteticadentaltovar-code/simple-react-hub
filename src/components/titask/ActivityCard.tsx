@@ -253,7 +253,7 @@ export function ActivityCard({
               </div>
             ) : (
               <div 
-                className={`text-sm prose prose-sm max-w-none ${activity.completed ? 'line-through text-muted-foreground' : ''}`}
+                className={`description-content text-sm max-w-none ${activity.completed ? 'line-through text-muted-foreground' : ''}`}
                 dangerouslySetInnerHTML={{ __html: activity.description }}
                 style={{
                   overflowWrap: 'break-word',
