@@ -25,6 +25,7 @@ import { toast } from 'sonner';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { useSettings } from '@/hooks/useSettings';
+import { translatePriority } from '@/utils/translationUtils';
 
 interface TiTaskKanbanViewProps {
   tiTasks: TiTaskWithActivities[];
@@ -119,7 +120,7 @@ export function TiTaskKanbanView({ tiTasks, onViewTask, onTaskUpdated }: TiTaskK
       );
     }
     
-    return <Badge variant="outline" className="text-xs">{priority}</Badge>;
+    return <Badge variant="outline" className="text-xs">{translatePriority(priority)}</Badge>;
   };
 
   const formatRelativeTime = (date: Date) => {

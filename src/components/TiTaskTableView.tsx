@@ -29,6 +29,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Switch } from '@/components/ui/switch';
 import { useSettings } from '@/hooks/useSettings';
+import { translateStatus, translatePriority } from '@/utils/translationUtils';
 
 interface TiTaskTableViewProps {
   tiTasks: TiTaskWithActivities[];
@@ -90,7 +91,7 @@ export function TiTaskTableView({ tiTasks, onViewTask, onDeleteTask, onTaskUpdat
       );
     }
     
-    return <Badge variant="outline">{effectiveStatus}</Badge>;
+    return <Badge variant="outline">{translateStatus(effectiveStatus)}</Badge>;
   };
 
   const getPriorityBadge = (priority: string) => {
@@ -112,7 +113,7 @@ export function TiTaskTableView({ tiTasks, onViewTask, onDeleteTask, onTaskUpdat
       );
     }
     
-    return <Badge variant="outline" className="text-xs">{priority}</Badge>;
+    return <Badge variant="outline" className="text-xs">{translatePriority(priority)}</Badge>;
   };
 
   const handleSort = (field: SortField) => {

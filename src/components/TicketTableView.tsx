@@ -37,6 +37,7 @@ import { stripHtmlAndImages } from '@/utils/htmlUtils';
 import { getEffectiveTicketStatus } from '@/utils/ticketUtils';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { useSettings } from '@/hooks/useSettings';
+import { translateStatus, translatePriority } from '@/utils/translationUtils';
 
 interface TicketTableViewProps {
   tickets: Ticket[];
@@ -98,7 +99,7 @@ export function TicketTableView({ tickets, onViewTicket, onDeleteTicket }: Ticke
       );
     }
     
-    return <Badge variant="outline">{effectiveStatus}</Badge>;
+    return <Badge variant="outline">{translateStatus(effectiveStatus)}</Badge>;
   };
 
   const getPriorityBadge = (priority: string) => {
@@ -120,7 +121,7 @@ export function TicketTableView({ tickets, onViewTicket, onDeleteTicket }: Ticke
       );
     }
     
-    return <Badge variant="outline" className="text-xs">{priority}</Badge>;
+    return <Badge variant="outline" className="text-xs">{translatePriority(priority)}</Badge>;
   };
 
   const handleSort = (field: SortField) => {

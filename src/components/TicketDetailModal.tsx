@@ -33,6 +33,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useTicketActivities } from "@/hooks/useTicketActivities";
 import { getEffectiveTicketStatus } from "@/utils/ticketUtils";
 import { useSettings } from "@/hooks/useSettings";
+import { translateStatus, translatePriority } from "@/utils/translationUtils";
 
 interface TicketDetailModalProps {
   ticket: Ticket | null;
@@ -280,7 +281,7 @@ export const TicketDetailModal = ({ ticket, open, onClose, onUpdateTicket }: Tic
                  );
                }
                
-               return <Badge variant="outline">{effectiveStatus}</Badge>;
+               return <Badge variant="outline">{translateStatus(effectiveStatus)}</Badge>;
              })()}
           </DialogTitle>
         </DialogHeader>

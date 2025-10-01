@@ -10,6 +10,7 @@ import { TiTaskWithActivities } from '@/types/tiTask';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useSettings } from '@/hooks/useSettings';
+import { translateStatus, translatePriority } from '@/utils/translationUtils';
 
 interface TiTaskCardsViewProps {
   tiTasks: TiTaskWithActivities[];
@@ -70,7 +71,7 @@ export function TiTaskCardsView({ tiTasks, onViewTask }: TiTaskCardsViewProps) {
       );
     }
     
-    return <Badge variant="outline">{effectiveStatus}</Badge>;
+    return <Badge variant="outline">{translateStatus(effectiveStatus)}</Badge>;
   };
 
   const getPriorityBadge = (priority: string) => {
@@ -91,7 +92,7 @@ export function TiTaskCardsView({ tiTasks, onViewTask }: TiTaskCardsViewProps) {
       );
     }
     
-    return <Badge variant="outline">{priority}</Badge>;
+    return <Badge variant="outline">{translatePriority(priority)}</Badge>;
   };
 
   const formatRelativeTime = (date: Date): string => {

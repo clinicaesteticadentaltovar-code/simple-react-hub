@@ -23,6 +23,7 @@ import { TiTaskWithActivities } from '@/types/tiTask';
 import { useState, useMemo } from 'react';
 import { stripHtmlAndImages } from '@/utils/htmlUtils';
 import { useSettings } from '@/hooks/useSettings';
+import { translateStatus, translatePriority } from '@/utils/translationUtils';
 
 interface TiTaskInboxViewProps {
   tiTasks: TiTaskWithActivities[];
@@ -79,7 +80,7 @@ export function TiTaskInboxView({ tiTasks, onViewTask }: TiTaskInboxViewProps) {
       );
     }
     
-    return <Badge variant="outline" className="text-xs">{effectiveStatus}</Badge>;
+    return <Badge variant="outline" className="text-xs">{translateStatus(effectiveStatus)}</Badge>;
   };
 
   const getPriorityColor = (priority: string) => {
@@ -162,7 +163,7 @@ export function TiTaskInboxView({ tiTasks, onViewTask }: TiTaskInboxViewProps) {
       );
     }
     
-    return <Badge variant="outline" className="gap-1"><AlertCircle className="h-3 w-3" />{priority}</Badge>;
+    return <Badge variant="outline" className="gap-1"><AlertCircle className="h-3 w-3" />{translatePriority(priority)}</Badge>;
   };
 
   return (

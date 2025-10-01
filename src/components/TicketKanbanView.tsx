@@ -19,6 +19,7 @@ import { useMemo } from 'react';
 import { extractFirstImage, stripHtmlAndImages } from '@/utils/htmlUtils';
 import { getEffectiveTicketStatus } from '@/utils/ticketUtils';
 import { useSettings } from '@/hooks/useSettings';
+import { translatePriority } from '@/utils/translationUtils';
 
 interface TicketKanbanViewProps {
   tickets: Ticket[];
@@ -110,7 +111,7 @@ export function TicketKanbanView({ tickets, onViewTicket }: TicketKanbanViewProp
       );
     }
     
-    return <Badge variant="outline" className="text-xs">{priority}</Badge>;
+    return <Badge variant="outline" className="text-xs">{translatePriority(priority)}</Badge>;
   };
 
   const formatRelativeTime = (date: Date) => {

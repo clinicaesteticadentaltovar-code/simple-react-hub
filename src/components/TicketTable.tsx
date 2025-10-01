@@ -18,6 +18,7 @@ import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { useSettings } from "@/hooks/useSettings";
 import { getEffectiveTicketStatus } from "@/utils/ticketUtils";
+import { translateStatus, translatePriority } from "@/utils/translationUtils";
 
 interface TicketTableProps {
   tickets: Ticket[];
@@ -157,7 +158,7 @@ export const TicketTable = ({ tickets, onViewTicket }: TicketTableProps) => {
                       );
                     }
                     
-                    return <Badge variant="outline">{effectiveStatus}</Badge>;
+                    return <Badge variant="outline">{translateStatus(effectiveStatus)}</Badge>;
                   })()}
                 </TableCell>
                 <TableCell>
@@ -179,7 +180,7 @@ export const TicketTable = ({ tickets, onViewTicket }: TicketTableProps) => {
                       );
                     }
                     
-                    return <Badge variant="outline">{ticket.priority}</Badge>;
+                    return <Badge variant="outline">{translatePriority(ticket.priority)}</Badge>;
                   })()}
                 </TableCell>
                 <TableCell>

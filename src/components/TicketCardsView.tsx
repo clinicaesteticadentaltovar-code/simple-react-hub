@@ -19,6 +19,7 @@ import { Ticket, TicketStatus } from '@/types/ticket';
 import { stripHtmlAndImages } from '@/utils/htmlUtils';
 import { getEffectiveTicketStatus } from '@/utils/ticketUtils';
 import { useSettings } from '@/hooks/useSettings';
+import { translateStatus, translatePriority } from '@/utils/translationUtils';
 import { useMemo } from 'react';
 
 interface TicketCardsViewProps {
@@ -81,7 +82,7 @@ export function TicketCardsView({ tickets, onViewTicket }: TicketCardsViewProps)
       );
     }
     
-    return <Badge variant="outline" className="font-medium">{effectiveStatus}</Badge>;
+    return <Badge variant="outline" className="font-medium">{translateStatus(effectiveStatus)}</Badge>;
   };
 
   const getPriorityBadge = (priority: string) => {
@@ -103,7 +104,7 @@ export function TicketCardsView({ tickets, onViewTicket }: TicketCardsViewProps)
       );
     }
     
-    return <Badge variant="outline" className="text-xs">{priority}</Badge>;
+    return <Badge variant="outline" className="text-xs">{translatePriority(priority)}</Badge>;
   };
 
   const isOverdue = (ticket: Ticket) => {

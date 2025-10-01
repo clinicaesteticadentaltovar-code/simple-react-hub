@@ -32,6 +32,7 @@ import { useTicketActivities } from '@/hooks/useTicketActivities';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useSettings } from '@/hooks/useSettings';
+import { translateStatus, translatePriority } from '@/utils/translationUtils';
 
 interface TicketInboxViewProps {
   tickets: Ticket[];
@@ -121,7 +122,7 @@ export function TicketInboxView({ tickets, onViewTicket }: TicketInboxViewProps)
       );
     }
     
-    return <Badge variant="outline" className="text-xs">{effectiveStatus}</Badge>;
+    return <Badge variant="outline" className="text-xs">{translateStatus(effectiveStatus)}</Badge>;
   };
 
   const getPriorityColor = (priority: string) => {
@@ -204,7 +205,7 @@ export function TicketInboxView({ tickets, onViewTicket }: TicketInboxViewProps)
       );
     }
     
-    return <Badge variant="outline" className="gap-1"><AlertCircle className="h-3 w-3" />{priority}</Badge>;
+    return <Badge variant="outline" className="gap-1"><AlertCircle className="h-3 w-3" />{translatePriority(priority)}</Badge>;
   };
 
   return (
