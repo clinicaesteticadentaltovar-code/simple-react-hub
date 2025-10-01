@@ -168,11 +168,12 @@ export const useTiTasks = () => {
 
   const updateTiTask = async (taskId: string, updates: Partial<TiTask>) => {
     try {
-      // Convert Date fields to strings for database, exclude other Date fields
-      const { created_at, updated_at, conformidad_date, mentioned_users, ...cleanUpdates } = updates;
+      // Convert Date fields to strings for database, exclude updated_at as it's auto-managed
+      const { updated_at, conformidad_date, created_at, mentioned_users, ...cleanUpdates } = updates;
       const updateData = {
         ...cleanUpdates,
         conformidad_date: conformidad_date ? conformidad_date.toISOString() : undefined,
+        created_at: created_at ? created_at.toISOString() : undefined,
         mentioned_users: mentioned_users || []
       };
 
