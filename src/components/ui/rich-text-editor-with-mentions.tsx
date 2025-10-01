@@ -2,6 +2,7 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import Link from '@tiptap/extension-link';
+import Mention from '@tiptap/extension-mention';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -17,7 +18,7 @@ import {
   AtSign,
   Check
 } from 'lucide-react';
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useUsers } from '@/hooks/useUsers';
@@ -67,6 +68,25 @@ export const RichTextEditorWithMentions = ({
           class: 'text-primary underline',
         },
       }),
+      Mention.configure({
+        HTMLAttributes: {
+          class: 'mention bg-accent text-accent-foreground px-1 py-0.5 rounded-md text-sm',
+        },
+        renderHTML({ options, node }) {
+          return [
+            'span',
+            {
+              class: 'mention bg-accent text-accent-foreground px-1 py-0.5 rounded-md text-sm',
+              'data-user-id': node.attrs.id,
+              'data-id': node.attrs.id,
+            },
+            `@${node.attrs.label}`,
+          ];
+        },
+        renderText({ node }) {
+          return `@${node.attrs.label}`;
+        },
+      }),
     ],
     content,
     onUpdate: ({ editor }) => {
@@ -102,6 +122,13 @@ export const RichTextEditorWithMentions = ({
       },
     },
   });
+
+  // Update editor content when content prop changes
+  useEffect(() => {
+    if (editor && content !== editor.getHTML()) {
+      editor.commands.setContent(content);
+    }
+  }, [content, editor]);
 
   const addImage = () => {
     if (imageUrl) {
@@ -168,8 +195,14 @@ export const RichTextEditorWithMentions = ({
   };
 
   const insertMention = (user: any) => {
-    const mentionHtml = `<span class="mention bg-accent text-accent-foreground px-1 py-0.5 rounded-md text-sm" data-user-id="${user.user_id}">@${user.full_name}</span>&nbsp;`;
-    editor?.commands.insertContent(mentionHtml);
+    // Use Tiptap's mention command to insert mentions properly
+    editor?.chain().focus().insertContent({
+      type: 'mention',
+      attrs: {
+        id: user.user_id,
+        label: user.full_name,
+      },
+    }).insertContent(' ').run();
     
     // Add to selected users for tracking
     if (!selectedUsers.includes(user.user_id)) {
