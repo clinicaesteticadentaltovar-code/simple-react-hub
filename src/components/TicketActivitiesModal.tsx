@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Calendar, CheckSquare, Plus, Trash2, Edit, Clock, Maximize2, Minimize2 } from "lucide-react";
+import { Calendar, CheckSquare, Plus, Trash2, Edit, Clock, Maximize2, Minimize2, X } from "lucide-react";
 import { format, isToday } from "date-fns";
 import { getTodayDateString, normalizeDateString, formatDateSafe, formatTimeTo12Hour, roundToNext15Minutes, addMinutesToTime, calculateDuration, formatDuration } from "@/utils/dateUtils";
 import {
@@ -164,40 +164,52 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className={cn("max-h-[90vh] overflow-auto", isExpanded ? "max-w-7xl" : "max-w-4xl")}>
-        <DialogHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <DialogTitle className="flex items-center gap-2">
-                <CheckSquare className="w-5 h-5" />
-                Actividades del Ticket {ticket.code}
+        <div className="sticky top-0 z-10 bg-background border-b pb-4 -mt-6 pt-6 -mx-6 px-6">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex-1 min-w-0">
+              <DialogTitle className="flex items-center gap-2 text-lg font-semibold">
+                <CheckSquare className="w-5 h-5 flex-shrink-0" />
+                <span className="truncate">Actividades del Ticket {ticket.code}</span>
               </DialogTitle>
-              <p className="text-muted-foreground">{ticket.subject}</p>
+              <p className="text-sm text-muted-foreground truncate mt-1">{ticket.subject}</p>
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setIsExpanded(!isExpanded)}
-              className="h-8 w-8"
-            >
-              {isExpanded ? (
-                <Minimize2 className="h-4 w-4" />
-              ) : (
-                <Maximize2 className="h-4 w-4" />
+            <div className="flex items-center gap-2 flex-shrink-0">
+              {isAdmin && (
+                <Button 
+                  onClick={() => setShowAddForm(true)} 
+                  size="sm"
+                  className="flex items-center gap-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span className="hidden sm:inline">Agregar Actividad</span>
+                </Button>
               )}
-            </Button>
-          </div>
-        </DialogHeader>
-
-        <div className="space-y-4">
-          <div className="flex justify-between items-center">
-            <h3 className="text-lg font-medium">Lista de Actividades</h3>
-            {isAdmin && !showAddForm && (
-              <Button onClick={() => setShowAddForm(true)} className="flex items-center gap-2">
-                <Plus className="w-4 h-4" />
-                Agregar Actividad
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setIsExpanded(!isExpanded)}
+                className="h-9 w-9"
+              >
+                {isExpanded ? (
+                  <Minimize2 className="h-4 w-4" />
+                ) : (
+                  <Maximize2 className="h-4 w-4" />
+                )}
               </Button>
-            )}
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={onClose}
+                className="h-9 w-9"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
+        </div>
+
+        <div className="space-y-4 mt-4">
+          <h3 className="text-lg font-medium">Lista de Actividades</h3>
 
           {showAddForm && (
             <div className="border rounded-lg p-4 space-y-4 bg-muted/50">
