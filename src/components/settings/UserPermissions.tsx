@@ -26,6 +26,7 @@ const availablePages = [
   { slug: 'chatsupport', name: 'Chat de Soporte', description: 'Chat en tiempo real con usuarios' },
   { slug: 'reports', name: 'Reportes', description: 'Visualización de reportes y estadísticas del sistema' },
   { slug: 'datareports', name: 'Reportes de Gestión', description: 'Análisis detallado de tickets y tareas de TI' },
+  { slug: 'database', name: 'Base de datos', description: 'Gestión directa de datos en tablas del sistema' },
   { slug: 'settings', name: 'Configuración', description: 'Configuraciones del sistema' },
 ];
 
