@@ -27,6 +27,7 @@ import { UserTicketPreferences } from "@/components/settings/UserTicketPreferenc
 import { EmailNotificationSettings } from "@/components/settings/EmailNotificationSettings";
 import { AutomaticReportSettings } from "@/components/settings/AutomaticReportSettings";
 import { GeneralReportSettings } from "@/components/settings/GeneralReportSettings";
+import { PageAccessSettings } from "@/components/settings/PageAccessSettings";
 
 type SettingsSection = 
   | 'general'
@@ -38,6 +39,7 @@ type SettingsSection =
   | 'reports'
   | 'views'
   | 'preferences'
+  | 'pages'
   | 'users';
 
 interface SettingsMenuItem {
@@ -101,6 +103,12 @@ const settingsMenuItems: SettingsMenuItem[] = [
     label: 'Preferencias',
     icon: UserCog,
     description: 'Preferencias de usuario'
+  },
+  {
+    id: 'pages',
+    label: 'Páginas',
+    icon: Shield,
+    description: 'Habilitar o deshabilitar páginas administrativas'
   },
   {
     id: 'users',
@@ -249,6 +257,9 @@ export default function Settings() {
             </CardContent>
           </Card>
         );
+      
+      case 'pages':
+        return <PageAccessSettings />;
       
       case 'users':
         return (

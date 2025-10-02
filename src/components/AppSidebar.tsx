@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation, NavLink } from "react-router-dom";
 import { 
   Home, 
@@ -13,6 +13,7 @@ import {
   Database
 } from "lucide-react";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
+import { useSettings } from "@/hooks/useSettings";
 import {
   Sidebar,
   SidebarContent,
@@ -44,11 +45,38 @@ export function AppSidebar() {
   const location = useLocation();
   const currentPath = location.pathname;
   const { hasAccess, loading } = useUserPermissions();
+  const { getSettingValue, loading: settingsLoading } = useSettings();
+  const [enabledPages, setEnabledPages] = useState<Record<string, boolean>>({});
 
-  // Filtrar elementos del menú basados en permisos
-  const visibleMenuItems = menuItems.filter(item => 
-    loading || hasAccess(item.permission)
-  );
+  // Load enabled pages settings
+  useEffect(() => {
+    if (!settingsLoading) {
+      const pageSettings = getSettingValue('enabled_pages', {
+        database: true
+      });
+      setEnabledPages(pageSettings);
+    }
+  }, [settingsLoading, getSettingValue]);
+
+  // Filtrar elementos del menú basados en permisos y páginas habilitadas
+  const visibleMenuItems = menuItems.filter(item => {
+    // Si está cargando, mostrar todos los items temporalmente
+    if (loading || settingsLoading) {
+      return true;
+    }
+    
+    // Verificar permisos del usuario
+    if (!hasAccess(item.permission)) {
+      return false;
+    }
+    
+    // Para la página de base de datos, verificar si está habilitada
+    if (item.permission === 'database') {
+      return enabledPages['database'] !== false;
+    }
+    
+    return true;
+  });
 
   const isActive = (path: string) => currentPath === path;
   const getNavCls = ({ isActive }: { isActive: boolean }) =>
