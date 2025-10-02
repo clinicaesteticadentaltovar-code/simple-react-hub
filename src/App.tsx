@@ -16,6 +16,7 @@ import Tickets from "./pages/Tickets";
 import Support from "./pages/Support";
 import ChatSupport from "./pages/ChatSupport";
 import DataReports from "./pages/DataReports";
+import Database from "./pages/Database";
 import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 
@@ -115,6 +116,16 @@ const App = () => (
                   <ProtectedRoute>
                     <PermissionProtectedRoute requiredPermission="reports">
                       <DataReports />
+                    </PermissionProtectedRoute>
+                  </ProtectedRoute>
+                } 
+              />
+              <Route 
+                path="/database" 
+                element={
+                  <ProtectedRoute>
+                    <PermissionProtectedRoute requiredPermission="database">
+                      <Database />
                     </PermissionProtectedRoute>
                   </ProtectedRoute>
                 } 

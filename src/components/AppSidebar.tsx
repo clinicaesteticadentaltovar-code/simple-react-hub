@@ -9,7 +9,8 @@ import {
   Bell,
   Headphones,
   MessageCircle,
-  Wrench
+  Wrench,
+  Database
 } from "lucide-react";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import {
@@ -31,6 +32,7 @@ const menuItems = [
   { title: "Tareas de TI", url: "/ti-tasks", icon: Wrench, permission: "ti-tasks" },
   { title: "Tickets", url: "/tickets", icon: Ticket, permission: "tickets" },
   { title: "Reportes de Gestión", url: "/datareports", icon: BarChart3, permission: "reports" },
+  { title: "Base de Datos", url: "/database", icon: Database, permission: "database" },
   { title: "Usuarios", url: "/users", icon: Users, permission: "users" },
   { title: "Notificaciones", url: "/notifications", icon: Bell, permission: "notifications" },
   { title: "Configuración", url: "/settings", icon: Settings, permission: "settings" },
