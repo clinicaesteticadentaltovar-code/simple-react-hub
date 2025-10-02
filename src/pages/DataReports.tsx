@@ -539,8 +539,8 @@ export default function DataReports() {
 
   // Function to render chart based on configured type
   const renderChart = (data: any, type: 'pie' | 'bar' | 'area' | 'line', options: any) => {
-    // Adjust legend position for bar charts
-    const chartOptions = type === 'bar' 
+    // Adjust legend position for bar, area and line charts
+    const chartOptions = (type === 'bar' || type === 'area' || type === 'line') 
       ? { ...options, plugins: { ...options.plugins, legend: { ...options.plugins.legend, position: 'bottom' as const } } }
       : options;
 
