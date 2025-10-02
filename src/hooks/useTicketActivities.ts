@@ -8,6 +8,8 @@ export interface TicketActivity {
   ticket_id: string;
   activity_number: number;
   description: string;
+  start_date?: string;
+  start_time?: string;
   due_date: string;
   end_time?: string;
   completed: boolean;
@@ -18,6 +20,7 @@ export interface TicketActivity {
   created_at: string;
   updated_at: string;
   progress: number;
+  duration_days?: number;
 }
 
 export const useTicketActivities = (ticketId?: string) => {
@@ -55,7 +58,10 @@ export const useTicketActivities = (ticketId?: string) => {
     description: string, 
     dueDate: string,
     progress: number = 0,
-    endTime?: string
+    endTime?: string,
+    startDate?: string,
+    startTime?: string,
+    durationDays?: number
   ) => {
     try {
       // Validate required inputs
@@ -154,9 +160,12 @@ export const useTicketActivities = (ticketId?: string) => {
         ticket_id: ticketId,
         activity_number: nextNumber,
         description: description.trim(),
+        start_date: startDate?.trim() || null,
+        start_time: startTime?.trim() || null,
         due_date: normalizedDueDate,
         end_time: endTime?.trim() || null,
         progress: validProgress,
+        duration_days: durationDays || null,
         created_by: user.user.id,
         completed: validProgress === 100,
         completed_at: validProgress === 100 ? new Date().toISOString() : null

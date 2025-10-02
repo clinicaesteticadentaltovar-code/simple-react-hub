@@ -118,6 +118,95 @@ export const formatTimeTo12Hour = (time24: string | null | undefined): string =>
 };
 
 /**
+ * Rounds time UP to the nearest 15-minute interval
+ * @param date Optional date to round, defaults to now
+ * @returns Time string in HH:MM format rounded to next 15-minute interval
+ */
+export const roundToNext15Minutes = (date?: Date): string => {
+  const now = date || new Date();
+  const minutes = now.getMinutes();
+  const hours = now.getHours();
+  
+  // Calculate minutes to add to reach next 15-minute interval
+  const remainder = minutes % 15;
+  const minutesToAdd = remainder === 0 ? 15 : 15 - remainder;
+  
+  // Add minutes
+  now.setMinutes(minutes + minutesToAdd);
+  now.setSeconds(0);
+  now.setMilliseconds(0);
+  
+  const finalHours = now.getHours();
+  const finalMinutes = now.getMinutes();
+  
+  return `${String(finalHours).padStart(2, '0')}:${String(finalMinutes).padStart(2, '0')}`;
+};
+
+/**
+ * Adds minutes to a time string
+ * @param timeString Time in HH:MM format
+ * @param minutesToAdd Number of minutes to add
+ * @returns New time string in HH:MM format
+ */
+export const addMinutesToTime = (timeString: string, minutesToAdd: number): string => {
+  const [hours, minutes] = timeString.split(':').map(Number);
+  const date = new Date();
+  date.setHours(hours, minutes, 0, 0);
+  date.setMinutes(date.getMinutes() + minutesToAdd);
+  
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+};
+
+/**
+ * Calculates duration between two dates and times
+ * @param startDate Start date in YYYY-MM-DD format
+ * @param startTime Start time in HH:MM format
+ * @param endDate End date in YYYY-MM-DD format
+ * @param endTime End time in HH:MM format
+ * @returns Object with days, hours, and minutes
+ */
+export const calculateDuration = (
+  startDate: string,
+  startTime: string,
+  endDate: string,
+  endTime: string
+): { days: number; hours: number; minutes: number; totalMinutes: number } => {
+  const start = new Date(`${startDate}T${startTime}:00`);
+  const end = new Date(`${endDate}T${endTime}:00`);
+  
+  const diffMs = end.getTime() - start.getTime();
+  const totalMinutes = Math.floor(diffMs / (1000 * 60));
+  
+  const days = Math.floor(totalMinutes / (24 * 60));
+  const remainingMinutes = totalMinutes % (24 * 60);
+  const hours = Math.floor(remainingMinutes / 60);
+  const minutes = remainingMinutes % 60;
+  
+  return { days, hours, minutes, totalMinutes };
+};
+
+/**
+ * Formats duration as a readable string
+ * @param duration Duration object with days, hours, minutes
+ * @returns Formatted string like "2 días, 3 horas, 15 minutos"
+ */
+export const formatDuration = (duration: { days: number; hours: number; minutes: number }): string => {
+  const parts: string[] = [];
+  
+  if (duration.days > 0) {
+    parts.push(`${duration.days} ${duration.days === 1 ? 'día' : 'días'}`);
+  }
+  if (duration.hours > 0) {
+    parts.push(`${duration.hours} ${duration.hours === 1 ? 'hora' : 'horas'}`);
+  }
+  if (duration.minutes > 0) {
+    parts.push(`${duration.minutes} ${duration.minutes === 1 ? 'minuto' : 'minutos'}`);
+  }
+  
+  return parts.length > 0 ? parts.join(', ') : '0 minutos';
+};
+
+/**
  * Gets current date and time info for debugging
  */
 export const getDateDebugInfo = () => {
