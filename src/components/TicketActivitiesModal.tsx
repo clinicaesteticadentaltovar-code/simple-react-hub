@@ -23,6 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
+import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
 import { useTicketActivities, TicketActivity } from "@/hooks/useTicketActivities";
 import { useAuth } from "@/hooks/useAuth";
@@ -291,14 +292,16 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
 
               <div className="space-y-2">
                 <label className="text-sm font-medium">Progreso (%)</label>
-                <Input
-                  type="number"
-                  min="0"
-                  max="100"
-                  value={newProgress}
-                  onChange={(e) => setNewProgress(Number(e.target.value))}
-                  placeholder="0"
-                />
+                <div className="space-y-2">
+                  <Slider
+                    value={[newProgress]}
+                    onValueChange={(value) => setNewProgress(value[0])}
+                    max={100}
+                    step={1}
+                    className="w-full"
+                  />
+                  <div className="text-sm text-muted-foreground text-center">{newProgress}%</div>
+                </div>
               </div>
 
               <div className="flex gap-2">
@@ -462,51 +465,59 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
                          <TableCell className="text-sm text-muted-foreground">
                            {formatTimeTo12Hour(activity.completion_time)}
                          </TableCell>
-                      <TableCell>
-                        {isAdmin && editingFullActivity === activity.id ? (
-                          <Input
-                            type="number"
-                            min="0"
-                            max="100"
-                            value={editActivityData[activity.id]?.progress ?? activity.progress}
-                            onChange={(e) => updateEditData(activity.id, 'progress', Number(e.target.value))}
-                            className="w-16"
-                          />
-                        ) : isAdmin && editingActivity === activity.id ? (
-                          <div className="flex items-center gap-1">
-                            <Input
-                              type="number"
-                              min="0"
-                              max="100"
-                              value={editProgress[activity.id] ?? activity.progress}
-                              onChange={(e) => setEditProgress(prev => ({ 
-                                ...prev, 
-                                [activity.id]: Number(e.target.value) 
-                              }))}
-                              className="w-16 h-7"
-                            />
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => handleProgressUpdate(activity.id, editProgress[activity.id] ?? activity.progress)}
-                              className="h-7 px-1"
-                            >
-                              ✓
-                            </Button>
-                          </div>
-                        ) : (
-                          <div 
-                            className={cn(
-                              "flex items-center gap-1",
-                              isAdmin && editingFullActivity !== activity.id && "cursor-pointer hover:bg-muted rounded px-1"
-                            )}
-                            onClick={() => isAdmin && editingFullActivity !== activity.id && setEditingActivity(activity.id)}
-                          >
-                            <span className="text-sm">{activity.progress}%</span>
-                            {isAdmin && editingFullActivity !== activity.id && <Edit className="w-3 h-3 opacity-50" />}
-                          </div>
-                        )}
-                      </TableCell>
+                       <TableCell>
+                         {isAdmin && editingFullActivity === activity.id ? (
+                           <div className="space-y-1 w-32">
+                             <Slider
+                               value={[editActivityData[activity.id]?.progress ?? activity.progress]}
+                               onValueChange={(value) => updateEditData(activity.id, 'progress', value[0])}
+                               max={100}
+                               step={1}
+                               className="w-full"
+                             />
+                             <div className="text-xs text-center text-muted-foreground">
+                               {editActivityData[activity.id]?.progress ?? activity.progress}%
+                             </div>
+                           </div>
+                         ) : isAdmin && editingActivity === activity.id ? (
+                           <div className="space-y-1 w-32">
+                             <div className="flex items-center gap-2">
+                               <Slider
+                                 value={[editProgress[activity.id] ?? activity.progress]}
+                                 onValueChange={(value) => setEditProgress(prev => ({ 
+                                   ...prev, 
+                                   [activity.id]: value[0]
+                                 }))}
+                                 max={100}
+                                 step={1}
+                                 className="flex-1"
+                               />
+                               <Button
+                                 size="sm"
+                                 variant="ghost"
+                                 onClick={() => handleProgressUpdate(activity.id, editProgress[activity.id] ?? activity.progress)}
+                                 className="h-7 px-2"
+                               >
+                                 ✓
+                               </Button>
+                             </div>
+                             <div className="text-xs text-center text-muted-foreground">
+                               {editProgress[activity.id] ?? activity.progress}%
+                             </div>
+                           </div>
+                         ) : (
+                           <div 
+                             className={cn(
+                               "flex items-center gap-1",
+                               isAdmin && editingFullActivity !== activity.id && "cursor-pointer hover:bg-muted rounded px-1"
+                             )}
+                             onClick={() => isAdmin && editingFullActivity !== activity.id && setEditingActivity(activity.id)}
+                           >
+                             <span className="text-sm">{activity.progress}%</span>
+                             {isAdmin && editingFullActivity !== activity.id && <Edit className="w-3 h-3 opacity-50" />}
+                           </div>
+                         )}
+                       </TableCell>
                        <TableCell>
                          <Badge variant={getActivityStatus(activity.progress).variant}>
                            {getActivityStatus(activity.progress).status}
