@@ -22,7 +22,7 @@ export interface DateRange {
   to: Date | undefined;
 }
 
-export type DateFilterType = 'all' | 'custom' | 'three_months' | 'last_month' | 'current_month';
+export type DateFilterType = 'all' | 'today' | 'custom' | 'three_months' | 'last_month' | 'current_month';
 
 interface DateFilterProps {
   value: DateFilterType;
@@ -32,6 +32,12 @@ interface DateFilterProps {
 }
 
 export const DateFilter = ({ value, dateRange, onValueChange, onDateRangeChange }: DateFilterProps) => {
+
+  const getToday = () => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return today;
+  };
 
   const getThreeMonthsAgo = () => {
     const date = new Date();
@@ -68,6 +74,10 @@ export const DateFilter = ({ value, dateRange, onValueChange, onDateRangeChange 
       case 'all':
         onDateRangeChange({ from: undefined, to: undefined });
         break;
+      case 'today':
+        const today = getToday();
+        onDateRangeChange({ from: today, to: today });
+        break;
       case 'three_months':
         onDateRangeChange({ from: getThreeMonthsAgo(), to: new Date() });
         break;
@@ -87,6 +97,8 @@ export const DateFilter = ({ value, dateRange, onValueChange, onDateRangeChange 
     switch (value) {
       case 'all':
         return 'Todas las fechas';
+      case 'today':
+        return 'Hoy';
       case 'three_months':
         return 'Hace tres meses';
       case 'last_month':
@@ -119,6 +131,9 @@ export const DateFilter = ({ value, dateRange, onValueChange, onDateRangeChange 
         <DropdownMenuContent className="bg-background border border-border shadow-lg z-50">
           <DropdownMenuItem onClick={() => handleFilterSelect('all')}>
             Todas las fechas
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => handleFilterSelect('today')}>
+            Hoy
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => handleFilterSelect('custom')}>

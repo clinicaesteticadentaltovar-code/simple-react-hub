@@ -40,8 +40,12 @@ export default function Tickets() {
   const [viewMode, setViewMode] = useState<ViewMode>('table');
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
-  const [dateFilter, setDateFilter] = useState<DateFilterType>('all');
-  const [dateRange, setDateRange] = useState<DateRange>({ from: undefined, to: undefined });
+  const [dateFilter, setDateFilter] = useState<DateFilterType>('today');
+  const [dateRange, setDateRange] = useState<DateRange>(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return { from: today, to: today };
+  });
 
   const stats = useMemo(() => ({
     total: tickets.length,
