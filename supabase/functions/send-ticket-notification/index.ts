@@ -140,6 +140,16 @@ const handler = async (req: Request): Promise<Response> => {
       console.error('Error fetching TI users:', tiError);
     }
 
+    // Get additional notification recipients
+    const { data: additionalRecipients, error: recipientsError } = await supabase
+      .from('notification_recipients')
+      .select('email')
+      .eq('active', true);
+
+    if (recipientsError) {
+      console.error('Error fetching notification recipients:', recipientsError);
+    }
+
     // Always include supervisor email and any TI users found
     const emailRecipients = ['supervisorti@livigui.com'];
     
@@ -147,6 +157,15 @@ const handler = async (req: Request): Promise<Response> => {
       tiUsers.forEach(user => {
         if (user.email && !emailRecipients.includes(user.email)) {
           emailRecipients.push(user.email);
+        }
+      });
+    }
+
+    // Add additional notification recipients from the list
+    if (additionalRecipients && additionalRecipients.length > 0) {
+      additionalRecipients.forEach(recipient => {
+        if (recipient.email && !emailRecipients.includes(recipient.email)) {
+          emailRecipients.push(recipient.email);
         }
       });
     }

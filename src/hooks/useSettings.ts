@@ -81,6 +81,15 @@ export interface UserPermission {
   can_access: boolean;
 }
 
+export interface NotificationRecipient {
+  id: string;
+  email: string;
+  full_name: string | null;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 export function useSettings() {
   const [appSettings, setAppSettings] = useState<AppSetting[]>([]);
   const [ticketCategories, setTicketCategories] = useState<TicketCategory[]>([]);
@@ -91,6 +100,7 @@ export function useSettings() {
   const [tiTaskStatuses, setTiTaskStatuses] = useState<TiTaskStatus[]>([]);
   const [systemAreas, setSystemAreas] = useState<SystemArea[]>([]);
   const [userPermissions, setUserPermissions] = useState<UserPermission[]>([]);
+  const [notificationRecipients, setNotificationRecipients] = useState<NotificationRecipient[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
@@ -108,7 +118,8 @@ export function useSettings() {
         { data: tiTaskPriorities, error: tiTaskPrioritiesError },
         { data: tiTaskStatuses, error: tiTaskStatusesError },
         { data: systemAreas, error: systemAreasError },
-        { data: permissions, error: permissionsError }
+        { data: permissions, error: permissionsError },
+        { data: recipients, error: recipientsError }
       ] = await Promise.all([
         supabase.from('app_settings').select('*').order('module, key'),
         supabase.from('ticket_categories').select('*').order('name'),
@@ -118,7 +129,8 @@ export function useSettings() {
         supabase.from('ti_task_priorities').select('*').order('level'),
         supabase.from('ti_task_statuses').select('*').order('order_index'),
         supabase.from('system_areas').select('*').order('name'),
-        supabase.from('user_permissions').select('*')
+        supabase.from('user_permissions').select('*'),
+        supabase.from('notification_recipients').select('*').eq('active', true).order('email')
       ]);
 
       if (settingsError) throw settingsError;
@@ -130,6 +142,7 @@ export function useSettings() {
       if (tiTaskStatusesError) throw tiTaskStatusesError;
       if (systemAreasError) throw systemAreasError;
       if (permissionsError) throw permissionsError;
+      if (recipientsError) throw recipientsError;
 
       setAppSettings(settings || []);
       setTicketCategories(categories || []);
@@ -140,6 +153,7 @@ export function useSettings() {
       setTiTaskStatuses(tiTaskStatuses || []);
       setSystemAreas(systemAreas || []);
       setUserPermissions(permissions || []);
+      setNotificationRecipients(recipients || []);
     } catch (error) {
       console.error('Error fetching settings:', error);
       toast({
@@ -760,6 +774,88 @@ export function useSettings() {
     }
   };
 
+  // Notification Recipients functions
+  const createNotificationRecipient = async (recipientData: { email: string; full_name?: string }) => {
+    try {
+      const { error } = await supabase
+        .from('notification_recipients')
+        .insert([{
+          email: recipientData.email,
+          full_name: recipientData.full_name || null,
+          active: true
+        }]);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Destinatario agregado",
+        description: "El destinatario ha sido agregado exitosamente"
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error creating notification recipient:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo agregar el destinatario"
+      });
+      throw error;
+    }
+  };
+
+  const updateNotificationRecipient = async (id: string, recipientData: { email?: string; full_name?: string; active?: boolean }) => {
+    try {
+      const { error } = await supabase
+        .from('notification_recipients')
+        .update(recipientData)
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Destinatario actualizado",
+        description: "El destinatario ha sido actualizado exitosamente"
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error updating notification recipient:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo actualizar el destinatario"
+      });
+      throw error;
+    }
+  };
+
+  const deleteNotificationRecipient = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from('notification_recipients')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Destinatario eliminado",
+        description: "El destinatario ha sido eliminado exitosamente"
+      });
+      
+      await fetchSettings();
+    } catch (error) {
+      console.error('Error deleting notification recipient:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo eliminar el destinatario"
+      });
+      throw error;
+    }
+  };
+
   // Get setting value helper
   const getSettingValue = (key: string, defaultValue: any = null) => {
     const setting = appSettings.find(s => s.key === key);
@@ -787,6 +883,7 @@ export function useSettings() {
     tiTaskStatuses,
     systemAreas,
     userPermissions,
+    notificationRecipients,
     loading,
     
     // Actions
@@ -813,6 +910,9 @@ export function useSettings() {
     updateSystemArea,
     deleteSystemArea,
     updateUserPermissions,
+    createNotificationRecipient,
+    updateNotificationRecipient,
+    deleteNotificationRecipient,
     getSettingValue,
     refreshSettings: fetchSettings
   };
