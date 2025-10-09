@@ -195,7 +195,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Send email to requester
     const requesterEmailResponse = await resend.emails.send({
-      from: "Soporte Livigui <support@livigui.com>",
+      from: "Soporte Livigui <soporte@livigui.com>",
       to: [requesterFinalEmail],
       subject: requesterContent.subject,
       html: requesterContent.html,
@@ -205,7 +205,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Send notification to TI team
     const tiEmailResponse = await resend.emails.send({
-      from: "Soporte Livigui <support@livigui.com>", 
+      from: "Soporte Livigui <soporte@livigui.com>", 
       to: finalRecipients,
       subject: tiContent.subject,
       html: tiContent.html,
