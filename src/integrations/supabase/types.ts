@@ -1212,49 +1212,31 @@ export type Database = {
         Args: { target_user_id: string }
         Returns: boolean
       }
-      create_admin_user: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
+      create_admin_user: { Args: never; Returns: undefined }
       generate_next_email_id: {
-        Args: Record<PropertyKey, never>
+        Args: never
         Returns: {
           next_id: string
           next_numero: number
         }[]
       }
-      generate_ti_task_code: {
-        Args: Record<PropertyKey, never>
-        Returns: string
-      }
+      generate_ti_task_code: { Args: never; Returns: string }
       generate_ticket_code: {
         Args: { area: string; sede: string }
         Returns: string
       }
-      get_user_area: {
-        Args: { _user_id: string }
-        Returns: string
-      }
+      get_user_area: { Args: { _user_id: string }; Returns: string }
       get_user_role: {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["user_role"]
       }
-      is_admin_session: {
-        Args: Record<PropertyKey, never>
-        Returns: boolean
-      }
+      is_admin_session: { Args: never; Returns: boolean }
       is_gerencia_user_safe: {
         Args: { check_user_id?: string }
         Returns: boolean
       }
-      is_ti_user_safe: {
-        Args: { check_user_id?: string }
-        Returns: boolean
-      }
-      sync_auth_users_to_profiles: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
+      is_ti_user_safe: { Args: { check_user_id?: string }; Returns: boolean }
+      sync_auth_users_to_profiles: { Args: never; Returns: undefined }
       users_same_area: {
         Args: { user1_id: string; user2_id: string }
         Returns: boolean
