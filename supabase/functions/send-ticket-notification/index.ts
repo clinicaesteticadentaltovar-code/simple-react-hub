@@ -129,6 +129,17 @@ const handler = async (req: Request): Promise<Response> => {
 
     console.log(`Sending ${type} notification for ticket:`, ticketId);
 
+    // Get ticket details including description
+    const { data: ticket, error: ticketError } = await supabase
+      .from('tickets')
+      .select('description')
+      .eq('id', ticketId)
+      .single();
+
+    if (ticketError) {
+      console.error('Error fetching ticket details:', ticketError);
+    }
+
     // Get TI users to send notifications
     const { data: tiUsers, error: tiError } = await supabase
       .from('profiles')
@@ -190,7 +201,8 @@ const handler = async (req: Request): Promise<Response> => {
       messageContent,
       progress,
       activityDueDate,
-      activityEndTime
+      activityEndTime,
+      description: ticket?.description
     });
 
     // Send email to requester
@@ -299,6 +311,7 @@ function generateEmailContent(type: string, data: any): { requesterContent: any,
                 <div style="display: grid; gap: 8px;">
                   <p style="margin: 5px 0;"><strong>Código:</strong> <span style="font-family: monospace; background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">${data.ticketCode}</span></p>
                   <p style="margin: 5px 0;"><strong>Asunto:</strong> ${data.subject}</p>
+                  ${data.description ? `<p style="margin: 5px 0;"><strong>Descripción:</strong> ${data.description}</p>` : ''}
                   <p style="margin: 5px 0;"><strong>Estado:</strong> 
                     <span style="background: ${statusColor.bg}; color: ${statusColor.text}; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">
                       ${statusColor.label}
@@ -313,6 +326,8 @@ function generateEmailContent(type: string, data: any): { requesterContent: any,
                   ${data.assignee ? `<p style="margin: 5px 0;"><strong>Asignado a:</strong> ${data.assignee}</p>` : '<p style="margin: 5px 0;"><strong>Estado:</strong> <span style="color: #64748b;">Pendiente de asignación</span></p>'}
                 </div>
               </div>
+              
+              <p style="color: #475569;">📨 Este mensaje es informativo para dar seguimiento presione el botón Revisar Ticket 🎟️ e ingrese con sus credenciales</p>
               
               ${reviewButtonHtml}
               
@@ -337,6 +352,7 @@ function generateEmailContent(type: string, data: any): { requesterContent: any,
                 <div style="display: grid; gap: 8px;">
                   <p style="margin: 5px 0;"><strong>Código:</strong> <span style="font-family: monospace; background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">${data.ticketCode}</span></p>
                   <p style="margin: 5px 0;"><strong>Asunto:</strong> ${data.subject}</p>
+                  ${data.description ? `<p style="margin: 5px 0;"><strong>Descripción:</strong> ${data.description}</p>` : ''}
                   <p style="margin: 5px 0;"><strong>Solicitante:</strong> ${data.requester} <span style="color: #64748b;">(${data.requesterEmail})</span></p>
                   <p style="margin: 5px 0;"><strong>Estado:</strong> 
                     <span style="background: ${statusColor.bg}; color: ${statusColor.text}; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">
@@ -353,9 +369,9 @@ function generateEmailContent(type: string, data: any): { requesterContent: any,
                 </div>
               </div>
               
-              ${reviewButtonHtml}
+              <p style="color: #475569;">📨 Este mensaje es informativo para dar seguimiento presione el botón Revisar Ticket 🎟️ e ingrese con sus credenciales</p>
               
-              <p style="color: #dc2626; font-weight: 600;">⏰ Por favor, revisa y asigna este ticket lo antes posible.</p>
+              ${reviewButtonHtml}
               ${footerHtml}
             </div>
           `
