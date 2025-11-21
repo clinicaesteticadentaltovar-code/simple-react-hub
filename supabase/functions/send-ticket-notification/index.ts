@@ -140,6 +140,22 @@ const handler = async (req: Request): Promise<Response> => {
       console.error('Error fetching ticket details:', ticketError);
     }
 
+    // Get activities for all_activities_completed notification
+    let activities = null;
+    if (type === 'all_activities_completed') {
+      const { data: activitiesData, error: activitiesError } = await supabase
+        .from('ticket_activities')
+        .select('description, due_date, completion_date, completion_time')
+        .eq('ticket_id', ticketId)
+        .order('activity_number', { ascending: true });
+
+      if (activitiesError) {
+        console.error('Error fetching ticket activities:', activitiesError);
+      } else {
+        activities = activitiesData;
+      }
+    }
+
     // Get TI users to send notifications
     const { data: tiUsers, error: tiError } = await supabase
       .from('profiles')
@@ -202,7 +218,8 @@ const handler = async (req: Request): Promise<Response> => {
       progress,
       activityDueDate,
       activityEndTime,
-      description: ticket?.description
+      description: ticket?.description,
+      activities
     });
 
     // Send email to requester
@@ -591,6 +608,24 @@ function generateEmailContent(type: string, data: any): { requesterContent: any,
       };
 
     case 'all_activities_completed':
+      // Generate activities list HTML
+      let activitiesListHtml = '';
+      if (data.activities && data.activities.length > 0) {
+        activitiesListHtml = `
+          <div style="background: #f9fafb; border-radius: 8px; padding: 16px; margin: 20px 0;">
+            <h3 style="margin: 0 0 12px 0; color: #374151; font-size: 16px;">📋 Actividades Completadas:</h3>
+            <ul style="margin: 0; padding-left: 20px; color: #6b7280;">
+              ${data.activities.map((activity: any, index: number) => `
+                <li style="margin: 8px 0;">
+                  <strong>Actividad ${index + 1}:</strong> ${activity.description}
+                  ${activity.completion_date ? `<br><span style="font-size: 12px; color: #10b981;">✓ Completado: ${new Date(activity.completion_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}${activity.completion_time ? ` a las ${activity.completion_time}` : ''}</span>` : ''}
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+        `;
+      }
+      
       return {
         requesterContent: {
           subject: `✅ Ticket ${data.ticketCode} - Actividades Completadas - Solicitud de Conformidad`,
@@ -615,6 +650,8 @@ function generateEmailContent(type: string, data: any): { requesterContent: any,
                   <p style="margin: 4px 0; color: #6b7280;"><strong>Asunto:</strong> ${data.subject}</p>
                   <p style="margin: 4px 0; color: #6b7280;"><strong>Estado:</strong> <span style="color: #10b981; font-weight: 600;">Resuelto</span></p>
                 </div>
+                
+                ${activitiesListHtml}
                 
                 <div style="background: #fef3c7; border: 1px solid #fbbf24; border-radius: 8px; padding: 16px; margin: 20px 0;">
                   <h3 style="margin: 0 0 12px 0; color: #92400e; font-size: 16px;">🔔 Acción Requerida</h3>
@@ -668,6 +705,8 @@ function generateEmailContent(type: string, data: any): { requesterContent: any,
                   <p style="margin: 4px 0; color: #6b7280;"><strong>Solicitante:</strong> ${data.requester} (${data.requesterEmail})</p>
                   <p style="margin: 4px 0; color: #6b7280;"><strong>Estado:</strong> <span style="color: #10b981; font-weight: 600;">Resuelto</span></p>
                 </div>
+                
+                ${activitiesListHtml}
                 
                 <div style="text-align: center; margin: 24px 0;">
                   <a href="https://ticketdesk.livigui.com/auth" style="background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 600; display: inline-block;">
