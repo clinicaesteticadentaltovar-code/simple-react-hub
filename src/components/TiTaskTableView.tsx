@@ -149,16 +149,47 @@ export function TiTaskTableView({ tiTasks, onViewTask, onDeleteTask, onTaskUpdat
   const handleArchiveTask = async (taskId: string, shouldArchive: boolean) => {
     setArchivingTask(taskId);
     try {
+      const newStatus = shouldArchive ? 'closed' : 'resolved';
+      
       const { error } = await supabase
         .from('ti_tasks')
         .update({ 
-          status: shouldArchive ? 'closed' : 'resolved',
+          status: newStatus,
           conformidad_status: shouldArchive,
           conformidad_date: shouldArchive ? new Date().toISOString() : null
         })
         .eq('id', taskId);
 
       if (error) throw error;
+
+      // Send notification email when task is resolved
+      if (newStatus === 'resolved') {
+        try {
+          // Get task details for notification
+          const { data: taskData } = await supabase
+            .from('ti_tasks')
+            .select('code, subject, assignee, priority, category')
+            .eq('id', taskId)
+            .single();
+
+          if (taskData) {
+            await supabase.functions.invoke('send-ti-task-notification', {
+              body: {
+                type: 'ti_task_resolved',
+                tiTaskId: taskId,
+                taskCode: taskData.code,
+                subject: taskData.subject,
+                assignee: taskData.assignee,
+                priority: taskData.priority,
+                category: taskData.category
+              }
+            });
+          }
+        } catch (notificationError) {
+          console.error('Error sending task resolved notification:', notificationError);
+          // Don't fail the status update if notification fails
+        }
+      }
 
       toast.success(shouldArchive ? 'Tarea cerrada exitosamente' : 'Tarea reabierta');
       onTaskUpdated?.();

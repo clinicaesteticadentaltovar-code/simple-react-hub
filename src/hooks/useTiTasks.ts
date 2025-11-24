@@ -190,6 +190,24 @@ export const useTiTasks = () => {
         }
       }
 
+      // Send notification email for TI task creation
+      try {
+        await supabase.functions.invoke('send-ti-task-notification', {
+          body: {
+            type: 'ti_task_created',
+            tiTaskId: data.id,
+            taskCode: codeData,
+            subject: taskData.subject || '',
+            assignee: taskData.assignee,
+            priority: taskData.priority || 'medium',
+            category: taskData.category || 'Desarrollo'
+          }
+        });
+      } catch (notificationError) {
+        console.error('Error sending TI task creation notification:', notificationError);
+        // Don't fail the creation if notification fails
+      }
+
       toast({
         title: "Éxito",
         description: "Tarea de TI creada correctamente",
