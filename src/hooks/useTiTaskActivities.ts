@@ -242,6 +242,35 @@ export const useTiTaskActivities = (tiTaskId?: string) => {
         return null;
       }
 
+      // Send notification email for activity added
+      try {
+        // Get task details for notification
+        const { data: taskData } = await supabase
+          .from('ti_tasks')
+          .select('code, subject, assignee, priority, category')
+          .eq('id', taskId)
+          .single();
+
+        if (taskData) {
+          await supabase.functions.invoke('send-ti-task-notification', {
+            body: {
+              type: 'activity_added',
+              tiTaskId: taskId,
+              taskCode: taskData.code,
+              subject: taskData.subject,
+              assignee: taskData.assignee,
+              priority: taskData.priority,
+              category: taskData.category,
+              activityDescription: description.trim(),
+              progress: validProgress
+            }
+          });
+        }
+      } catch (notificationError) {
+        console.error('Error sending activity added notification:', notificationError);
+        // Don't fail the activity creation if notification fails
+      }
+
       toast({
         title: "Éxito",
         description: "Actividad agregada correctamente",

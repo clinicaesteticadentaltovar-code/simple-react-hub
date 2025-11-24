@@ -157,18 +157,19 @@ const handler = async (req: Request): Promise<Response> => {
       console.error('Error fetching TI users:', tiError);
     }
 
-    // Get additional notification recipients
+    // Get additional notification recipients (only active)
     const { data: additionalRecipients, error: recipientsError } = await supabase
       .from('notification_recipients')
-      .select('email')
+      .select('email, is_bcc')
       .eq('active', true);
 
     if (recipientsError) {
       console.error('Error fetching notification recipients:', recipientsError);
     }
 
-    // Build email recipients list
+    // Build email recipients lists (normal and BCC)
     const emailRecipients = ['supervisorti@livigui.com'];
+    const bccRecipients: string[] = [];
     
     if (tiUsers && tiUsers.length > 0) {
       tiUsers.forEach(user => {
@@ -180,16 +181,28 @@ const handler = async (req: Request): Promise<Response> => {
 
     if (additionalRecipients && additionalRecipients.length > 0) {
       additionalRecipients.forEach(recipient => {
-        if (recipient.email && !emailRecipients.includes(recipient.email)) {
-          emailRecipients.push(recipient.email);
+        if (recipient.email) {
+          if (recipient.is_bcc) {
+            // Add to BCC list if not already included
+            if (!bccRecipients.includes(recipient.email)) {
+              bccRecipients.push(recipient.email);
+            }
+          } else {
+            // Add to normal recipients if not already included
+            if (!emailRecipients.includes(recipient.email)) {
+              emailRecipients.push(recipient.email);
+            }
+          }
         }
       });
     }
 
-    // Add creator email if not already included
-    if (creatorEmail && !emailRecipients.includes(creatorEmail)) {
+    // Add creator email if not already included in either list
+    if (creatorEmail && !emailRecipients.includes(creatorEmail) && !bccRecipients.includes(creatorEmail)) {
       emailRecipients.push(creatorEmail);
     }
+
+    console.log('Email recipients:', { to: emailRecipients, bcc: bccRecipients });
 
     // Generate email content based on notification type
     const emailContent = generateEmailContent(type, {
@@ -209,13 +222,20 @@ const handler = async (req: Request): Promise<Response> => {
       creatorEmail
     });
 
-    // Send email to all recipients
-    const emailResponse = await resend.emails.send({
+    // Send email to all recipients (including BCC)
+    const emailPayload: any = {
       from: "Tareas TI Livigui <support@livigui.com>",
       to: emailRecipients,
       subject: emailContent.subject,
       html: emailContent.html,
-    });
+    };
+
+    // Add BCC if there are any BCC recipients
+    if (bccRecipients.length > 0) {
+      emailPayload.bcc = bccRecipients;
+    }
+
+    const emailResponse = await resend.emails.send(emailPayload);
 
     console.log("TI Task notification email sent:", emailResponse);
 
