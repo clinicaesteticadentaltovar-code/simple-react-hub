@@ -51,40 +51,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           
           // Defer database operations to prevent callback deadlocks
           setTimeout(async () => {
-            try {
-              // For Azure/Microsoft users, just update last_login and status
-              if (session.user.app_metadata?.provider === 'azure') {
+              try {
+                // For all providers, only update session-related fields to avoid overwriting
+                // manually edited profile data like full_name, area or email.
                 await supabase
                   .from('profiles')
-                  .update({ 
+                  .update({
                     last_login: new Date().toISOString(),
                     status: 'En Línea',
-                    full_name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || null,
-                    email: session.user.email
                   })
                   .eq('user_id', session.user.id);
-              } else {
-                // For regular signups, upsert with full data
-                await supabase
-                  .from('profiles')
-                  .upsert({ 
-                    user_id: session.user.id,
-                    last_login: new Date().toISOString(),
-                    status: 'En Línea',
-                    full_name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || null,
-                    email: session.user.email,
-                    area: session.user.user_metadata?.area || 'No especificada'
-                  }, { 
-                    onConflict: 'user_id' 
-                  });
+              } catch (error) {
+                console.error('Error updating profile session info:', error);
               }
-            } catch (error) {
-              console.error('Error updating profile:', error);
-            }
-          }, 0);
-        }
-        
-        if (event === 'SIGNED_OUT') {
+            }, 0);
+          }
+          
+          if (event === 'SIGNED_OUT') {
           // Defer database operations to prevent callback deadlocks
           setTimeout(async () => {
             if (session?.user) {
