@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Mail, Bell, Plus, Trash2, UserPlus } from "lucide-react";
+import { Mail, Bell, Plus, Trash2, UserPlus, Ticket } from "lucide-react";
 import { useSettings } from "@/hooks/useSettings";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -25,7 +25,7 @@ interface NotificationSetting {
   description: string;
 }
 
-const notificationSettings: NotificationSetting[] = [
+const ticketNotificationSettings: NotificationSetting[] = [
   {
     key: "email_notifications_ticket_created",
     label: "Nuevo Ticket Creado",
@@ -58,6 +58,29 @@ const notificationSettings: NotificationSetting[] = [
   }
 ];
 
+const tiTaskNotificationSettings: NotificationSetting[] = [
+  {
+    key: "email_notifications_ti_task_created",
+    label: "Nueva Tarea de TI Creada",
+    description: "Enviar notificación cuando se crea una nueva tarea de TI"
+  },
+  {
+    key: "email_notifications_ti_task_activity_added",
+    label: "Actividad Agregada",
+    description: "Enviar notificación cuando se agrega una actividad a una tarea de TI"
+  },
+  {
+    key: "email_notifications_ti_task_activity_completed",
+    label: "Actividad Completada",
+    description: "Enviar notificación cuando se completa una actividad de tarea de TI"
+  },
+  {
+    key: "email_notifications_ti_task_resolved",
+    label: "Tarea Resuelta",
+    description: "Enviar notificación cuando una tarea de TI se marca como resuelta"
+  }
+];
+
 export function EmailNotificationSettings() {
   const { 
     appSettings, 
@@ -76,7 +99,7 @@ export function EmailNotificationSettings() {
 
   useEffect(() => {
     const newSettings: Record<string, boolean> = {};
-    notificationSettings.forEach(setting => {
+    [...ticketNotificationSettings, ...tiTaskNotificationSettings].forEach(setting => {
       newSettings[setting.key] = getSettingValue(setting.key, true);
     });
     setSettings(newSettings);
@@ -169,19 +192,20 @@ export function EmailNotificationSettings() {
 
   return (
     <div className="space-y-6">
+      {/* Notificaciones de Tickets */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Mail className="h-5 w-5" />
-            Configuración de Notificaciones por Correo
+            <Ticket className="h-5 w-5" />
+            Notificaciones de Tickets
           </CardTitle>
           <CardDescription>
-            Configura cuándo el sistema debe enviar notificaciones por correo electrónico
+            Configura cuándo enviar notificaciones por correo para eventos de tickets
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="space-y-4">
-            {notificationSettings.map((setting, index) => (
+            {ticketNotificationSettings.map((setting, index) => (
               <div key={setting.key}>
                 <div className="flex items-center justify-between space-x-2">
                   <div className="space-y-0.5">
@@ -198,19 +222,56 @@ export function EmailNotificationSettings() {
                     onCheckedChange={(checked) => handleToggleSetting(setting.key, checked)}
                   />
                 </div>
-                {index < notificationSettings.length - 1 && <Separator className="mt-4" />}
+                {index < ticketNotificationSettings.length - 1 && <Separator className="mt-4" />}
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Notificaciones de Tareas de TI */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Bell className="h-5 w-5" />
+            Notificaciones de Tareas de TI
+          </CardTitle>
+          <CardDescription>
+            Configura cuándo enviar notificaciones por correo para eventos de tareas de TI
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="space-y-4">
+            {tiTaskNotificationSettings.map((setting, index) => (
+              <div key={setting.key}>
+                <div className="flex items-center justify-between space-x-2">
+                  <div className="space-y-0.5">
+                    <Label htmlFor={setting.key} className="text-base font-medium">
+                      {setting.label}
+                    </Label>
+                    <p className="text-sm text-muted-foreground">
+                      {setting.description}
+                    </p>
+                  </div>
+                  <Switch
+                    id={setting.key}
+                    checked={settings[setting.key] || false}
+                    onCheckedChange={(checked) => handleToggleSetting(setting.key, checked)}
+                  />
+                </div>
+                {index < tiTaskNotificationSettings.length - 1 && <Separator className="mt-4" />}
               </div>
             ))}
           </div>
 
-          <div className="mt-6 p-4 bg-muted/50 rounded-lg">
+          <div className="mt-6 p-4 bg-blue-500/10 rounded-lg border border-blue-500/20">
             <div className="flex items-start gap-2">
-              <Bell className="h-4 w-4 text-muted-foreground mt-0.5" />
-              <div className="text-sm text-muted-foreground">
-                <p className="font-medium">Nota importante:</p>
-                <p>
-                  Las notificaciones se enviarán tanto al solicitante del ticket como al equipo de TI. 
-                  Asegúrate de que la configuración de Resend esté correctamente establecida.
+              <Bell className="h-4 w-4 text-blue-500 mt-0.5" />
+              <div className="text-sm">
+                <p className="font-medium text-blue-500">Información importante:</p>
+                <p className="text-muted-foreground mt-1">
+                  Las notificaciones de tareas de TI incluirán siempre un cuadro detallado con todas las actividades,
+                  mostrando número, descripción, fecha planificada, progreso y estado con colores distintivos.
                 </p>
               </div>
             </div>
