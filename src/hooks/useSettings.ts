@@ -86,6 +86,7 @@ export interface NotificationRecipient {
   email: string;
   full_name: string | null;
   active: boolean;
+  is_bcc: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -130,7 +131,7 @@ export function useSettings() {
         supabase.from('ti_task_statuses').select('*').order('order_index'),
         supabase.from('system_areas').select('*').order('name'),
         supabase.from('user_permissions').select('*'),
-        supabase.from('notification_recipients').select('*').eq('active', true).order('email')
+        supabase.from('notification_recipients').select('*').order('email')
       ]);
 
       if (settingsError) throw settingsError;
@@ -804,7 +805,7 @@ export function useSettings() {
     }
   };
 
-  const updateNotificationRecipient = async (id: string, recipientData: { email?: string; full_name?: string; active?: boolean }) => {
+  const updateNotificationRecipient = async (id: string, recipientData: { email?: string; full_name?: string; active?: boolean; is_bcc?: boolean }) => {
     try {
       const { error } = await supabase
         .from('notification_recipients')
