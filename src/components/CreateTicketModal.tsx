@@ -33,6 +33,7 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
   const [attachments, setAttachments] = useState<Array<{ name: string; url: string; size: number; tempPath?: string }>>([]);
   const [pendingTicketId, setPendingTicketId] = useState<string | null>(null);
   const [showRequesterDetails, setShowRequesterDetails] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { uploadAttachment } = useTickets();
   const [formData, setFormData] = useState({
     code: "",
@@ -55,8 +56,15 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
   useEffect(() => {
     if (open) {
       loadUserData();
+      // Set default category to "Incidencia General" if available, otherwise "Incidencia"
+      const defaultCategory = ticketCategories.find(cat => 
+        cat.name === "Incidencia General" && cat.is_active
+      );
+      if (defaultCategory) {
+        setFormData(prev => ({ ...prev, category: "Incidencia General" as TicketCategory }));
+      }
     }
-  }, [open]);
+  }, [open, ticketCategories]);
 
   const loadUserData = async () => {
     try {
@@ -146,6 +154,8 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    if (isSubmitting) return; // Prevenir múltiples envíos
+    
     if (!formData.subject || !formData.description || !formData.requester || !formData.requesterEmail) {
       toast({
         title: "Error",
@@ -155,7 +165,30 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
       return;
     }
 
+    setIsSubmitting(true);
+
     try {
+      // Verificar si ya existe un ticket con el mismo asunto del mismo usuario
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data: existingTickets } = await supabase
+          .from('tickets')
+          .select('id, subject')
+          .eq('created_by', user.id)
+          .eq('subject', formData.subject)
+          .limit(1);
+
+        if (existingTickets && existingTickets.length > 0) {
+          toast({
+            title: "Error",
+            description: "Ya tienes un ticket con el mismo asunto. Por favor, usa un asunto diferente.",
+            variant: "destructive"
+          });
+          setIsSubmitting(false);
+          return;
+        }
+      }
+
       const newTicket = {
         subject: formData.subject,
         description: formData.description,
@@ -199,6 +232,8 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
         description: "No se pudo crear el ticket.",
         variant: "destructive"
       });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -454,8 +489,9 @@ export const CreateTicketModal = ({ onCreateTicket }: CreateTicketModalProps) =>
             type="submit" 
             className="bg-gradient-primary hover:bg-primary-hover"
             onClick={handleSubmit}
+            disabled={isSubmitting}
           >
-            Crear Ticket
+            {isSubmitting ? "Creando..." : "Crear Ticket"}
           </Button>
         </div>
       </DialogContent>
