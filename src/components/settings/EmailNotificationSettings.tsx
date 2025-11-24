@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Mail, Bell, Plus, Trash2, UserPlus, Ticket } from "lucide-react";
+import { Mail, Bell, Plus, Trash2, UserPlus, Ticket, PauseCircle, PlayCircle, EyeOff } from "lucide-react";
 import { useSettings } from "@/hooks/useSettings";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -88,6 +88,7 @@ export function EmailNotificationSettings() {
     updateAppSetting,
     notificationRecipients,
     createNotificationRecipient,
+    updateNotificationRecipient,
     deleteNotificationRecipient
   } = useSettings();
   const { toast } = useToast();
@@ -185,6 +186,46 @@ export function EmailNotificationSettings() {
       toast({
         title: "Error",
         description: "No se pudo eliminar el destinatario.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleToggleActive = async (id: string, currentActive: boolean) => {
+    try {
+      await updateNotificationRecipient(id, { active: !currentActive });
+      
+      toast({
+        title: currentActive ? "Destinatario suspendido" : "Destinatario activado",
+        description: currentActive 
+          ? "Este destinatario no recibirá notificaciones temporalmente."
+          : "Este destinatario volverá a recibir notificaciones.",
+      });
+    } catch (error) {
+      console.error('Error toggling recipient active status:', error);
+      toast({
+        title: "Error",
+        description: "No se pudo actualizar el estado del destinatario.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleToggleBcc = async (id: string, currentBcc: boolean) => {
+    try {
+      await updateNotificationRecipient(id, { is_bcc: !currentBcc });
+      
+      toast({
+        title: currentBcc ? "CCO desactivado" : "CCO activado",
+        description: currentBcc
+          ? "Este destinatario será visible en las notificaciones."
+          : "Este destinatario estará en copia oculta (CCO).",
+      });
+    } catch (error) {
+      console.error('Error toggling recipient BCC status:', error);
+      toast({
+        title: "Error",
+        description: "No se pudo actualizar el estado CCO del destinatario.",
         variant: "destructive",
       });
     }
@@ -348,17 +389,50 @@ export function EmailNotificationSettings() {
                     className="flex items-center justify-between p-3 bg-muted/30 rounded-lg border"
                   >
                     <div className="flex-1">
-                      <p className="font-medium">{recipient.full_name || "Sin nombre"}</p>
+                      <div className="flex items-center gap-2">
+                        <p className="font-medium">{recipient.full_name || "Sin nombre"}</p>
+                        {!recipient.active && (
+                          <span className="text-xs px-2 py-0.5 bg-orange-500/10 text-orange-500 rounded-full border border-orange-500/20">
+                            Suspendido
+                          </span>
+                        )}
+                        {recipient.is_bcc && (
+                          <span className="text-xs px-2 py-0.5 bg-blue-500/10 text-blue-500 rounded-full border border-blue-500/20">
+                            CCO
+                          </span>
+                        )}
+                      </div>
                       <p className="text-sm text-muted-foreground">{recipient.email}</p>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setRecipientToDelete(recipient.id)}
-                      className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleToggleActive(recipient.id, recipient.active)}
+                        className={recipient.active ? "text-orange-500 hover:text-orange-600 hover:bg-orange-500/10" : "text-green-500 hover:text-green-600 hover:bg-green-500/10"}
+                        title={recipient.active ? "Suspender notificaciones" : "Activar notificaciones"}
+                      >
+                        {recipient.active ? <PauseCircle className="h-4 w-4" /> : <PlayCircle className="h-4 w-4" />}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleToggleBcc(recipient.id, recipient.is_bcc)}
+                        className={recipient.is_bcc ? "text-blue-500 hover:text-blue-600 hover:bg-blue-500/10" : "text-muted-foreground hover:text-foreground hover:bg-muted"}
+                        title={recipient.is_bcc ? "Quitar de CCO" : "Poner en CCO"}
+                      >
+                        <EyeOff className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setRecipientToDelete(recipient.id)}
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                        title="Eliminar destinatario"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </div>
