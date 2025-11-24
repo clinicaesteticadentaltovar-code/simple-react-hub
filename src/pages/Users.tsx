@@ -112,20 +112,19 @@ const Users = () => {
     if (!selectedUser) return;
 
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({
-          full_name: updatedUser.full_name,
-          area: updatedUser.area,
-          cargo: updatedUser.cargo,
-          sede: updatedUser.sede,
-          role: updatedUser.role,
-        })
-        .eq('user_id', selectedUser.user_id);
+      // Use the secure database function instead of direct table update
+      const { data, error } = await supabase.rpc('update_user_profile', {
+        target_user_id: selectedUser.user_id,
+        new_full_name: updatedUser.full_name || selectedUser.full_name,
+        new_area: updatedUser.area || selectedUser.area,
+        new_cargo: updatedUser.cargo || selectedUser.cargo || null,
+        new_sede: updatedUser.sede || selectedUser.sede || 'Arequipa',
+        new_role: updatedUser.role || selectedUser.role,
+      });
 
       if (error) throw error;
 
-      // Update local state
+      // Update local state with the returned data
       setUsers(users.map(user =>
         user.user_id === selectedUser.user_id
           ? { ...user, ...updatedUser }
@@ -139,11 +138,14 @@ const Users = () => {
 
       setIsEditModalOpen(false);
       setSelectedUser(null);
+      
+      // Refetch to ensure we have the latest data
+      fetchUsers();
     } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Error",
-        description: "No se pudo actualizar el usuario",
+        description: error.message || "No se pudo actualizar el usuario",
       });
       console.error('Error updating user:', error);
     }

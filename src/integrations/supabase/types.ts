@@ -1237,6 +1237,17 @@ export type Database = {
       }
       is_ti_user_safe: { Args: { check_user_id?: string }; Returns: boolean }
       sync_auth_users_to_profiles: { Args: never; Returns: undefined }
+      update_user_profile: {
+        Args: {
+          new_area: string
+          new_cargo?: string
+          new_full_name: string
+          new_role?: Database["public"]["Enums"]["user_role"]
+          new_sede?: string
+          target_user_id: string
+        }
+        Returns: Json
+      }
       users_same_area: {
         Args: { user1_id: string; user2_id: string }
         Returns: boolean
