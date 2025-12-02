@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Calendar, CheckSquare, Plus, Trash2, Edit, Clock, Maximize2, Minimize2, X } from "lucide-react";
+import { Calendar, CheckSquare, Plus, Trash2, Edit, Clock, X } from "lucide-react";
 import { format, isToday } from "date-fns";
 import { getTodayDateString, normalizeDateString, formatDateSafe, formatTimeTo12Hour, roundToNext15Minutes, addMinutesToTime, calculateDuration, formatDuration } from "@/utils/dateUtils";
 import {
@@ -61,7 +61,6 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
   const [editProgress, setEditProgress] = useState<{ [key: string]: number }>({});
   const [editingFullActivity, setEditingFullActivity] = useState<string | null>(null);
   const [editActivityData, setEditActivityData] = useState<{[key: string]: Partial<TicketActivity>}>({});
-  const [isExpanded, setIsExpanded] = useState(false);
 
   // Initialize form with defaults when it opens
   useEffect(() => {
@@ -163,7 +162,7 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className={cn("max-h-[90vh] overflow-auto", isExpanded ? "max-w-7xl" : "max-w-4xl")}>
+      <DialogContent className="w-[95vw] max-w-[95vw] max-h-[90vh] overflow-auto">
         <div className="sticky top-0 z-10 bg-background border-b pb-4 -mt-6 pt-6 -mx-6 px-6">
           <div className="flex items-center justify-between gap-4">
             <div className="flex-1 min-w-0">
@@ -184,18 +183,6 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
                   <span className="hidden sm:inline">Agregar Actividad</span>
                 </Button>
               )}
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={() => setIsExpanded(!isExpanded)}
-                className="h-9 w-9"
-              >
-                {isExpanded ? (
-                  <Minimize2 className="h-4 w-4" />
-                ) : (
-                  <Maximize2 className="h-4 w-4" />
-                )}
-              </Button>
               <Button
                 variant="ghost"
                 size="icon"
@@ -389,8 +376,8 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
               No hay actividades asignadas a este ticket
             </div>
           ) : (
-            <div className="border rounded-lg">
-              <Table>
+            <div className="border rounded-lg overflow-x-auto">
+              <Table className="min-w-[1200px]">
                 <TableHeader>
                   <TableRow>
                      <TableHead className="w-12">Completado</TableHead>
