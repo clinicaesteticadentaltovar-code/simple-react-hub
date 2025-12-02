@@ -211,147 +211,176 @@ export const TicketActivitiesModal = ({ ticket, open, onClose }: TicketActivitie
         <div className="space-y-4 mt-4">
           <h3 className="text-lg font-medium">Lista de Actividades</h3>
 
-          {showAddForm && (
-            <div className="border rounded-lg p-4 space-y-4 bg-muted/50">
-              <h4 className="font-medium">Nueva Actividad</h4>
+          {/* Modal de Nueva Actividad a pantalla completa */}
+          <Dialog open={showAddForm} onOpenChange={(open) => {
+            if (!open) {
+              setShowAddForm(false);
+              setNewDescription("");
+              setNewStartDate(undefined);
+              setNewStartTime("");
+              setNewDueDate(undefined);
+              setNewEndTime("");
+              setNewProgress(0);
+              setDuration(null);
+            }
+          }}>
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-auto">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <Plus className="w-5 h-5" />
+                  Nueva Actividad - {ticket.code}
+                </DialogTitle>
+              </DialogHeader>
               
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Descripción</label>
-                <Textarea
-                  placeholder="Descripción de la actividad..."
-                  value={newDescription}
-                  onChange={(e) => setNewDescription(e.target.value)}
-                  rows={3}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-6 py-4">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Fecha de Inicio</label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className={cn(
-                          "w-full justify-start text-left font-normal",
-                          !newStartDate && "text-muted-foreground"
-                        )}
-                      >
-                        <Calendar className="mr-2 h-4 w-4" />
-                        {newStartDate ? format(newStartDate, "dd/MM/yyyy") : "Seleccionar fecha"}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <CalendarComponent
-                        mode="single"
-                        selected={newStartDate}
-                        onSelect={setNewStartDate}
-                        initialFocus
-                        className={cn("p-3 pointer-events-auto")}
-                      />
-                    </PopoverContent>
-                  </Popover>
+                  <label className="text-sm font-medium">Descripción</label>
+                  <Textarea
+                    placeholder="Descripción de la actividad..."
+                    value={newDescription}
+                    onChange={(e) => setNewDescription(e.target.value)}
+                    rows={4}
+                  />
                 </div>
 
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Hora de Inicio</label>
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-muted-foreground" />
-                    <Input
-                      type="time"
-                      value={newStartTime}
-                      onChange={(e) => setNewStartTime(e.target.value)}
-                      className="w-32"
-                    />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Fecha de Inicio</label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className={cn(
+                            "w-full justify-start text-left font-normal",
+                            !newStartDate && "text-muted-foreground"
+                          )}
+                        >
+                          <Calendar className="mr-2 h-4 w-4" />
+                          {newStartDate ? format(newStartDate, "dd/MM/yyyy") : "Seleccionar fecha"}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <CalendarComponent
+                          mode="single"
+                          selected={newStartDate}
+                          onSelect={setNewStartDate}
+                          initialFocus
+                          className={cn("p-3 pointer-events-auto")}
+                        />
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Hora de Inicio</label>
+                    <div className="flex items-center gap-2">
+                      <Clock className="w-4 h-4 text-muted-foreground" />
+                      <Input
+                        type="time"
+                        value={newStartTime}
+                        onChange={(e) => setNewStartTime(e.target.value)}
+                        className="flex-1"
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Fecha Planificada</label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className={cn(
-                          "w-full justify-start text-left font-normal",
-                          !newDueDate && "text-muted-foreground"
-                        )}
-                      >
-                        <Calendar className="mr-2 h-4 w-4" />
-                        {newDueDate ? format(newDueDate, "dd/MM/yyyy") : "Seleccionar fecha"}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <CalendarComponent
-                        mode="single"
-                        selected={newDueDate}
-                        onSelect={setNewDueDate}
-                        initialFocus
-                        className={cn("p-3 pointer-events-auto")}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Fecha Planificada</label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className={cn(
+                            "w-full justify-start text-left font-normal",
+                            !newDueDate && "text-muted-foreground"
+                          )}
+                        >
+                          <Calendar className="mr-2 h-4 w-4" />
+                          {newDueDate ? format(newDueDate, "dd/MM/yyyy") : "Seleccionar fecha"}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <CalendarComponent
+                          mode="single"
+                          selected={newDueDate}
+                          onSelect={setNewDueDate}
+                          initialFocus
+                          className={cn("p-3 pointer-events-auto")}
+                        />
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Hora Planificada</label>
+                    <div className="flex items-center gap-2">
+                      <Clock className="w-4 h-4 text-muted-foreground" />
+                      <Input
+                        type="time"
+                        value={newEndTime}
+                        onChange={(e) => setNewEndTime(e.target.value)}
+                        className="flex-1"
                       />
-                    </PopoverContent>
-                  </Popover>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Hora Planificada</label>
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-muted-foreground" />
-                    <Input
-                      type="time"
-                      value={newEndTime}
-                      onChange={(e) => setNewEndTime(e.target.value)}
-                      className="w-32"
-                    />
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Duración</label>
-                <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-md">
-                  <Clock className="w-4 h-4 text-muted-foreground" />
-                  <span className="text-sm font-medium">
-                    {duration ? formatDuration(duration) : 'No calculada'}
-                  </span>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Progreso (%)</label>
                 <div className="space-y-2">
+                  <label className="text-sm font-medium">Duración Calculada</label>
+                  <div className="flex items-center gap-2 p-4 bg-muted/50 rounded-lg border">
+                    <Clock className="w-5 h-5 text-muted-foreground" />
+                    <span className="text-base font-medium">
+                      {duration ? formatDuration(duration) : 'Seleccione fechas y horas'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <label className="text-sm font-medium">Progreso Inicial: {newProgress}%</label>
                   <Slider
                     value={[newProgress]}
                     onValueChange={(value) => setNewProgress(value[0])}
                     max={100}
-                    step={1}
+                    step={5}
                     className="w-full"
                   />
-                  <div className="text-sm text-muted-foreground text-center">{newProgress}%</div>
+                  <div className="flex justify-between text-xs text-muted-foreground">
+                    <span>0%</span>
+                    <span>50%</span>
+                    <span>100%</span>
+                  </div>
+                </div>
+
+                <div className="flex gap-3 pt-4 border-t">
+                  <Button 
+                    onClick={handleAddActivity} 
+                    disabled={!newDescription.trim() || !newDueDate || !newStartDate}
+                    className="flex-1"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Agregar Actividad
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    onClick={() => {
+                      setShowAddForm(false);
+                      setNewDescription("");
+                      setNewStartDate(undefined);
+                      setNewStartTime("");
+                      setNewDueDate(undefined);
+                      setNewEndTime("");
+                      setNewProgress(0);
+                      setDuration(null);
+                    }}
+                  >
+                    Cancelar
+                  </Button>
                 </div>
               </div>
-
-              <div className="flex gap-2">
-                <Button onClick={handleAddActivity} disabled={!newDescription.trim() || !newDueDate || !newStartDate}>
-                  Agregar
-                </Button>
-                <Button variant="outline" onClick={() => {
-                  setShowAddForm(false);
-                  setNewDescription("");
-                  setNewStartDate(undefined);
-                  setNewStartTime("");
-                  setNewDueDate(undefined);
-                  setNewEndTime("");
-                  setNewProgress(0);
-                  setDuration(null);
-                }}>
-                  Cancelar
-                </Button>
-              </div>
-            </div>
-          )}
+            </DialogContent>
+          </Dialog>
 
           {isLoading ? (
             <div className="text-center py-8">Cargando actividades...</div>
