@@ -16,6 +16,7 @@ import Tickets from "./pages/Tickets";
 import Support from "./pages/Support";
 import ChatSupport from "./pages/ChatSupport";
 import DataReports from "./pages/DataReports";
+import ReportDesigner from "./pages/ReportDesigner";
 import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 
@@ -125,6 +126,16 @@ const App = () => (
                   <ProtectedRoute>
                     <PermissionProtectedRoute requiredPermission="settings">
                       <Settings />
+                    </PermissionProtectedRoute>
+                  </ProtectedRoute>
+                } 
+              />
+              <Route 
+                path="/report-designer" 
+                element={
+                  <ProtectedRoute>
+                    <PermissionProtectedRoute requiredPermission="report-designer">
+                      <ReportDesigner />
                     </PermissionProtectedRoute>
                   </ProtectedRoute>
                 } 
