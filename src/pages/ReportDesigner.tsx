@@ -19,17 +19,7 @@ export default function ReportDesigner() {
   const [selectedReport, setSelectedReport] = useState<ReportType>(null);
 
   if (selectedReport === "maintenance") {
-    return (
-      <div className="space-y-6">
-        <div className="flex items-center gap-4">
-          <Button variant="outline" onClick={() => setSelectedReport(null)}>
-            ← Volver a plantillas
-          </Button>
-          <h1 className="text-2xl font-bold">Diseñador de Informe de Mantenimiento</h1>
-        </div>
-        <MaintenanceReportDesigner />
-      </div>
-    );
+    return <MaintenanceReportDesigner onBack={() => setSelectedReport(null)} />;
   }
 
   return (
