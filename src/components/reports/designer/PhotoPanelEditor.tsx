@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { GripVertical, Plus, Trash2, ChevronDown, ChevronUp } from "lucide-react";
+import { GripVertical, Plus, Trash2, ChevronDown, ChevronUp, AlignLeft, AlignCenter, AlignRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,7 +8,8 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { PhotoConfig, ReportTemplateConfig } from "@/types/reportDesigner";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { PhotoConfig, ReportTemplateConfig, TextAlignment } from "@/types/reportDesigner";
 
 interface PhotoPanelEditorProps {
   photoPanel: ReportTemplateConfig['photoPanel'];
@@ -92,6 +93,27 @@ export function PhotoPanelEditor({ photoPanel, onUpdate }: PhotoPanelEditorProps
                     value={photoPanel.title}
                     onChange={(e) => handleChange('title', e.target.value)}
                   />
+                </div>
+
+                {/* Alineación */}
+                <div className="space-y-2">
+                  <Label>Alineación del Panel</Label>
+                  <ToggleGroup
+                    type="single"
+                    value={photoPanel.alignment}
+                    onValueChange={(value: TextAlignment) => value && handleChange('alignment', value)}
+                    className="justify-start"
+                  >
+                    <ToggleGroupItem value="left" aria-label="Alinear a la izquierda">
+                      <AlignLeft className="h-4 w-4" />
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="center" aria-label="Centrar">
+                      <AlignCenter className="h-4 w-4" />
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="right" aria-label="Alinear a la derecha">
+                      <AlignRight className="h-4 w-4" />
+                    </ToggleGroupItem>
+                  </ToggleGroup>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">

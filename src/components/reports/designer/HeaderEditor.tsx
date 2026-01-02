@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Upload, Image } from "lucide-react";
+import { Upload, Image, AlignLeft, AlignCenter, AlignRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -7,7 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { HeaderConfig, fontFamilies, fontSizes } from "@/types/reportDesigner";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { HeaderConfig, TextAlignment, fontFamilies, fontSizes } from "@/types/reportDesigner";
 
 interface HeaderEditorProps {
   header: HeaderConfig;
@@ -32,6 +33,27 @@ export function HeaderEditor({ header, onUpdate }: HeaderEditorProps) {
         <CardTitle className="text-lg">Configuración del Encabezado</CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
+        {/* Alineación */}
+        <div className="space-y-2">
+          <Label className="text-sm font-medium">Alineación del Encabezado</Label>
+          <ToggleGroup
+            type="single"
+            value={header.alignment}
+            onValueChange={(value: TextAlignment) => value && handleChange('alignment', value)}
+            className="justify-start"
+          >
+            <ToggleGroupItem value="left" aria-label="Alinear a la izquierda">
+              <AlignLeft className="h-4 w-4" />
+            </ToggleGroupItem>
+            <ToggleGroupItem value="center" aria-label="Centrar">
+              <AlignCenter className="h-4 w-4" />
+            </ToggleGroupItem>
+            <ToggleGroupItem value="right" aria-label="Alinear a la derecha">
+              <AlignRight className="h-4 w-4" />
+            </ToggleGroupItem>
+          </ToggleGroup>
+        </div>
+
         {/* Logo */}
         <div className="space-y-4">
           <Label className="text-sm font-medium">Logo</Label>

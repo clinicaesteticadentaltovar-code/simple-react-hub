@@ -52,6 +52,7 @@ export function MaintenanceReportDesigner({ onBack }: MaintenanceReportDesignerP
       titleFontFamily: 'Arial',
       titleFontWeight: 'bold',
       titleColor: '#000000',
+      alignment: 'left',
       layout: 'horizontal',
       columns: 2,
       labelWidth: 35,

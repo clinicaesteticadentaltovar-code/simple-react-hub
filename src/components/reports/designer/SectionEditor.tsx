@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { GripVertical, ChevronDown, ChevronUp, Plus, Settings, Eye, EyeOff } from "lucide-react";
+import { GripVertical, ChevronDown, ChevronUp, Plus, Settings, Eye, EyeOff, AlignLeft, AlignCenter, AlignRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,8 +8,9 @@ import { Slider } from "@/components/ui/slider";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { FieldEditor } from "./FieldEditor";
-import { SectionConfig, ReportField, SectionLayout, fontFamilies, fontSizes } from "@/types/reportDesigner";
+import { SectionConfig, ReportField, SectionLayout, TextAlignment, fontFamilies, fontSizes } from "@/types/reportDesigner";
 
 interface SectionEditorProps {
   section: SectionConfig;
@@ -130,6 +131,27 @@ export function SectionEditor({
                           value={section.name}
                           onChange={(e) => handleChange('name', e.target.value)}
                         />
+                      </div>
+
+                      {/* Alineación */}
+                      <div className="space-y-2">
+                        <Label>Alineación de la Sección</Label>
+                        <ToggleGroup
+                          type="single"
+                          value={section.alignment}
+                          onValueChange={(value: TextAlignment) => value && handleChange('alignment', value)}
+                          className="justify-start"
+                        >
+                          <ToggleGroupItem value="left" aria-label="Alinear a la izquierda">
+                            <AlignLeft className="h-4 w-4" />
+                          </ToggleGroupItem>
+                          <ToggleGroupItem value="center" aria-label="Centrar">
+                            <AlignCenter className="h-4 w-4" />
+                          </ToggleGroupItem>
+                          <ToggleGroupItem value="right" aria-label="Alinear a la derecha">
+                            <AlignRight className="h-4 w-4" />
+                          </ToggleGroupItem>
+                        </ToggleGroup>
                       </div>
 
                       {/* Layout de la sección */}
@@ -313,6 +335,7 @@ export function SectionEditor({
                       <span>Anchos: <strong>{section.labelWidth}% / {section.valueWidth}%</strong></span>
                     )}
                     <span>Ancho tabla: <strong>{section.tableWidth}%</strong></span>
+                    <span>Alineación: <strong>{section.alignment === 'left' ? 'Izquierda' : section.alignment === 'center' ? 'Centro' : 'Derecha'}</strong></span>
                   </div>
                 </div>
 
