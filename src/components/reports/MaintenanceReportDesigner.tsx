@@ -52,6 +52,11 @@ export function MaintenanceReportDesigner({ onBack }: MaintenanceReportDesignerP
       titleFontFamily: 'Arial',
       titleFontWeight: 'bold',
       titleColor: '#000000',
+      layout: 'horizontal',
+      columns: 2,
+      labelWidth: 35,
+      valueWidth: 65,
+      tableWidth: 100,
       fields: [],
     };
     setTemplate((prev) => ({

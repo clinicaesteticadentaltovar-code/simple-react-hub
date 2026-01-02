@@ -107,16 +107,21 @@ export function TemplatePreview({ template }: TemplatePreviewProps) {
             >
               {section.name}
             </h2>
-            <table className="w-full border-collapse border border-black">
+            
+            {/* Tabla con ancho configurable */}
+            <table 
+              className="border-collapse border border-black"
+              style={{ width: `${section.tableWidth}%` }}
+            >
               <tbody>
-                {section.fields
-                  .sort((a, b) => a.order - b.order)
-                  .map((field) => (
-                    <tr key={field.id}>
-                      {field.type === 'textarea' ? (
-                        <>
+                {section.layout === 'vertical' ? (
+                  // Layout vertical: etiqueta en una fila, valor en la siguiente
+                  section.fields
+                    .sort((a, b) => a.order - b.order)
+                    .map((field) => (
+                      <>
+                        <tr key={`${field.id}_label`}>
                           <td
-                            colSpan={2}
                             className="border border-black p-2"
                             style={{
                               fontFamily: field.fontFamily,
@@ -128,63 +133,62 @@ export function TemplatePreview({ template }: TemplatePreviewProps) {
                           >
                             {field.label}
                           </td>
-                        </>
-                      ) : (
-                        <>
+                        </tr>
+                        <tr key={`${field.id}_value`}>
                           <td
-                            className="border border-black p-2"
-                            style={{
-                              fontFamily: field.fontFamily,
-                              fontSize: field.fontSize,
-                              fontWeight: 'bold',
-                              backgroundColor: field.bgColor,
-                              color: field.textColor,
-                              width: `${field.labelWidth}%`,
-                            }}
-                          >
-                            {field.label}
-                          </td>
-                          <td
-                            className="border border-black p-2"
+                            className="border border-black p-2 min-h-[40px]"
                             style={{
                               fontFamily: field.fontFamily,
                               fontSize: field.fontSize,
                               fontWeight: field.fontWeight,
                               fontStyle: field.fontStyle,
                               color: field.textColor,
-                              width: `${field.valueWidth}%`,
                             }}
                           >
                             <span className="text-gray-400 italic">
-                              {field.placeholder || '(valor)'}
+                              {field.placeholder || '(contenido)'}
                             </span>
                           </td>
-                        </>
-                      )}
-                    </tr>
-                  ))}
-                {section.fields.some((f) => f.type === 'textarea') &&
+                        </tr>
+                      </>
+                    ))
+                ) : (
+                  // Layout horizontal: etiqueta y valor en la misma fila
                   section.fields
-                    .filter((f) => f.type === 'textarea')
+                    .sort((a, b) => a.order - b.order)
                     .map((field) => (
-                      <tr key={`${field.id}_value`}>
+                      <tr key={field.id}>
                         <td
-                          colSpan={2}
-                          className="border border-black p-2 min-h-[40px]"
+                          className="border border-black p-2"
+                          style={{
+                            fontFamily: field.fontFamily,
+                            fontSize: field.fontSize,
+                            fontWeight: 'bold',
+                            backgroundColor: field.bgColor,
+                            color: field.textColor,
+                            width: `${section.labelWidth}%`,
+                          }}
+                        >
+                          {field.label}
+                        </td>
+                        <td
+                          className="border border-black p-2"
                           style={{
                             fontFamily: field.fontFamily,
                             fontSize: field.fontSize,
                             fontWeight: field.fontWeight,
                             fontStyle: field.fontStyle,
                             color: field.textColor,
+                            width: `${section.valueWidth}%`,
                           }}
                         >
                           <span className="text-gray-400 italic">
-                            {field.placeholder || '(contenido)'}
+                            {field.placeholder || '(valor)'}
                           </span>
                         </td>
                       </tr>
-                    ))}
+                    ))
+                )}
               </tbody>
             </table>
           </div>
