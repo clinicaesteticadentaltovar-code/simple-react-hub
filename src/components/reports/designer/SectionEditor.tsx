@@ -4,11 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { FieldEditor } from "./FieldEditor";
-import { SectionConfig, ReportField, fontFamilies, fontSizes } from "@/types/reportDesigner";
+import { SectionConfig, ReportField, SectionLayout, fontFamilies, fontSizes } from "@/types/reportDesigner";
 
 interface SectionEditorProps {
   section: SectionConfig;
@@ -55,8 +56,6 @@ export function SectionEditor({
       type: 'text',
       required: false,
       order: section.fields.length,
-      labelWidth: 35,
-      valueWidth: 65,
       fontSize: 11,
       fontFamily: 'Arial',
       fontWeight: 'normal',
@@ -120,7 +119,7 @@ export function SectionEditor({
                       <Settings className="h-4 w-4" />
                     </Button>
                   </DialogTrigger>
-                  <DialogContent>
+                  <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
                       <DialogTitle>Configurar Sección</DialogTitle>
                     </DialogHeader>
@@ -132,6 +131,85 @@ export function SectionEditor({
                           onChange={(e) => handleChange('name', e.target.value)}
                         />
                       </div>
+
+                      {/* Layout de la sección */}
+                      <div className="space-y-2">
+                        <Label>Tipo de Layout</Label>
+                        <Select
+                          value={section.layout}
+                          onValueChange={(value: SectionLayout) => handleChange('layout', value)}
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="horizontal">Horizontal (Etiqueta | Valor)</SelectItem>
+                            <SelectItem value="vertical">Vertical (Etiqueta arriba, Valor abajo)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {/* Configuración de columnas y anchos */}
+                      <div className="space-y-4 p-4 border rounded-lg bg-muted/30">
+                        <Label className="text-sm font-medium">Configuración de Tabla</Label>
+                        
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <Label className="text-xs text-muted-foreground">Número de Columnas</Label>
+                            <Select
+                              value={String(section.columns)}
+                              onValueChange={(value) => handleChange('columns', parseInt(value))}
+                            >
+                              <SelectTrigger>
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="1">1 columna</SelectItem>
+                                <SelectItem value="2">2 columnas</SelectItem>
+                                <SelectItem value="3">3 columnas</SelectItem>
+                                <SelectItem value="4">4 columnas</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className="space-y-2">
+                            <Label className="text-xs text-muted-foreground">Ancho de Tabla: {section.tableWidth}%</Label>
+                            <Slider
+                              value={[section.tableWidth]}
+                              onValueChange={([value]) => handleChange('tableWidth', value)}
+                              min={50}
+                              max={100}
+                              step={5}
+                            />
+                          </div>
+                        </div>
+
+                        {section.layout === 'horizontal' && (
+                          <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                              <Label className="text-xs text-muted-foreground">Ancho Columna Etiquetas: {section.labelWidth}%</Label>
+                              <Slider
+                                value={[section.labelWidth]}
+                                onValueChange={([value]) => handleChange('labelWidth', value)}
+                                min={10}
+                                max={90}
+                                step={5}
+                              />
+                            </div>
+                            <div className="space-y-2">
+                              <Label className="text-xs text-muted-foreground">Ancho Columna Valores: {section.valueWidth}%</Label>
+                              <Slider
+                                value={[section.valueWidth]}
+                                onValueChange={([value]) => handleChange('valueWidth', value)}
+                                min={10}
+                                max={90}
+                                step={5}
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Tipografía del título */}
                       <div className="grid grid-cols-3 gap-4">
                         <div className="space-y-2">
                           <Label className="text-xs">Fuente Título</Label>
@@ -226,6 +304,18 @@ export function SectionEditor({
 
             <CollapsibleContent>
               <CardContent className="pt-4 px-0">
+                {/* Info de configuración de sección */}
+                <div className="mb-4 p-3 bg-muted/50 rounded-lg text-sm text-muted-foreground">
+                  <div className="flex flex-wrap gap-4">
+                    <span>Layout: <strong>{section.layout === 'horizontal' ? 'Horizontal' : 'Vertical'}</strong></span>
+                    <span>Columnas: <strong>{section.columns}</strong></span>
+                    {section.layout === 'horizontal' && (
+                      <span>Anchos: <strong>{section.labelWidth}% / {section.valueWidth}%</strong></span>
+                    )}
+                    <span>Ancho tabla: <strong>{section.tableWidth}%</strong></span>
+                  </div>
+                </div>
+
                 <div className="space-y-2">
                   {section.fields
                     .sort((a, b) => a.order - b.order)

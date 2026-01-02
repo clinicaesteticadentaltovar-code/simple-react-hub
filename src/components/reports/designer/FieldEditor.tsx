@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Slider } from "@/components/ui/slider";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -35,12 +34,9 @@ export function FieldEditor({ field, onUpdate, onDelete, isDragging, dragHandleP
         <GripVertical className="h-5 w-5 text-muted-foreground" />
       </div>
 
-      <div className="flex-1 grid grid-cols-3 gap-4 items-center">
+      <div className="flex-1 grid grid-cols-2 gap-4 items-center">
         <div className="font-medium text-sm truncate">{field.label}</div>
         <div className="text-sm text-muted-foreground capitalize">{field.type}</div>
-        <div className="text-sm text-muted-foreground">
-          {field.labelWidth}% / {field.valueWidth}%
-        </div>
       </div>
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -116,33 +112,6 @@ export function FieldEditor({ field, onUpdate, onDelete, isDragging, dragHandleP
                 />
               </div>
             )}
-
-            {/* Anchos de Columna */}
-            <div className="space-y-4">
-              <Label className="text-sm font-medium">Anchos de Columna</Label>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground">Ancho Etiqueta: {field.labelWidth}%</Label>
-                  <Slider
-                    value={[field.labelWidth]}
-                    onValueChange={([value]) => handleChange('labelWidth', value)}
-                    min={10}
-                    max={90}
-                    step={5}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground">Ancho Valor: {field.valueWidth}%</Label>
-                  <Slider
-                    value={[field.valueWidth]}
-                    onValueChange={([value]) => handleChange('valueWidth', value)}
-                    min={10}
-                    max={90}
-                    step={5}
-                  />
-                </div>
-              </div>
-            </div>
 
             {/* Tipografía */}
             <div className="space-y-4">

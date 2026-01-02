@@ -1,6 +1,7 @@
 // Types for the Report Designer
 
 export type FieldType = 'text' | 'date' | 'number' | 'select' | 'textarea';
+export type SectionLayout = 'horizontal' | 'vertical'; // horizontal = label | value, vertical = label arriba, value abajo
 
 export interface ReportField {
   id: string;
@@ -11,8 +12,6 @@ export interface ReportField {
   maxLength?: number;
   required: boolean;
   order: number;
-  labelWidth: number; // percentage
-  valueWidth: number; // percentage
   fontSize: number;
   fontFamily: string;
   fontWeight: 'normal' | 'bold';
@@ -61,6 +60,12 @@ export interface SectionConfig {
   titleFontFamily: string;
   titleFontWeight: 'normal' | 'bold';
   titleColor: string;
+  // Configuración de layout y columnas a nivel de sección
+  layout: SectionLayout;
+  columns: number; // número de columnas para la tabla
+  labelWidth: number; // porcentaje para columnas de etiquetas
+  valueWidth: number; // porcentaje para columnas de valores
+  tableWidth: number; // porcentaje del ancho de la tabla respecto al contenedor
   fields: ReportField[];
 }
 
@@ -107,14 +112,19 @@ export const defaultMaintenanceTemplate: ReportTemplateConfig = {
       titleFontFamily: 'Arial',
       titleFontWeight: 'bold',
       titleColor: '#000000',
+      layout: 'horizontal',
+      columns: 2,
+      labelWidth: 35,
+      valueWidth: 65,
+      tableWidth: 100,
       fields: [
-        { id: 'fechaInforme', label: 'Fecha del Informe', type: 'date', required: true, order: 0, labelWidth: 35, valueWidth: 65, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
-        { id: 'nombreUsuario', label: 'Nombre del Usuario', type: 'text', placeholder: 'Ej: Maciel Apaza', required: true, order: 1, labelWidth: 35, valueWidth: 65, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
-        { id: 'areaUsuario', label: 'Área del Usuario', type: 'text', placeholder: 'Ej: SSOMA', required: true, order: 2, labelWidth: 35, valueWidth: 65, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
-        { id: 'codigoEquipo', label: 'Código del Equipo', type: 'text', placeholder: 'Ej: LA-LAP-015', required: true, order: 3, labelWidth: 35, valueWidth: 65, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
-        { id: 'nombreEquipo', label: 'Nombre del Equipo', type: 'text', placeholder: 'Ej: Laptop', required: true, order: 4, labelWidth: 35, valueWidth: 65, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
-        { id: 'nroOrdenMantenimiento', label: 'Nro. Orden de Mantenimiento', type: 'text', placeholder: 'Ej: 035', required: false, order: 5, labelWidth: 35, valueWidth: 65, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
-        { id: 'tipoMantenimiento', label: 'Tipo de Mantenimiento', type: 'select', options: ['Preventivo – Interno', 'Preventivo – Externo', 'Correctivo – Interno', 'Correctivo – Externo'], required: true, order: 6, labelWidth: 35, valueWidth: 65, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
+        { id: 'fechaInforme', label: 'Fecha del Informe', type: 'date', required: true, order: 0, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
+        { id: 'nombreUsuario', label: 'Nombre del Usuario', type: 'text', placeholder: 'Ej: Maciel Apaza', required: true, order: 1, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
+        { id: 'areaUsuario', label: 'Área del Usuario', type: 'text', placeholder: 'Ej: SSOMA', required: true, order: 2, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
+        { id: 'codigoEquipo', label: 'Código del Equipo', type: 'text', placeholder: 'Ej: LA-LAP-015', required: true, order: 3, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
+        { id: 'nombreEquipo', label: 'Nombre del Equipo', type: 'text', placeholder: 'Ej: Laptop', required: true, order: 4, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
+        { id: 'nroOrdenMantenimiento', label: 'Nro. Orden de Mantenimiento', type: 'text', placeholder: 'Ej: 035', required: false, order: 5, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
+        { id: 'tipoMantenimiento', label: 'Tipo de Mantenimiento', type: 'select', options: ['Preventivo – Interno', 'Preventivo – Externo', 'Correctivo – Interno', 'Correctivo – Externo'], required: true, order: 6, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
       ],
     },
     {
@@ -126,12 +136,17 @@ export const defaultMaintenanceTemplate: ReportTemplateConfig = {
       titleFontFamily: 'Arial',
       titleFontWeight: 'bold',
       titleColor: '#000000',
+      layout: 'vertical',
+      columns: 1,
+      labelWidth: 100,
+      valueWidth: 100,
+      tableWidth: 100,
       fields: [
-        { id: 'tituloInforme', label: 'JJ. Título del Informe', type: 'textarea', placeholder: 'Ej: Mantenimiento Preventivo Programado...', required: true, order: 0, labelWidth: 100, valueWidth: 100, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
-        { id: 'reporteFalla', label: 'KK. Reporte de la Falla', type: 'textarea', placeholder: 'Ej: Mantenimiento Preventivo Programado', required: false, order: 1, labelWidth: 100, valueWidth: 100, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
-        { id: 'evaluacionAnalisis', label: 'LL. Evaluación y Análisis', type: 'textarea', placeholder: 'Ej: No Aplica', required: false, order: 2, labelWidth: 100, valueWidth: 100, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
-        { id: 'causaRaiz', label: 'MM. Causa Raíz de la Falla', type: 'textarea', placeholder: 'Ej: No Aplica', required: false, order: 3, labelWidth: 100, valueWidth: 100, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
-        { id: 'conclusionesRecomendaciones', label: 'NN. Conclusiones / Recomendaciones', type: 'textarea', placeholder: 'Ej: Renovar la pasta térmica periódicamente...', required: false, order: 4, labelWidth: 100, valueWidth: 100, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
+        { id: 'tituloInforme', label: 'JJ. Título del Informe', type: 'textarea', placeholder: 'Ej: Mantenimiento Preventivo Programado...', required: true, order: 0, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
+        { id: 'reporteFalla', label: 'KK. Reporte de la Falla', type: 'textarea', placeholder: 'Ej: Mantenimiento Preventivo Programado', required: false, order: 1, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
+        { id: 'evaluacionAnalisis', label: 'LL. Evaluación y Análisis', type: 'textarea', placeholder: 'Ej: No Aplica', required: false, order: 2, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
+        { id: 'causaRaiz', label: 'MM. Causa Raíz de la Falla', type: 'textarea', placeholder: 'Ej: No Aplica', required: false, order: 3, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
+        { id: 'conclusionesRecomendaciones', label: 'NN. Conclusiones / Recomendaciones', type: 'textarea', placeholder: 'Ej: Renovar la pasta térmica periódicamente...', required: false, order: 4, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
       ],
     },
   ],
