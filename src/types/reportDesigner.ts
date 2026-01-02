@@ -2,6 +2,7 @@
 
 export type FieldType = 'text' | 'date' | 'number' | 'select' | 'textarea';
 export type SectionLayout = 'horizontal' | 'vertical'; // horizontal = label | value, vertical = label arriba, value abajo
+export type TextAlignment = 'left' | 'center' | 'right';
 
 export interface ReportField {
   id: string;
@@ -29,10 +30,16 @@ export interface PhotoConfig {
 
 export interface SignatureConfig {
   signatureImage: string;
+  signatureWidth: number;
+  signatureHeight: number;
   signatureName: string;
   signaturePosition: string;
   fontSize: number;
   fontFamily: string;
+  fontWeight: 'normal' | 'bold';
+  fontStyle: 'normal' | 'italic';
+  textDecoration: 'none' | 'underline';
+  alignment: TextAlignment;
 }
 
 export interface HeaderConfig {
@@ -49,6 +56,7 @@ export interface HeaderConfig {
   versionDate: string;
   metaFontSize: number;
   metaFontFamily: string;
+  alignment: TextAlignment;
 }
 
 export interface SectionConfig {
@@ -60,6 +68,7 @@ export interface SectionConfig {
   titleFontFamily: string;
   titleFontWeight: 'normal' | 'bold';
   titleColor: string;
+  alignment: TextAlignment;
   // Configuración de layout y columnas a nivel de sección
   layout: SectionLayout;
   columns: number; // número de columnas para la tabla
@@ -80,6 +89,7 @@ export interface ReportTemplateConfig {
     photos: PhotoConfig[];
     columns: number;
     photoHeight: number;
+    alignment: TextAlignment;
   };
   signature: SignatureConfig;
 }
@@ -101,6 +111,7 @@ export const defaultMaintenanceTemplate: ReportTemplateConfig = {
     versionDate: '20/04/2023',
     metaFontSize: 11,
     metaFontFamily: 'Arial',
+    alignment: 'center',
   },
   sections: [
     {
@@ -112,6 +123,7 @@ export const defaultMaintenanceTemplate: ReportTemplateConfig = {
       titleFontFamily: 'Arial',
       titleFontWeight: 'bold',
       titleColor: '#000000',
+      alignment: 'left',
       layout: 'horizontal',
       columns: 2,
       labelWidth: 35,
@@ -136,6 +148,7 @@ export const defaultMaintenanceTemplate: ReportTemplateConfig = {
       titleFontFamily: 'Arial',
       titleFontWeight: 'bold',
       titleColor: '#000000',
+      alignment: 'left',
       layout: 'vertical',
       columns: 1,
       labelWidth: 100,
@@ -163,13 +176,20 @@ export const defaultMaintenanceTemplate: ReportTemplateConfig = {
     ],
     columns: 2,
     photoHeight: 180,
+    alignment: 'center',
   },
   signature: {
     signatureImage: '',
+    signatureWidth: 150,
+    signatureHeight: 60,
     signatureName: 'Ronald Meza Lazo',
     signaturePosition: 'Supervisor de TI',
     fontSize: 12,
     fontFamily: 'Arial',
+    fontWeight: 'bold',
+    fontStyle: 'normal',
+    textDecoration: 'none',
+    alignment: 'center',
   },
 };
 

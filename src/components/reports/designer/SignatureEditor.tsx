@@ -1,11 +1,14 @@
 import { useRef } from "react";
-import { Upload, Image } from "lucide-react";
+import { Upload, Image, AlignLeft, AlignCenter, AlignRight, Bold, Italic, Underline } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { SignatureConfig, fontFamilies, fontSizes } from "@/types/reportDesigner";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Toggle } from "@/components/ui/toggle";
+import { SignatureConfig, TextAlignment, fontFamilies, fontSizes } from "@/types/reportDesigner";
 
 interface SignatureEditorProps {
   signature: SignatureConfig;
@@ -30,19 +33,48 @@ export function SignatureEditor({ signature, onUpdate }: SignatureEditorProps) {
         <CardTitle className="text-lg">Configuración de Firma</CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
+        {/* Alineación */}
+        <div className="space-y-2">
+          <Label className="text-sm font-medium">Alineación de la Firma</Label>
+          <ToggleGroup
+            type="single"
+            value={signature.alignment}
+            onValueChange={(value: TextAlignment) => value && handleChange('alignment', value)}
+            className="justify-start"
+          >
+            <ToggleGroupItem value="left" aria-label="Alinear a la izquierda">
+              <AlignLeft className="h-4 w-4" />
+            </ToggleGroupItem>
+            <ToggleGroupItem value="center" aria-label="Centrar">
+              <AlignCenter className="h-4 w-4" />
+            </ToggleGroupItem>
+            <ToggleGroupItem value="right" aria-label="Alinear a la derecha">
+              <AlignRight className="h-4 w-4" />
+            </ToggleGroupItem>
+          </ToggleGroup>
+        </div>
+
         {/* Imagen de Firma */}
         <div className="space-y-4">
           <Label className="text-sm font-medium">Imagen de Firma</Label>
-          <div className="flex gap-4 items-center">
+          <div className="flex gap-4 items-start">
             <div
-              className="w-48 h-24 border-2 border-dashed rounded-lg flex items-center justify-center cursor-pointer hover:border-primary transition-colors overflow-hidden"
+              className="border-2 border-dashed rounded-lg flex items-center justify-center cursor-pointer hover:border-primary transition-colors overflow-hidden"
+              style={{ 
+                width: signature.signatureWidth + 48,
+                height: signature.signatureHeight + 24 
+              }}
               onClick={() => fileInputRef.current?.click()}
             >
               {signature.signatureImage ? (
                 <img
                   src={signature.signatureImage}
                   alt="Firma"
-                  className="max-w-full max-h-full object-contain"
+                  className="object-contain"
+                  style={{
+                    maxWidth: signature.signatureWidth,
+                    maxHeight: signature.signatureHeight,
+                  }}
                 />
               ) : (
                 <div className="text-center">
@@ -71,6 +103,30 @@ export function SignatureEditor({ signature, onUpdate }: SignatureEditorProps) {
               </Button>
             )}
           </div>
+          
+          {/* Tamaño de la firma */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="text-xs text-muted-foreground">Ancho: {signature.signatureWidth}px</Label>
+              <Slider
+                value={[signature.signatureWidth]}
+                onValueChange={([value]) => handleChange('signatureWidth', value)}
+                min={80}
+                max={300}
+                step={10}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-xs text-muted-foreground">Alto: {signature.signatureHeight}px</Label>
+              <Slider
+                value={[signature.signatureHeight]}
+                onValueChange={([value]) => handleChange('signatureHeight', value)}
+                min={30}
+                max={150}
+                step={5}
+              />
+            </div>
+          </div>
         </div>
 
         {/* Información de Firma */}
@@ -93,44 +149,92 @@ export function SignatureEditor({ signature, onUpdate }: SignatureEditorProps) {
           </div>
         </div>
 
-        {/* Tipografía */}
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label>Fuente</Label>
-            <Select
-              value={signature.fontFamily}
-              onValueChange={(value) => handleChange('fontFamily', value)}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {fontFamilies.map((font) => (
-                  <SelectItem key={font} value={font} style={{ fontFamily: font }}>
-                    {font}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+        {/* Tipografía del pie de firma */}
+        <div className="space-y-4">
+          <Label className="text-sm font-medium">Estilo del Pie de Firma</Label>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="text-xs text-muted-foreground">Fuente</Label>
+              <Select
+                value={signature.fontFamily}
+                onValueChange={(value) => handleChange('fontFamily', value)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {fontFamilies.map((font) => (
+                    <SelectItem key={font} value={font} style={{ fontFamily: font }}>
+                      {font}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-xs text-muted-foreground">Tamaño</Label>
+              <Select
+                value={String(signature.fontSize)}
+                onValueChange={(value) => handleChange('fontSize', parseInt(value))}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {fontSizes.map((size) => (
+                    <SelectItem key={size} value={String(size)}>
+                      {size}px
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
+
+          {/* Estilos de texto */}
           <div className="space-y-2">
-            <Label>Tamaño de Fuente</Label>
-            <Select
-              value={String(signature.fontSize)}
-              onValueChange={(value) => handleChange('fontSize', parseInt(value))}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {fontSizes.map((size) => (
-                  <SelectItem key={size} value={String(size)}>
-                    {size}px
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Label className="text-xs text-muted-foreground">Estilos</Label>
+            <div className="flex gap-2">
+              <Toggle
+                pressed={signature.fontWeight === 'bold'}
+                onPressedChange={(pressed) => handleChange('fontWeight', pressed ? 'bold' : 'normal')}
+                aria-label="Negrita"
+              >
+                <Bold className="h-4 w-4" />
+              </Toggle>
+              <Toggle
+                pressed={signature.fontStyle === 'italic'}
+                onPressedChange={(pressed) => handleChange('fontStyle', pressed ? 'italic' : 'normal')}
+                aria-label="Cursiva"
+              >
+                <Italic className="h-4 w-4" />
+              </Toggle>
+              <Toggle
+                pressed={signature.textDecoration === 'underline'}
+                onPressedChange={(pressed) => handleChange('textDecoration', pressed ? 'underline' : 'none')}
+                aria-label="Subrayado"
+              >
+                <Underline className="h-4 w-4" />
+              </Toggle>
+            </div>
           </div>
+        </div>
+
+        {/* Vista previa del estilo */}
+        <div className="p-4 border rounded-lg bg-muted/30">
+          <Label className="text-xs text-muted-foreground mb-2 block">Vista previa del pie de firma</Label>
+          <p
+            style={{
+              fontFamily: signature.fontFamily,
+              fontSize: signature.fontSize,
+              fontWeight: signature.fontWeight,
+              fontStyle: signature.fontStyle,
+              textDecoration: signature.textDecoration,
+              textAlign: signature.alignment,
+            }}
+          >
+            {signature.signatureName} - {signature.signaturePosition}
+          </p>
         </div>
       </CardContent>
     </Card>
