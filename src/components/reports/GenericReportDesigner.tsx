@@ -73,6 +73,7 @@ export function GenericReportDesigner({ onBack, defaultTemplate, storageKey }: G
       labelWidth: 35,
       valueWidth: 65,
       tableWidth: 100,
+      tableRows: 5,
       fields: [],
     };
     setTemplate((prev) => ({

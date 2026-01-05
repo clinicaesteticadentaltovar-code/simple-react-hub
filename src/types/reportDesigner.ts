@@ -1,7 +1,7 @@
 // Types for the Report Designer
 
 export type FieldType = 'text' | 'date' | 'number' | 'select' | 'textarea';
-export type SectionLayout = 'horizontal' | 'vertical'; // horizontal = label | value, vertical = label arriba, value abajo
+export type SectionLayout = 'horizontal' | 'vertical' | 'table'; // horizontal = label | value, vertical = label arriba, value abajo, table = etiquetas como encabezados
 export type TextAlignment = 'left' | 'center' | 'right';
 
 export interface ReportField {
@@ -75,6 +75,7 @@ export interface SectionConfig {
   labelWidth: number; // porcentaje para columnas de etiquetas
   valueWidth: number; // porcentaje para columnas de valores
   tableWidth: number; // porcentaje del ancho de la tabla respecto al contenedor
+  tableRows: number; // número de filas para el layout de tabla de datos (solo para layout 'table')
   fields: ReportField[];
 }
 
@@ -129,6 +130,7 @@ export const defaultMaintenanceTemplate: ReportTemplateConfig = {
       labelWidth: 35,
       valueWidth: 65,
       tableWidth: 100,
+      tableRows: 5,
       fields: [
         { id: 'fechaInforme', label: 'Fecha del Informe', type: 'date', required: true, order: 0, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
         { id: 'nombreUsuario', label: 'Nombre del Usuario', type: 'text', placeholder: 'Ej: Maciel Apaza', required: true, order: 1, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
@@ -154,6 +156,7 @@ export const defaultMaintenanceTemplate: ReportTemplateConfig = {
       labelWidth: 100,
       valueWidth: 100,
       tableWidth: 100,
+      tableRows: 5,
       fields: [
         { id: 'tituloInforme', label: 'JJ. Título del Informe', type: 'textarea', placeholder: 'Ej: Mantenimiento Preventivo Programado...', required: true, order: 0, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
         { id: 'reporteFalla', label: 'KK. Reporte de la Falla', type: 'textarea', placeholder: 'Ej: Mantenimiento Preventivo Programado', required: false, order: 1, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
@@ -228,6 +231,7 @@ export const defaultEquipmentListTemplate: ReportTemplateConfig = {
       labelWidth: 25,
       valueWidth: 75,
       tableWidth: 30,
+      tableRows: 5,
       fields: [
         { id: 'fechaActualizacion', label: 'Fecha de Actualización', type: 'date', required: true, order: 0, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#ffffff' },
       ],
@@ -247,6 +251,7 @@ export const defaultEquipmentListTemplate: ReportTemplateConfig = {
       labelWidth: 20,
       valueWidth: 80,
       tableWidth: 100,
+      tableRows: 5,
       fields: [
         { id: 'codigo', label: 'Código', type: 'text', placeholder: 'LA-COM-003', required: true, order: 0, fontSize: 10, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#ffffff' },
         { id: 'nombre', label: 'Nombre', type: 'text', placeholder: 'Computadora de Escritorio', required: true, order: 1, fontSize: 10, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#ffffff' },
@@ -270,6 +275,7 @@ export const defaultEquipmentListTemplate: ReportTemplateConfig = {
       labelWidth: 33,
       valueWidth: 67,
       tableWidth: 100,
+      tableRows: 5,
       fields: [
         { id: 'fechaAlta', label: 'Fecha de alta del equipo', type: 'date', required: true, order: 0, fontSize: 10, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#ffffff' },
         { id: 'fechaBaja', label: 'Fecha de baja del equipo', type: 'date', required: false, order: 1, fontSize: 10, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#ffffff' },
@@ -291,6 +297,7 @@ export const defaultEquipmentListTemplate: ReportTemplateConfig = {
       labelWidth: 50,
       valueWidth: 50,
       tableWidth: 100,
+      tableRows: 5,
       fields: [
         { id: 'redLinea', label: 'Red / Línea', type: 'text', placeholder: '977137574', required: false, order: 0, fontSize: 10, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#ffffff' },
         { id: 'tarjetaSim', label: 'Tarjeta SIM', type: 'text', placeholder: '862345000000000', required: false, order: 1, fontSize: 10, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#ffffff' },
@@ -311,6 +318,7 @@ export const defaultEquipmentListTemplate: ReportTemplateConfig = {
       labelWidth: 0,
       valueWidth: 100,
       tableWidth: 100,
+      tableRows: 5,
       fields: [
         { id: 'observaciones', label: 'Observaciones', type: 'textarea', placeholder: 'Observaciones adicionales...', required: false, order: 0, fontSize: 10, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#ffffff' },
       ],

@@ -137,7 +137,52 @@ export function TemplatePreview({ template }: TemplatePreviewProps) {
                 style={{ width: `${section.tableWidth}%` }}
               >
                 <tbody>
-                  {section.layout === 'vertical' ? (
+                  {section.layout === 'table' ? (
+                    // Layout tabla: etiquetas como encabezados, múltiples filas de datos
+                    <>
+                      <tr>
+                        {section.fields
+                          .sort((a, b) => a.order - b.order)
+                          .map((field) => (
+                            <th
+                              key={field.id}
+                              className="border border-black p-2"
+                              style={{
+                                fontFamily: field.fontFamily,
+                                fontSize: field.fontSize,
+                                fontWeight: 'bold',
+                                backgroundColor: field.bgColor,
+                                color: field.textColor,
+                              }}
+                            >
+                              {field.label}
+                            </th>
+                          ))}
+                      </tr>
+                      {Array.from({ length: section.tableRows || 5 }).map((_, rowIndex) => (
+                        <tr key={`data-row-${rowIndex}`}>
+                          {section.fields
+                            .sort((a, b) => a.order - b.order)
+                            .map((field) => (
+                              <td
+                                key={`${field.id}-${rowIndex}`}
+                                className="border border-black p-2"
+                                style={{
+                                  fontFamily: field.fontFamily,
+                                  fontSize: field.fontSize,
+                                  fontWeight: field.fontWeight,
+                                  fontStyle: field.fontStyle,
+                                  color: field.textColor,
+                                  minHeight: '24px',
+                                }}
+                              >
+                                &nbsp;
+                              </td>
+                            ))}
+                        </tr>
+                      ))}
+                    </>
+                  ) : section.layout === 'vertical' ? (
                     // Layout vertical: etiqueta en una fila, valor en la siguiente
                     section.fields
                       .sort((a, b) => a.order - b.order)
