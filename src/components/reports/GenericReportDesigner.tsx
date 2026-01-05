@@ -9,14 +9,19 @@ import { SectionEditor } from "./designer/SectionEditor";
 import { PhotoPanelEditor } from "./designer/PhotoPanelEditor";
 import { SignatureEditor } from "./designer/SignatureEditor";
 import { TemplatePreview } from "./designer/TemplatePreview";
-import { ReportTemplateConfig, SectionConfig, defaultMaintenanceTemplate } from "@/types/reportDesigner";
+import { ReportTemplateConfig, SectionConfig } from "@/types/reportDesigner";
 
-interface MaintenanceReportDesignerProps {
+interface GenericReportDesignerProps {
   onBack: () => void;
+  defaultTemplate: ReportTemplateConfig;
+  storageKey: string;
 }
 
-export function MaintenanceReportDesigner({ onBack }: MaintenanceReportDesignerProps) {
-  const [template, setTemplate] = useState<ReportTemplateConfig>(defaultMaintenanceTemplate);
+export function GenericReportDesigner({ onBack, defaultTemplate, storageKey }: GenericReportDesignerProps) {
+  const [template, setTemplate] = useState<ReportTemplateConfig>(() => {
+    const saved = localStorage.getItem(storageKey);
+    return saved ? JSON.parse(saved) : defaultTemplate;
+  });
   const [showPreview, setShowPreview] = useState(false);
 
   const handleHeaderUpdate = (header: ReportTemplateConfig['header']) => {
@@ -30,6 +35,16 @@ export function MaintenanceReportDesigner({ onBack }: MaintenanceReportDesignerP
         s.id === updatedSection.id ? updatedSection : s
       ),
     }));
+  };
+
+  const handleSectionDelete = (sectionId: string) => {
+    setTemplate((prev) => ({
+      ...prev,
+      sections: prev.sections
+        .filter((s) => s.id !== sectionId)
+        .map((s, index) => ({ ...s, order: index })),
+    }));
+    toast.success('Sección eliminada');
   };
 
   const handleSectionMove = (index: number, direction: 'up' | 'down') => {
@@ -75,13 +90,13 @@ export function MaintenanceReportDesigner({ onBack }: MaintenanceReportDesignerP
   };
 
   const handleSave = () => {
-    // TODO: Guardar en base de datos
-    localStorage.setItem('maintenance_report_template', JSON.stringify(template));
+    localStorage.setItem(storageKey, JSON.stringify(template));
     toast.success('Plantilla guardada correctamente');
   };
 
   const handleReset = () => {
-    setTemplate(defaultMaintenanceTemplate);
+    setTemplate(defaultTemplate);
+    localStorage.removeItem(storageKey);
     toast.info('Plantilla restaurada a valores por defecto');
   };
 
@@ -96,7 +111,7 @@ export function MaintenanceReportDesigner({ onBack }: MaintenanceReportDesignerP
           <div>
             <h1 className="text-2xl font-bold">Diseñador de Plantilla</h1>
             <p className="text-sm text-muted-foreground">
-              Informe de Mantenimiento de Equipos y Otros
+              {template.name}
             </p>
           </div>
         </div>
@@ -145,6 +160,7 @@ export function MaintenanceReportDesigner({ onBack }: MaintenanceReportDesignerP
                 key={section.id}
                 section={section}
                 onUpdate={handleSectionUpdate}
+                onDelete={() => handleSectionDelete(section.id)}
                 onMoveUp={() => handleSectionMove(index, 'up')}
                 onMoveDown={() => handleSectionMove(index, 'down')}
                 isFirst={index === 0}
