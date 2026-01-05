@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { GripVertical, ChevronDown, ChevronUp, Plus, Settings, Eye, EyeOff, AlignLeft, AlignCenter, AlignRight } from "lucide-react";
+import { GripVertical, ChevronDown, ChevronUp, Plus, Settings, Eye, EyeOff, AlignLeft, AlignCenter, AlignRight, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,6 +15,7 @@ import { SectionConfig, ReportField, SectionLayout, TextAlignment, fontFamilies,
 interface SectionEditorProps {
   section: SectionConfig;
   onUpdate: (section: SectionConfig) => void;
+  onDelete?: () => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
   isFirst: boolean;
@@ -25,6 +26,7 @@ interface SectionEditorProps {
 export function SectionEditor({
   section,
   onUpdate,
+  onDelete,
   onMoveUp,
   onMoveDown,
   isFirst,
@@ -321,6 +323,17 @@ export function SectionEditor({
                 >
                   <ChevronDown className="h-4 w-4" />
                 </Button>
+                {onDelete && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={onDelete}
+                    className="text-destructive hover:text-destructive"
+                    title="Eliminar sección"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                )}
               </div>
             </div>
 

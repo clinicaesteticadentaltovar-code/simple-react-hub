@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { FileText, Plus, Eye, Download, Settings2 } from "lucide-react";
+import { FileText, Settings2, Monitor } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { MaintenanceReportDesigner } from "@/components/reports/MaintenanceReportDesigner";
+import { GenericReportDesigner } from "@/components/reports/GenericReportDesigner";
+import { defaultMaintenanceTemplate, defaultEquipmentListTemplate } from "@/types/reportDesigner";
 
-type ReportType = "maintenance" | null;
+type ReportType = "maintenance" | "equipment-list" | null;
 
 const reportTemplates = [
   {
@@ -13,13 +14,35 @@ const reportTemplates = [
     description: "Plantilla para documentar el mantenimiento preventivo y correctivo de equipos",
     icon: Settings2,
   },
+  {
+    id: "equipment-list",
+    title: "Lista de Equipos de Cómputo y Otros",
+    description: "Plantilla para el inventario y registro de equipos de cómputo, telefonía y otros dispositivos",
+    icon: Monitor,
+  },
 ];
 
 export default function ReportDesigner() {
   const [selectedReport, setSelectedReport] = useState<ReportType>(null);
 
   if (selectedReport === "maintenance") {
-    return <MaintenanceReportDesigner onBack={() => setSelectedReport(null)} />;
+    return (
+      <GenericReportDesigner
+        onBack={() => setSelectedReport(null)}
+        defaultTemplate={defaultMaintenanceTemplate}
+        storageKey="maintenance_report_template"
+      />
+    );
+  }
+
+  if (selectedReport === "equipment-list") {
+    return (
+      <GenericReportDesigner
+        onBack={() => setSelectedReport(null)}
+        defaultTemplate={defaultEquipmentListTemplate}
+        storageKey="equipment_list_report_template"
+      />
+    );
   }
 
   return (
@@ -55,11 +78,7 @@ export default function ReportDesigner() {
               <CardDescription>{template.description}</CardDescription>
               <div className="flex gap-2 mt-4">
                 <Button variant="secondary" size="sm" className="flex-1">
-                  <Plus className="h-4 w-4 mr-1" />
-                  Crear
-                </Button>
-                <Button variant="outline" size="sm">
-                  <Eye className="h-4 w-4" />
+                  Personalizar
                 </Button>
               </div>
             </CardContent>
