@@ -169,6 +169,7 @@ export function SectionEditor({
                           <SelectContent>
                             <SelectItem value="horizontal">Horizontal (Etiqueta | Valor)</SelectItem>
                             <SelectItem value="vertical">Vertical (Etiqueta arriba, Valor abajo)</SelectItem>
+                            <SelectItem value="table">Tabla de datos (Etiquetas son Encabezados)</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -229,6 +230,33 @@ export function SectionEditor({
                                 step={5}
                               />
                             </div>
+                          </div>
+                        )}
+
+                        {section.layout === 'table' && (
+                          <div className="space-y-4 p-3 border rounded-lg bg-blue-50/50">
+                            <Label className="text-sm font-medium text-blue-700">Configuración de Tabla de Datos</Label>
+                            <div className="space-y-2">
+                              <Label className="text-xs text-muted-foreground">Número de Filas por Página: {section.tableRows || 5}</Label>
+                              <Select
+                                value={String(section.tableRows || 5)}
+                                onValueChange={(value) => handleChange('tableRows', parseInt(value))}
+                              >
+                                <SelectTrigger>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {[3, 5, 10, 15, 20, 25, 30].map((num) => (
+                                    <SelectItem key={num} value={String(num)}>
+                                      {num} filas
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                              Las etiquetas de los campos serán los encabezados de las columnas de la tabla.
+                            </p>
                           </div>
                         )}
                       </div>
@@ -342,10 +370,13 @@ export function SectionEditor({
                 {/* Info de configuración de sección */}
                 <div className="mb-4 p-3 bg-muted/50 rounded-lg text-sm text-muted-foreground">
                   <div className="flex flex-wrap gap-4">
-                    <span>Layout: <strong>{section.layout === 'horizontal' ? 'Horizontal' : 'Vertical'}</strong></span>
-                    <span>Columnas: <strong>{section.columns}</strong></span>
+                    <span>Layout: <strong>{section.layout === 'horizontal' ? 'Horizontal' : section.layout === 'vertical' ? 'Vertical' : 'Tabla de datos'}</strong></span>
+                    {section.layout !== 'table' && <span>Columnas: <strong>{section.columns}</strong></span>}
                     {section.layout === 'horizontal' && (
                       <span>Anchos: <strong>{section.labelWidth}% / {section.valueWidth}%</strong></span>
+                    )}
+                    {section.layout === 'table' && (
+                      <span>Filas: <strong>{section.tableRows || 5}</strong></span>
                     )}
                     <span>Ancho tabla: <strong>{section.tableWidth}%</strong></span>
                     <span>Alineación: <strong>{section.alignment === 'left' ? 'Izquierda' : section.alignment === 'center' ? 'Centro' : 'Derecha'}</strong></span>
