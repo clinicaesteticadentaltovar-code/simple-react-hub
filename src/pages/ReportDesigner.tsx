@@ -67,10 +67,10 @@ export default function ReportDesigner() {
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <FileText className="h-6 w-6" />
-            Diseñador de Reportes
+            Diseñador de Formatos
           </h1>
           <p className="text-muted-foreground mt-1">
-            Selecciona una plantilla para crear y personalizar reportes
+            Selecciona una plantilla para crear y personalizar formatos
           </p>
         </div>
       </div>

@@ -157,6 +157,71 @@ export type Database = {
           },
         ]
       }
+      equipos: {
+        Row: {
+          codigo: string
+          created_at: string
+          created_by: string
+          fecha_alta: string | null
+          fecha_baja: string | null
+          id: string
+          inventario_id: string
+          marca: string | null
+          modelo: string | null
+          nombre: string
+          nro_serie: string | null
+          operativo: boolean
+          red_linea: string | null
+          sede: string
+          tarjeta_sim: string | null
+          updated_at: string
+        }
+        Insert: {
+          codigo: string
+          created_at?: string
+          created_by: string
+          fecha_alta?: string | null
+          fecha_baja?: string | null
+          id?: string
+          inventario_id: string
+          marca?: string | null
+          modelo?: string | null
+          nombre: string
+          nro_serie?: string | null
+          operativo?: boolean
+          red_linea?: string | null
+          sede?: string
+          tarjeta_sim?: string | null
+          updated_at?: string
+        }
+        Update: {
+          codigo?: string
+          created_at?: string
+          created_by?: string
+          fecha_alta?: string | null
+          fecha_baja?: string | null
+          id?: string
+          inventario_id?: string
+          marca?: string | null
+          modelo?: string | null
+          nombre?: string
+          nro_serie?: string | null
+          operativo?: boolean
+          red_linea?: string | null
+          sede?: string
+          tarjeta_sim?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "equipos_inventario_id_fkey"
+            columns: ["inventario_id"]
+            isOneToOne: false
+            referencedRelation: "inventarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ext_emails: {
         Row: {
           autorizado: boolean
@@ -226,6 +291,39 @@ export type Database = {
           tipo_correo?: string | null
           usuario_autorizado?: string | null
           usuario_id?: string | null
+        }
+        Relationships: []
+      }
+      inventarios: {
+        Row: {
+          comentario: string | null
+          created_at: string
+          created_by: string
+          fecha_inventario: string
+          id: string
+          updated_at: string
+          vigente: boolean
+          year: number
+        }
+        Insert: {
+          comentario?: string | null
+          created_at?: string
+          created_by: string
+          fecha_inventario?: string
+          id?: string
+          updated_at?: string
+          vigente?: boolean
+          year: number
+        }
+        Update: {
+          comentario?: string | null
+          created_at?: string
+          created_by?: string
+          fecha_inventario?: string
+          id?: string
+          updated_at?: string
+          vigente?: boolean
+          year?: number
         }
         Relationships: []
       }
@@ -1216,6 +1314,10 @@ export type Database = {
         Returns: boolean
       }
       create_admin_user: { Args: never; Returns: undefined }
+      generate_equipo_code: {
+        Args: { p_sede: string; p_tipo: string }
+        Returns: string
+      }
       generate_next_email_id: {
         Args: never
         Returns: {
