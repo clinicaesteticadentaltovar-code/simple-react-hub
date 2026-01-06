@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Package, Plus, Calendar, Check, X, Pencil, Trash2, ChevronRight, ChevronDown } from "lucide-react";
+import { Package, Plus, Pencil, Trash2, ChevronRight, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -9,12 +9,11 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useInventarios, useEquipos, Inventario, Equipo, TIPOS_EQUIPO, SEDES, TipoEquipo } from "@/hooks/useInventario";
+import { EquipoEditableTable } from "@/components/inventario/EquipoEditableTable";
 import { format } from "date-fns";
-import { es } from "date-fns/locale";
 
 export default function InventarioPage() {
   const { inventarios, isLoading: loadingInventarios, createInventario, updateInventario, deleteInventario } = useInventarios();
@@ -308,8 +307,7 @@ function InventarioCard({
   onAddEquipo: () => void;
   onEditEquipo: (equipo: Equipo) => void;
 }) {
-  const { equipos, isLoading, deleteEquipo } = useEquipos(inventario.id);
-  const [deleteEquipoId, setDeleteEquipoId] = useState<string | null>(null);
+  const { equipos, isLoading } = useEquipos(inventario.id);
 
   return (
     <Card>
@@ -353,96 +351,15 @@ function InventarioCard({
         </CardHeader>
         <CollapsibleContent>
           <CardContent>
-            {isLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
-              </div>
-            ) : equipos.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
-                No hay equipos en este inventario
-              </div>
-            ) : (
-              <div className="rounded-md border overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Código</TableHead>
-                      <TableHead>Nombre</TableHead>
-                      <TableHead>Sede</TableHead>
-                      <TableHead>Marca</TableHead>
-                      <TableHead>Modelo</TableHead>
-                      <TableHead>Nro. Serie</TableHead>
-                      <TableHead>F. Alta</TableHead>
-                      <TableHead>Operativo</TableHead>
-                      <TableHead>Red/Línea</TableHead>
-                      <TableHead className="w-[100px]">Acciones</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {equipos.map((equipo) => (
-                      <TableRow key={equipo.id}>
-                        <TableCell className="font-mono font-medium">{equipo.codigo}</TableCell>
-                        <TableCell>{equipo.nombre}</TableCell>
-                        <TableCell>{equipo.sede}</TableCell>
-                        <TableCell>{equipo.marca || "-"}</TableCell>
-                        <TableCell>{equipo.modelo || "-"}</TableCell>
-                        <TableCell>{equipo.nro_serie || "-"}</TableCell>
-                        <TableCell>
-                          {equipo.fecha_alta 
-                            ? format(new Date(equipo.fecha_alta), "dd/MM/yyyy")
-                            : "-"}
-                        </TableCell>
-                        <TableCell>
-                          {equipo.operativo ? (
-                            <Check className="h-4 w-4 text-green-500" />
-                          ) : (
-                            <X className="h-4 w-4 text-destructive" />
-                          )}
-                        </TableCell>
-                        <TableCell>{equipo.red_linea || "-"}</TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-1">
-                            <Button variant="ghost" size="icon" onClick={() => onEditEquipo(equipo)}>
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button variant="ghost" size="icon" onClick={() => setDeleteEquipoId(equipo.id)}>
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
+            <EquipoEditableTable
+              equipos={equipos}
+              inventarioId={inventario.id}
+              onEditModal={onEditEquipo}
+              isLoading={isLoading}
+            />
           </CardContent>
         </CollapsibleContent>
       </Collapsible>
-
-      {/* Delete Equipo Confirmation */}
-      <AlertDialog open={!!deleteEquipoId} onOpenChange={() => setDeleteEquipoId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>¿Eliminar equipo?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Esta acción no se puede deshacer.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction 
-              onClick={() => {
-                if (deleteEquipoId) deleteEquipo.mutate(deleteEquipoId);
-                setDeleteEquipoId(null);
-              }}
-              className="bg-destructive text-destructive-foreground"
-            >
-              Eliminar
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </Card>
   );
 }
