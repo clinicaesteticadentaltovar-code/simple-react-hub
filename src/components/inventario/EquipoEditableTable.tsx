@@ -32,7 +32,8 @@ interface EditingCell {
 interface PastedEquipo {
   codigo?: string;
   sede: string;
-  tipo: TipoEquipo;
+  tipoEquipo: TipoEquipo;
+  tipo: string;
   nombre: string;
   marca: string;
   modelo: string;
@@ -47,7 +48,7 @@ interface PastedEquipo {
 }
 
 const EXPECTED_COLUMNS = [
-  "Nombre", "Marca", "Modelo", "Nro. Serie", 
+  "Tipo", "Nombre", "Marca", "Modelo", "Nro. Serie", 
   "Fecha de alta del equipo", "Fecha de baja del equipo", 
   "Operativo (Si/No)", "Red /Línea", "Trajeta SIM"
 ];
@@ -66,6 +67,7 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
   const [isImporting, setIsImporting] = useState(false);
   const [importProgress, setImportProgress] = useState(0);
   const [allowInsertCode, setAllowInsertCode] = useState(false);
+  const [tipoFilter, setTipoFilter] = useState<string>("all");
   const tableRef = useRef<HTMLDivElement>(null);
 
   const handleStartEdit = (equipo: Equipo, field: keyof Equipo) => {
@@ -209,10 +211,13 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
         continue;
       }
       
+      const tipoEquipo = parseTipoFromName(nombre);
+      
       const equipo: PastedEquipo = {
         codigo: includeCode ? codigo : undefined,
         sede,
-        tipo: parseTipoFromName(nombre),
+        tipoEquipo,
+        tipo: nombre, // Tipo equals nombre initially
         nombre,
         marca,
         modelo,
@@ -283,6 +288,7 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
           inventario_id: inventarioId,
           codigo: allowInsertCode && equipo.codigo ? equipo.codigo : undefined,
           sede: equipo.sede,
+          tipoEquipo: equipo.tipoEquipo,
           tipo: equipo.tipo,
           nombre: equipo.nombre,
           marca: equipo.marca || null,
@@ -420,18 +426,31 @@ const PAGE_SIZE_OPTIONS = [10, 25, 50, 100, "all"] as const;
   const validCount = pastedData.filter(eq => eq.isValid).length;
   const invalidCount = pastedData.filter(eq => !eq.isValid).length;
 
+  // Get unique tipos for filter
+  const uniqueTipos = Array.from(new Set(equipos.map(eq => eq.tipo).filter(Boolean))).sort();
+
+  // Filter equipos by tipo
+  const filteredEquipos = tipoFilter === "all" 
+    ? equipos 
+    : equipos.filter(eq => eq.tipo === tipoFilter);
+
   // Pagination logic
-  const totalItems = equipos.length;
+  const totalItems = filteredEquipos.length;
   const effectivePageSize = pageSize === "all" ? totalItems : pageSize;
   const totalPages = pageSize === "all" ? 1 : Math.ceil(totalItems / effectivePageSize);
   const startIndex = (currentPage - 1) * effectivePageSize;
   const endIndex = startIndex + effectivePageSize;
-  const paginatedEquipos = equipos.slice(startIndex, endIndex);
+  const paginatedEquipos = filteredEquipos.slice(startIndex, endIndex);
 
-  // Reset to page 1 when page size changes
+  // Reset to page 1 when page size or filter changes
   const handlePageSizeChange = (newSize: string) => {
     const size = newSize === "all" ? "all" : parseInt(newSize) as PageSizeOption;
     setPageSize(size);
+    setCurrentPage(1);
+  };
+
+  const handleTipoFilterChange = (newTipo: string) => {
+    setTipoFilter(newTipo);
     setCurrentPage(1);
   };
 
@@ -446,11 +465,33 @@ const PAGE_SIZE_OPTIONS = [10, 25, 50, 100, "all"] as const;
   return (
     <TooltipProvider>
       <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div className="flex items-center gap-4 flex-wrap">
             <p className="text-sm text-muted-foreground">
               Haga clic en cualquier celda para editar directamente.
             </p>
+            
+            {/* Tipo Filter */}
+            <div className="flex items-center gap-2">
+              <Label className="text-sm text-muted-foreground whitespace-nowrap">Filtrar por Tipo:</Label>
+              <Select value={tipoFilter} onValueChange={handleTipoFilterChange}>
+                <SelectTrigger className="h-8 w-40">
+                  <SelectValue placeholder="Todos los tipos" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos los tipos</SelectItem>
+                  {uniqueTipos.map((tipo) => (
+                    <SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {tipoFilter !== "all" && (
+                <Badge variant="secondary" className="text-xs">
+                  {filteredEquipos.length} de {equipos.length}
+                </Badge>
+              )}
+            </div>
+
             <div className="flex items-center gap-2">
               <Label className="text-sm text-muted-foreground">Mostrar:</Label>
               <Select value={String(pageSize)} onValueChange={handlePageSizeChange}>
@@ -477,15 +518,18 @@ const PAGE_SIZE_OPTIONS = [10, 25, 50, 100, "all"] as const;
           ref={tableRef}
           className="rounded-md border overflow-x-auto"
         >
-          {equipos.length === 0 ? (
+          {filteredEquipos.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
-              No hay equipos en este inventario. Agregue equipos o importe datos desde Excel.
+              {tipoFilter !== "all" 
+                ? `No hay equipos con tipo "${tipoFilter}". Seleccione otro filtro.`
+                : "No hay equipos en este inventario. Agregue equipos o importe datos desde Excel."}
             </div>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-[120px]">Código</TableHead>
+                  <TableHead>Tipo</TableHead>
                   <TableHead>Nombre</TableHead>
                   <TableHead>Sede</TableHead>
                   <TableHead>Marca</TableHead>
@@ -503,6 +547,9 @@ const PAGE_SIZE_OPTIONS = [10, 25, 50, 100, "all"] as const;
                 {paginatedEquipos.map((equipo) => (
                   <TableRow key={equipo.id}>
                     <TableCell className="font-mono font-medium">{equipo.codigo}</TableCell>
+                    <TableCell>
+                      {renderEditableCell(equipo, "tipo", equipo.tipo)}
+                    </TableCell>
                     <TableCell>
                       {renderEditableCell(equipo, "nombre", equipo.nombre)}
                     </TableCell>
@@ -792,7 +839,7 @@ const PAGE_SIZE_OPTIONS = [10, 25, 50, 100, "all"] as const;
                         )}
                         <TableCell>{eq.sede}</TableCell>
                         <TableCell className="text-xs">
-                          {TIPOS_EQUIPO.find(t => t.value === eq.tipo)?.label || eq.tipo}
+                          {TIPOS_EQUIPO.find(t => t.value === eq.tipoEquipo)?.label || eq.tipoEquipo}
                         </TableCell>
                         <TableCell className="max-w-[150px] truncate" title={eq.nombre}>
                           {eq.nombre || <span className="text-destructive">Vacío</span>}

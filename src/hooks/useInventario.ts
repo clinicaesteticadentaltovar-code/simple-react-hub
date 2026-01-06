@@ -19,6 +19,7 @@ export interface Equipo {
   inventario_id: string;
   sede: string;
   codigo: string;
+  tipo: string;
   nombre: string;
   marca: string | null;
   modelo: string | null;
@@ -184,10 +185,10 @@ export function useEquipos(inventarioId?: string) {
   };
 
   const createEquipo = useMutation({
-    mutationFn: async (data: Omit<Equipo, "id" | "created_at" | "updated_at" | "created_by" | "codigo"> & { tipo: TipoEquipo; codigo?: string }) => {
+    mutationFn: async (data: Omit<Equipo, "id" | "created_at" | "updated_at" | "created_by" | "codigo"> & { tipoEquipo: TipoEquipo; codigo?: string }) => {
       // Use provided code or generate one
-      const codigo = data.codigo || await generateCode(data.sede, data.tipo);
-      const { tipo, codigo: _, ...equipoData } = data;
+      const codigo = data.codigo || await generateCode(data.sede, data.tipoEquipo);
+      const { tipoEquipo, codigo: _, ...equipoData } = data;
       
       const { data: result, error } = await supabase
         .from("equipos")

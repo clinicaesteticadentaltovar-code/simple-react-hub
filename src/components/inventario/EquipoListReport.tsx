@@ -66,7 +66,7 @@ export function EquipoListReport({
     const styles = `
       <style>
         body { font-family: Arial, sans-serif; margin: 0; padding: 20px; }
-        table { width: 100%; border-collapse: collapse; font-size: 10px; }
+        table { width: 100%; border-collapse: collapse; font-size: 9px; }
         th, td { border: 1px solid #000; padding: 4px 6px; text-align: left; }
         th { background-color: #f0f0f0; font-weight: bold; }
         .header-table { border: 1px solid #2e7d7d; margin-bottom: 20px; }
@@ -189,6 +189,7 @@ export function EquipoListReport({
                     <tr style={{ backgroundColor: "#f8f9fa" }}>
                       <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "center", width: "30px" }}>N°</th>
                       <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Código</th>
+                      <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Tipo</th>
                       <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Nombre del Equipo</th>
                       <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Marca</th>
                       <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Modelo</th>
@@ -207,6 +208,7 @@ export function EquipoListReport({
                         <td style={{ border: "1px solid #ccc", padding: "4px 6px", fontFamily: "monospace", fontSize: "9px", color: "#2e7d7d" }}>
                           {equipo.codigo}
                         </td>
+                        <td style={{ border: "1px solid #ccc", padding: "4px 6px" }}>{equipo.tipo || "-"}</td>
                         <td style={{ border: "1px solid #ccc", padding: "4px 6px" }}>{equipo.nombre}</td>
                         <td style={{ border: "1px solid #ccc", padding: "4px 6px" }}>{equipo.marca || "-"}</td>
                         <td style={{ border: "1px solid #ccc", padding: "4px 6px" }}>{equipo.modelo || "-"}</td>
