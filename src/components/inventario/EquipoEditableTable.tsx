@@ -411,8 +411,29 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
     );
   };
 
+const PAGE_SIZE_OPTIONS = [10, 25, 50, 100, "all"] as const;
+  type PageSizeOption = typeof PAGE_SIZE_OPTIONS[number];
+  
+  const [pageSize, setPageSize] = useState<PageSizeOption>(25);
+  const [currentPage, setCurrentPage] = useState(1);
+
   const validCount = pastedData.filter(eq => eq.isValid).length;
   const invalidCount = pastedData.filter(eq => !eq.isValid).length;
+
+  // Pagination logic
+  const totalItems = equipos.length;
+  const effectivePageSize = pageSize === "all" ? totalItems : pageSize;
+  const totalPages = pageSize === "all" ? 1 : Math.ceil(totalItems / effectivePageSize);
+  const startIndex = (currentPage - 1) * effectivePageSize;
+  const endIndex = startIndex + effectivePageSize;
+  const paginatedEquipos = equipos.slice(startIndex, endIndex);
+
+  // Reset to page 1 when page size changes
+  const handlePageSizeChange = (newSize: string) => {
+    const size = newSize === "all" ? "all" : parseInt(newSize) as PageSizeOption;
+    setPageSize(size);
+    setCurrentPage(1);
+  };
 
   if (isLoading) {
     return (
@@ -426,9 +447,26 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
     <TooltipProvider>
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">
-            Haga clic en cualquier celda para editar directamente.
-          </p>
+          <div className="flex items-center gap-4">
+            <p className="text-sm text-muted-foreground">
+              Haga clic en cualquier celda para editar directamente.
+            </p>
+            <div className="flex items-center gap-2">
+              <Label className="text-sm text-muted-foreground">Mostrar:</Label>
+              <Select value={String(pageSize)} onValueChange={handlePageSizeChange}>
+                <SelectTrigger className="h-8 w-24">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PAGE_SIZE_OPTIONS.map((size) => (
+                    <SelectItem key={size} value={String(size)}>
+                      {size === "all" ? "Todo" : size}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
           <Button variant="outline" size="sm" onClick={handleOpenPasteModal}>
             <FileSpreadsheet className="h-4 w-4 mr-2" />
             Importar desde Excel
@@ -462,7 +500,7 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {equipos.map((equipo) => (
+                {paginatedEquipos.map((equipo) => (
                   <TableRow key={equipo.id}>
                     <TableCell className="font-mono font-medium">{equipo.codigo}</TableCell>
                     <TableCell>
@@ -532,6 +570,36 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
             </Table>
           )}
         </div>
+
+        {/* Pagination controls */}
+        {equipos.length > 0 && pageSize !== "all" && totalPages > 1 && (
+          <div className="flex items-center justify-between text-sm text-muted-foreground">
+            <span>
+              Mostrando {startIndex + 1} - {Math.min(endIndex, totalItems)} de {totalItems} equipos
+            </span>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+              >
+                Anterior
+              </Button>
+              <span className="px-2">
+                Página {currentPage} de {totalPages}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                disabled={currentPage === totalPages}
+              >
+                Siguiente
+              </Button>
+            </div>
+          </div>
+        )}
 
         {/* Delete Equipo Confirmation */}
         <AlertDialog open={!!deleteEquipoId} onOpenChange={() => setDeleteEquipoId(null)}>

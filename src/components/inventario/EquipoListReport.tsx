@@ -7,6 +7,7 @@ import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
+import logoHoriz from "@/assets/logo_horiz.jpg";
 
 interface EquipoListReportProps {
   open: boolean;
@@ -68,11 +69,13 @@ export function EquipoListReport({
         table { width: 100%; border-collapse: collapse; font-size: 10px; }
         th, td { border: 1px solid #000; padding: 4px 6px; text-align: left; }
         th { background-color: #f0f0f0; font-weight: bold; }
-        .header { text-align: center; margin-bottom: 20px; }
-        .header h1 { font-size: 16px; margin: 5px 0; }
-        .header h2 { font-size: 14px; margin: 5px 0; }
-        .logo-container { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-        .operativo-si { color: green; font-weight: bold; }
+        .header-table { border: 1px solid #2e7d7d; margin-bottom: 20px; }
+        .header-table td { border: none; vertical-align: middle; padding: 8px; }
+        .header-logo { width: 120px; }
+        .header-title { text-align: center; font-size: 16px; font-weight: bold; }
+        .header-info { text-align: right; font-size: 10px; }
+        .sede-header { background-color: #e8f5f5; font-weight: bold; padding: 8px; border: 1px solid #2e7d7d; }
+        .operativo-si { color: #2e7d7d; font-weight: bold; }
         .operativo-no { color: red; font-weight: bold; }
         @media print {
           @page { size: landscape; margin: 10mm; }
@@ -136,75 +139,91 @@ export function EquipoListReport({
         <div className="flex-1 overflow-auto bg-white rounded-lg border">
           <div
             ref={reportRef}
-            className="p-6 bg-white text-black min-w-[1000px]"
+            className="p-6 bg-white text-black min-w-[1200px]"
             style={{ fontFamily: "Arial, sans-serif" }}
           >
-            {/* Header */}
-            <div className="text-center mb-6">
-              <div className="flex justify-between items-start mb-4">
-                <div className="w-24">
-                  <img 
-                    src="/lovable-uploads/21c1f3ef-7100-42dc-86ff-61d6cae1c3af.png" 
-                    alt="Logo" 
-                    className="h-16 object-contain"
-                  />
-                </div>
-                <div className="flex-1">
-                  <h1 className="text-lg font-bold uppercase">
-                    Lista de Equipos de Cómputo
-                  </h1>
-                  <h2 className="text-base font-semibold">
-                    Inventario {inventarioYear}
-                  </h2>
-                  <p className="text-sm text-gray-600">
-                    Fecha de Inventario: {formatDate(inventarioFecha)}
-                  </p>
-                </div>
-                <div className="w-24 text-right text-xs text-gray-500">
-                  <p>Código: INV-EQ-{inventarioYear}</p>
-                  <p>Versión: 1.0</p>
-                </div>
-              </div>
-            </div>
+            {/* Header Table - Exact structure from image */}
+            <table className="w-full mb-6" style={{ borderCollapse: "collapse", border: "2px solid #2e7d7d" }}>
+              <tbody>
+                <tr>
+                  <td style={{ width: "150px", padding: "12px", borderRight: "1px solid #2e7d7d", verticalAlign: "middle" }}>
+                    <img 
+                      src={logoHoriz} 
+                      alt="Logo" 
+                      style={{ width: "130px", height: "auto" }}
+                    />
+                  </td>
+                  <td style={{ textAlign: "center", verticalAlign: "middle", padding: "12px" }}>
+                    <h1 style={{ fontSize: "18px", fontWeight: "bold", margin: 0, color: "#333" }}>
+                      LISTA DE EQUIPOS DE CÓMPUTO Y OTROS
+                    </h1>
+                  </td>
+                  <td style={{ width: "180px", padding: "12px", borderLeft: "1px solid #2e7d7d", verticalAlign: "middle", textAlign: "left" }}>
+                    <div style={{ fontSize: "11px", lineHeight: "1.6" }}>
+                      <p style={{ margin: "2px 0" }}><strong>Código:</strong> L-TI-FOR-002</p>
+                      <p style={{ margin: "2px 0" }}><strong>Versión:</strong> 1.1</p>
+                      <p style={{ margin: "2px 0" }}><strong>Fecha:</strong> 10/10/2024</p>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
 
             {/* Content by Sede */}
             {Object.entries(equiposBySede).map(([sede, sedeEquipos]) => (
-              <div key={sede} className="mb-8">
-                <h3 className="text-sm font-bold mb-2 bg-gray-100 p-2 border border-gray-300">
-                  SEDE: {sede.toUpperCase()} ({sedeEquipos.length} equipos)
-                </h3>
-                <table className="w-full border-collapse text-xs">
+              <div key={sede} className="mb-6">
+                <div 
+                  style={{ 
+                    backgroundColor: "#e8f5f5", 
+                    padding: "8px 12px", 
+                    borderBottom: "2px solid #2e7d7d",
+                    marginBottom: "0"
+                  }}
+                >
+                  <span style={{ fontWeight: "bold", fontSize: "12px", color: "#2e7d7d" }}>
+                    SEDE: {sede.toUpperCase()} ({sedeEquipos.length} equipos)
+                  </span>
+                </div>
+                <table className="w-full" style={{ borderCollapse: "collapse", fontSize: "10px" }}>
                   <thead>
-                    <tr className="bg-gray-100">
-                      <th className="border border-gray-400 p-2 text-left w-8">N°</th>
-                      <th className="border border-gray-400 p-2 text-left">Código</th>
-                      <th className="border border-gray-400 p-2 text-left">Nombre del Equipo</th>
-                      <th className="border border-gray-400 p-2 text-left">Marca</th>
-                      <th className="border border-gray-400 p-2 text-left">Modelo</th>
-                      <th className="border border-gray-400 p-2 text-left">Nro. Serie</th>
-                      <th className="border border-gray-400 p-2 text-left">Fecha Alta</th>
-                      <th className="border border-gray-400 p-2 text-left">Fecha Baja</th>
-                      <th className="border border-gray-400 p-2 text-center">Operativo</th>
-                      <th className="border border-gray-400 p-2 text-left">Red/Línea</th>
-                      <th className="border border-gray-400 p-2 text-left">Tarjeta SIM</th>
+                    <tr style={{ backgroundColor: "#f8f9fa" }}>
+                      <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "center", width: "30px" }}>N°</th>
+                      <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Código</th>
+                      <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Nombre del Equipo</th>
+                      <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Marca</th>
+                      <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Modelo</th>
+                      <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Nro. Serie</th>
+                      <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "center" }}>Fecha Alta</th>
+                      <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "center" }}>Fecha Baja</th>
+                      <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "center" }}>Operativo</th>
+                      <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Red/Línea</th>
+                      <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Tarjeta SIM</th>
                     </tr>
                   </thead>
                   <tbody>
                     {sedeEquipos.map((equipo, index) => (
-                      <tr key={equipo.id} className={index % 2 === 0 ? "bg-white" : "bg-gray-50"}>
-                        <td className="border border-gray-400 p-2 text-center">{index + 1}</td>
-                        <td className="border border-gray-400 p-2 font-mono text-xs">{equipo.codigo}</td>
-                        <td className="border border-gray-400 p-2">{equipo.nombre}</td>
-                        <td className="border border-gray-400 p-2">{equipo.marca || "-"}</td>
-                        <td className="border border-gray-400 p-2">{equipo.modelo || "-"}</td>
-                        <td className="border border-gray-400 p-2">{equipo.nro_serie || "-"}</td>
-                        <td className="border border-gray-400 p-2">{formatDate(equipo.fecha_alta)}</td>
-                        <td className="border border-gray-400 p-2">{formatDate(equipo.fecha_baja)}</td>
-                        <td className={`border border-gray-400 p-2 text-center font-bold ${equipo.operativo ? "text-green-600" : "text-red-600"}`}>
+                      <tr key={equipo.id} style={{ backgroundColor: index % 2 === 0 ? "#ffffff" : "#f9f9f9" }}>
+                        <td style={{ border: "1px solid #ccc", padding: "4px 6px", textAlign: "center" }}>{index + 1}</td>
+                        <td style={{ border: "1px solid #ccc", padding: "4px 6px", fontFamily: "monospace", fontSize: "9px", color: "#2e7d7d" }}>
+                          {equipo.codigo}
+                        </td>
+                        <td style={{ border: "1px solid #ccc", padding: "4px 6px" }}>{equipo.nombre}</td>
+                        <td style={{ border: "1px solid #ccc", padding: "4px 6px" }}>{equipo.marca || "-"}</td>
+                        <td style={{ border: "1px solid #ccc", padding: "4px 6px" }}>{equipo.modelo || "-"}</td>
+                        <td style={{ border: "1px solid #ccc", padding: "4px 6px" }}>{equipo.nro_serie || "-"}</td>
+                        <td style={{ border: "1px solid #ccc", padding: "4px 6px", textAlign: "center" }}>{formatDate(equipo.fecha_alta)}</td>
+                        <td style={{ border: "1px solid #ccc", padding: "4px 6px", textAlign: "center" }}>{formatDate(equipo.fecha_baja)}</td>
+                        <td style={{ 
+                          border: "1px solid #ccc", 
+                          padding: "4px 6px", 
+                          textAlign: "center", 
+                          fontWeight: "bold",
+                          color: equipo.operativo ? "#2e7d7d" : "#dc2626"
+                        }}>
                           {equipo.operativo ? "SI" : "NO"}
                         </td>
-                        <td className="border border-gray-400 p-2">{equipo.red_linea || "-"}</td>
-                        <td className="border border-gray-400 p-2">{equipo.tarjeta_sim || "-"}</td>
+                        <td style={{ border: "1px solid #ccc", padding: "4px 6px" }}>{equipo.red_linea || "-"}</td>
+                        <td style={{ border: "1px solid #ccc", padding: "4px 6px" }}>{equipo.tarjeta_sim || "-"}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -213,21 +232,21 @@ export function EquipoListReport({
             ))}
 
             {/* Summary */}
-            <div className="mt-6 border-t border-gray-300 pt-4">
-              <div className="grid grid-cols-3 gap-4 text-sm">
-                <div className="border border-gray-300 p-3">
-                  <p className="font-bold">Total de Equipos</p>
-                  <p className="text-2xl font-bold text-blue-600">{equipos.length}</p>
+            <div className="mt-6 pt-4" style={{ borderTop: "1px solid #ccc" }}>
+              <div style={{ display: "flex", gap: "16px" }}>
+                <div style={{ border: "1px solid #ccc", padding: "12px", flex: 1, textAlign: "center" }}>
+                  <p style={{ fontWeight: "bold", fontSize: "11px", margin: "0 0 4px 0" }}>Total de Equipos</p>
+                  <p style={{ fontSize: "20px", fontWeight: "bold", color: "#2563eb", margin: 0 }}>{equipos.length}</p>
                 </div>
-                <div className="border border-gray-300 p-3">
-                  <p className="font-bold">Equipos Operativos</p>
-                  <p className="text-2xl font-bold text-green-600">
+                <div style={{ border: "1px solid #ccc", padding: "12px", flex: 1, textAlign: "center" }}>
+                  <p style={{ fontWeight: "bold", fontSize: "11px", margin: "0 0 4px 0" }}>Equipos Operativos</p>
+                  <p style={{ fontSize: "20px", fontWeight: "bold", color: "#16a34a", margin: 0 }}>
                     {equipos.filter(e => e.operativo).length}
                   </p>
                 </div>
-                <div className="border border-gray-300 p-3">
-                  <p className="font-bold">Equipos No Operativos</p>
-                  <p className="text-2xl font-bold text-red-600">
+                <div style={{ border: "1px solid #ccc", padding: "12px", flex: 1, textAlign: "center" }}>
+                  <p style={{ fontWeight: "bold", fontSize: "11px", margin: "0 0 4px 0" }}>Equipos No Operativos</p>
+                  <p style={{ fontSize: "20px", fontWeight: "bold", color: "#dc2626", margin: 0 }}>
                     {equipos.filter(e => !e.operativo).length}
                   </p>
                 </div>
@@ -235,28 +254,28 @@ export function EquipoListReport({
             </div>
 
             {/* Footer */}
-            <div className="mt-8 pt-4 border-t border-gray-300">
-              <div className="grid grid-cols-3 gap-8 text-xs">
-                <div className="text-center">
-                  <div className="border-t border-gray-400 pt-2 mt-8">
-                    <p className="font-bold">Elaborado por</p>
-                    <p className="text-gray-600">Área de TI</p>
+            <div className="mt-8 pt-4" style={{ borderTop: "1px solid #ccc" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "32px" }}>
+                <div style={{ textAlign: "center" }}>
+                  <div style={{ borderTop: "1px solid #666", paddingTop: "8px", marginTop: "40px" }}>
+                    <p style={{ fontWeight: "bold", fontSize: "10px", margin: "0 0 2px 0" }}>Elaborado por</p>
+                    <p style={{ fontSize: "9px", color: "#666", margin: 0 }}>Área de TI</p>
                   </div>
                 </div>
-                <div className="text-center">
-                  <div className="border-t border-gray-400 pt-2 mt-8">
-                    <p className="font-bold">Revisado por</p>
-                    <p className="text-gray-600">Jefatura de TI</p>
+                <div style={{ textAlign: "center" }}>
+                  <div style={{ borderTop: "1px solid #666", paddingTop: "8px", marginTop: "40px" }}>
+                    <p style={{ fontWeight: "bold", fontSize: "10px", margin: "0 0 2px 0" }}>Revisado por</p>
+                    <p style={{ fontSize: "9px", color: "#666", margin: 0 }}>Jefatura de TI</p>
                   </div>
                 </div>
-                <div className="text-center">
-                  <div className="border-t border-gray-400 pt-2 mt-8">
-                    <p className="font-bold">Aprobado por</p>
-                    <p className="text-gray-600">Gerencia General</p>
+                <div style={{ textAlign: "center" }}>
+                  <div style={{ borderTop: "1px solid #666", paddingTop: "8px", marginTop: "40px" }}>
+                    <p style={{ fontWeight: "bold", fontSize: "10px", margin: "0 0 2px 0" }}>Aprobado por</p>
+                    <p style={{ fontSize: "9px", color: "#666", margin: 0 }}>Gerencia General</p>
                   </div>
                 </div>
               </div>
-              <p className="text-center text-xs text-gray-500 mt-4">
+              <p style={{ textAlign: "center", fontSize: "9px", color: "#999", marginTop: "16px" }}>
                 Documento generado el {format(new Date(), "dd/MM/yyyy 'a las' HH:mm", { locale: es })}
               </p>
             </div>
