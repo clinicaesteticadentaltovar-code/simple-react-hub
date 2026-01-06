@@ -1,12 +1,17 @@
 import { useState, useRef, useCallback } from "react";
-import { Check, X, Pencil, Trash2, ClipboardPaste, Save } from "lucide-react";
+import { Check, X, Pencil, Trash2, ClipboardPaste, Save, AlertCircle, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Equipo, TipoEquipo, TIPOS_EQUIPO, SEDES, useEquipos } from "@/hooks/useInventario";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
@@ -35,7 +40,15 @@ interface PastedEquipo {
   operativo: boolean;
   red_linea: string;
   tarjeta_sim: string;
+  isValid: boolean;
+  errors: string[];
 }
+
+const EXPECTED_COLUMNS = [
+  "Nombre", "Marca", "Modelo", "Nro. Serie", 
+  "Fecha de alta del equipo", "Fecha de baja del equipo", 
+  "Operativo (Si/No)", "Red /Línea", "Trajeta SIM"
+];
 
 export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoading }: EquipoEditableTableProps) {
   const { updateEquipo, deleteEquipo, createEquipo } = useEquipos(inventarioId);
@@ -44,7 +57,11 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
   const [editValue, setEditValue] = useState<string>("");
   const [deleteEquipoId, setDeleteEquipoId] = useState<string | null>(null);
   const [pastedData, setPastedData] = useState<PastedEquipo[]>([]);
+  const [showPasteModal, setShowPasteModal] = useState(false);
   const [showPastePreview, setShowPastePreview] = useState(false);
+  const [pasteText, setPasteText] = useState("");
+  const [selectedSede, setSelectedSede] = useState("Arequipa");
+  const [isImporting, setIsImporting] = useState(false);
   const tableRef = useRef<HTMLDivElement>(null);
 
   const handleStartEdit = (equipo: Equipo, field: keyof Equipo) => {
@@ -85,9 +102,9 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
 
   const parseTipoFromName = (nombre: string): TipoEquipo => {
     const lowerName = nombre.toLowerCase();
-    if (lowerName.includes("laptop") || lowerName.includes("portatil")) return "LAPTOP";
-    if (lowerName.includes("computadora") || lowerName.includes("pc") || lowerName.includes("desktop")) return "COMPUTADORA";
-    if (lowerName.includes("celular") || lowerName.includes("telefono") || lowerName.includes("movil")) return "CELULAR";
+    if (lowerName.includes("laptop") || lowerName.includes("portatil") || lowerName.includes("portátil")) return "LAPTOP";
+    if (lowerName.includes("computadora") || lowerName.includes("pc") || lowerName.includes("desktop") || lowerName.includes("escritorio")) return "COMPUTADORA";
+    if (lowerName.includes("celular") || lowerName.includes("telefono") || lowerName.includes("teléfono") || lowerName.includes("movil") || lowerName.includes("móvil")) return "CELULAR";
     if (lowerName.includes("camara") || lowerName.includes("cámara")) return "CAMARA";
     if (lowerName.includes("impresora") || lowerName.includes("printer")) return "IMPRESORA";
     if (lowerName.includes("monitor") || lowerName.includes("pantalla")) return "MONITOR";
@@ -99,9 +116,8 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
   };
 
   const parseDate = (dateStr: string): string => {
-    if (!dateStr || dateStr.trim() === "" || dateStr === "-") return "";
+    if (!dateStr || dateStr.trim() === "" || dateStr === "-" || dateStr.toLowerCase() === "no aplica") return "";
     
-    // Try different date formats
     const cleanDate = dateStr.trim();
     
     // DD/MM/YYYY format
@@ -116,10 +132,10 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
       return cleanDate;
     }
     
-    // MM/DD/YYYY format
-    const mmddyyyy = cleanDate.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-    if (mmddyyyy) {
-      const [, month, day, year] = mmddyyyy;
+    // D/M/YYYY format
+    const dmyyyy = cleanDate.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (dmyyyy) {
+      const [, day, month, year] = dmyyyy;
       return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
     }
     
@@ -131,64 +147,117 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
     return lower === "si" || lower === "sí" || lower === "yes" || lower === "true" || lower === "1" || lower === "x";
   };
 
-  const parseSede = (value: string): string => {
-    const lower = value.toLowerCase().trim();
-    if (lower.includes("lima")) return "Lima";
-    if (lower.includes("arequipa")) return "Arequipa";
-    return SEDES.find(s => s.toLowerCase() === lower) || "Arequipa";
-  };
+  const validateAndParseData = (text: string, sede: string): PastedEquipo[] => {
+    const rows = text.split("\n").filter(row => row.trim());
+    if (rows.length === 0) return [];
 
-  const handlePaste = useCallback((e: React.ClipboardEvent) => {
-    const clipboardData = e.clipboardData.getData("text");
-    if (!clipboardData) return;
-
-    const rows = clipboardData.split("\n").filter(row => row.trim());
-    if (rows.length === 0) return;
-
-    // Skip header row if it contains column names
-    const startIndex = rows[0].toLowerCase().includes("nombre") || rows[0].toLowerCase().includes("sede") ? 1 : 0;
+    // Skip header row if it looks like headers
+    const firstRow = rows[0].toLowerCase();
+    const startIndex = firstRow.includes("nombre") || firstRow.includes("marca") || firstRow.includes("modelo") ? 1 : 0;
     
     const parsed: PastedEquipo[] = [];
     
     for (let i = startIndex; i < rows.length; i++) {
       const cols = rows[i].split("\t");
-      if (cols.length < 2) continue; // Need at least sede and nombre
+      const errors: string[] = [];
       
-      // Expected order: Sede, Nombre, Marca, Modelo, Nro. Serie, Fecha Alta, Fecha Baja, Operativo, Red/Línea, Tarjeta SIM
-      const sede = parseSede(cols[0] || "");
-      const nombre = cols[1]?.trim() || "";
+      // Expected order from Excel: Nombre, Marca, Modelo, Nro. Serie, Fecha Alta, Fecha Baja, Operativo, Red/Línea, Tarjeta SIM
+      const nombre = cols[0]?.trim() || "";
+      const marca = cols[1]?.trim() || "";
+      const modelo = cols[2]?.trim() || "";
+      const nro_serie = cols[3]?.trim() || "";
+      const fecha_alta = parseDate(cols[4] || "");
+      const fecha_baja = parseDate(cols[5] || "");
+      const operativo = cols[6] ? parseOperativo(cols[6]) : true;
+      const red_linea = cols[7]?.trim() || "";
+      const tarjeta_sim = cols[8]?.trim() || "";
       
-      if (!nombre) continue;
+      // Validations
+      if (!nombre) {
+        errors.push("El nombre es requerido");
+      } else if (nombre.length > 200) {
+        errors.push("El nombre es muy largo (máx. 200 caracteres)");
+      }
+      
+      if (marca.length > 100) {
+        errors.push("La marca es muy larga (máx. 100 caracteres)");
+      }
+      
+      if (modelo.length > 100) {
+        errors.push("El modelo es muy largo (máx. 100 caracteres)");
+      }
+      
+      if (nro_serie.length > 100) {
+        errors.push("El número de serie es muy largo (máx. 100 caracteres)");
+      }
+      
+      // Skip completely empty rows
+      if (!nombre && !marca && !modelo && !nro_serie) {
+        continue;
+      }
       
       const equipo: PastedEquipo = {
         sede,
         tipo: parseTipoFromName(nombre),
         nombre,
-        marca: cols[2]?.trim() || "",
-        modelo: cols[3]?.trim() || "",
-        nro_serie: cols[4]?.trim() || "",
-        fecha_alta: parseDate(cols[5] || ""),
-        fecha_baja: parseDate(cols[6] || ""),
-        operativo: cols[7] ? parseOperativo(cols[7]) : true,
-        red_linea: cols[8]?.trim() || "",
-        tarjeta_sim: cols[9]?.trim() || "",
+        marca,
+        modelo,
+        nro_serie,
+        fecha_alta,
+        fecha_baja,
+        operativo,
+        red_linea,
+        tarjeta_sim,
+        isValid: errors.length === 0,
+        errors,
       };
       
       parsed.push(equipo);
     }
     
-    if (parsed.length > 0) {
-      setPastedData(parsed);
-      setShowPastePreview(true);
-      e.preventDefault();
+    return parsed;
+  };
+
+  const handleOpenPasteModal = () => {
+    setPasteText("");
+    setPastedData([]);
+    setShowPasteModal(true);
+  };
+
+  const handleValidatePaste = () => {
+    const parsed = validateAndParseData(pasteText, selectedSede);
+    setPastedData(parsed);
+    
+    if (parsed.length === 0) {
+      toast({
+        title: "No se encontraron datos",
+        description: "Asegúrese de pegar datos válidos desde Excel",
+        variant: "destructive",
+      });
+      return;
     }
-  }, []);
+    
+    setShowPasteModal(false);
+    setShowPastePreview(true);
+  };
 
   const handleConfirmPaste = async () => {
+    const validEquipos = pastedData.filter(eq => eq.isValid);
+    
+    if (validEquipos.length === 0) {
+      toast({
+        title: "No hay equipos válidos",
+        description: "Corrija los errores antes de importar",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    setIsImporting(true);
     let successCount = 0;
     let errorCount = 0;
     
-    for (const equipo of pastedData) {
+    for (const equipo of validEquipos) {
       try {
         await createEquipo.mutateAsync({
           inventario_id: inventarioId,
@@ -211,14 +280,17 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
       }
     }
     
+    setIsImporting(false);
+    
     if (successCount > 0) {
       toast({
-        title: `${successCount} equipo(s) importados`,
+        title: `${successCount} equipo(s) importados exitosamente`,
         description: errorCount > 0 ? `${errorCount} equipo(s) fallaron` : undefined,
       });
     }
     
     setPastedData([]);
+    setPasteText("");
     setShowPastePreview(false);
   };
 
@@ -316,6 +388,9 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
     );
   };
 
+  const validCount = pastedData.filter(eq => eq.isValid).length;
+  const invalidCount = pastedData.filter(eq => !eq.isValid).length;
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-8">
@@ -329,30 +404,21 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
-            Haga clic en cualquier celda para editar directamente. Puede pegar datos desde Excel (Ctrl+V).
+            Haga clic en cualquier celda para editar directamente.
           </p>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={() => tableRef.current?.focus()}>
-                <ClipboardPaste className="h-4 w-4 mr-2" />
-                Pegar desde Excel
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>Copie datos desde Excel (Sede, Nombre, Marca, Modelo, Nro. Serie, F. Alta, F. Baja, Operativo, Red/Línea, SIM)</p>
-            </TooltipContent>
-          </Tooltip>
+          <Button variant="outline" size="sm" onClick={handleOpenPasteModal}>
+            <FileSpreadsheet className="h-4 w-4 mr-2" />
+            Importar desde Excel
+          </Button>
         </div>
         
         <div 
           ref={tableRef}
-          tabIndex={0}
-          onPaste={handlePaste}
-          className="rounded-md border overflow-x-auto focus:outline-none focus:ring-2 focus:ring-primary/50"
+          className="rounded-md border overflow-x-auto"
         >
           {equipos.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
-              No hay equipos en este inventario. Agregue equipos o pegue datos desde Excel.
+              No hay equipos en este inventario. Agregue equipos o importe datos desde Excel.
             </div>
           ) : (
             <Table>
@@ -468,19 +534,95 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
           </AlertDialogContent>
         </AlertDialog>
 
+        {/* Paste Modal */}
+        <Dialog open={showPasteModal} onOpenChange={setShowPasteModal}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <FileSpreadsheet className="h-5 w-5" />
+                Importar desde Excel
+              </DialogTitle>
+              <DialogDescription>
+                Copie los datos desde Excel y péguelos en el área de texto. La estructura esperada es:
+                <br />
+                <span className="font-mono text-xs">
+                  Nombre | Marca | Modelo | Nro. Serie | Fecha Alta | Fecha Baja | Operativo | Red/Línea | Tarjeta SIM
+                </span>
+              </DialogDescription>
+            </DialogHeader>
+            
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label>Sede para todos los equipos *</Label>
+                <Select value={selectedSede} onValueChange={setSelectedSede}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SEDES.map((s) => (
+                      <SelectItem key={s} value={s}>{s}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <div className="space-y-2">
+                <Label>Datos desde Excel (Ctrl+V para pegar)</Label>
+                <Textarea
+                  value={pasteText}
+                  onChange={(e) => setPasteText(e.target.value)}
+                  placeholder="Pegue aquí los datos copiados desde Excel...&#10;&#10;Ejemplo:&#10;Laptop	Lenovo	ThinkPad L480	20LTS0B200	15/06/2023		Si		&#10;Computadora de Escritorio	PC Compatible	ASUS 1401 i5 10	No Aplica	2/07/2024		Si		"
+                  className="min-h-[200px] font-mono text-sm"
+                />
+              </div>
+              
+              <div className="bg-muted/50 p-3 rounded-md text-sm">
+                <p className="font-medium mb-1">Instrucciones:</p>
+                <ul className="list-disc list-inside space-y-1 text-muted-foreground">
+                  <li>Seleccione las filas en Excel (sin incluir el código)</li>
+                  <li>Copie con Ctrl+C y pegue aquí con Ctrl+V</li>
+                  <li>El código se generará automáticamente</li>
+                  <li>El tipo de equipo se detecta automáticamente según el nombre</li>
+                </ul>
+              </div>
+            </div>
+            
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowPasteModal(false)}>
+                Cancelar
+              </Button>
+              <Button onClick={handleValidatePaste} disabled={!pasteText.trim()}>
+                Validar datos
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
         {/* Paste Preview Dialog */}
-        <AlertDialog open={showPastePreview} onOpenChange={setShowPastePreview}>
-          <AlertDialogContent className="max-w-4xl max-h-[80vh] overflow-auto">
-            <AlertDialogHeader>
-              <AlertDialogTitle>Vista previa de datos a importar</AlertDialogTitle>
-              <AlertDialogDescription>
-                Se importarán {pastedData.length} equipos. El código se generará automáticamente.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <div className="rounded-md border overflow-x-auto max-h-[400px]">
+        <Dialog open={showPastePreview} onOpenChange={setShowPastePreview}>
+          <DialogContent className="max-w-5xl max-h-[85vh]">
+            <DialogHeader>
+              <DialogTitle>Vista previa de datos a importar</DialogTitle>
+              <DialogDescription className="flex items-center gap-4">
+                <span>Se encontraron {pastedData.length} registros.</span>
+                {validCount > 0 && (
+                  <Badge variant="default" className="bg-green-500">
+                    {validCount} válidos
+                  </Badge>
+                )}
+                {invalidCount > 0 && (
+                  <Badge variant="destructive">
+                    {invalidCount} con errores
+                  </Badge>
+                )}
+              </DialogDescription>
+            </DialogHeader>
+            
+            <ScrollArea className="h-[400px] rounded-md border">
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead className="w-[50px]">Estado</TableHead>
                     <TableHead>Sede</TableHead>
                     <TableHead>Tipo</TableHead>
                     <TableHead>Nombre</TableHead>
@@ -496,10 +638,32 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
                 </TableHeader>
                 <TableBody>
                   {pastedData.map((eq, idx) => (
-                    <TableRow key={idx}>
+                    <TableRow key={idx} className={!eq.isValid ? "bg-destructive/10" : ""}>
+                      <TableCell>
+                        {eq.isValid ? (
+                          <Check className="h-4 w-4 text-green-500" />
+                        ) : (
+                          <Tooltip>
+                            <TooltipTrigger>
+                              <AlertCircle className="h-4 w-4 text-destructive" />
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <ul className="text-xs">
+                                {eq.errors.map((err, i) => (
+                                  <li key={i}>{err}</li>
+                                ))}
+                              </ul>
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
+                      </TableCell>
                       <TableCell>{eq.sede}</TableCell>
-                      <TableCell>{TIPOS_EQUIPO.find(t => t.value === eq.tipo)?.label || eq.tipo}</TableCell>
-                      <TableCell>{eq.nombre}</TableCell>
+                      <TableCell className="text-xs">
+                        {TIPOS_EQUIPO.find(t => t.value === eq.tipo)?.label || eq.tipo}
+                      </TableCell>
+                      <TableCell className="max-w-[150px] truncate" title={eq.nombre}>
+                        {eq.nombre || <span className="text-destructive">Vacío</span>}
+                      </TableCell>
                       <TableCell>{eq.marca || "-"}</TableCell>
                       <TableCell>{eq.modelo || "-"}</TableCell>
                       <TableCell>{eq.nro_serie || "-"}</TableCell>
@@ -512,15 +676,50 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
                   ))}
                 </TableBody>
               </Table>
-            </div>
-            <AlertDialogFooter>
-              <AlertDialogCancel onClick={() => setPastedData([])}>Cancelar</AlertDialogCancel>
-              <AlertDialogAction onClick={handleConfirmPaste}>
-                Importar {pastedData.length} equipos
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+            </ScrollArea>
+            
+            {invalidCount > 0 && (
+              <div className="bg-destructive/10 p-3 rounded-md text-sm flex items-start gap-2">
+                <AlertCircle className="h-4 w-4 text-destructive mt-0.5" />
+                <div>
+                  <p className="font-medium text-destructive">Hay {invalidCount} registros con errores</p>
+                  <p className="text-muted-foreground">Solo se importarán los {validCount} registros válidos.</p>
+                </div>
+              </div>
+            )}
+            
+            <DialogFooter>
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  setShowPastePreview(false);
+                  setShowPasteModal(true);
+                }}
+              >
+                Volver a editar
+              </Button>
+              <Button variant="outline" onClick={() => {
+                setPastedData([]);
+                setShowPastePreview(false);
+              }}>
+                Cancelar
+              </Button>
+              <Button 
+                onClick={handleConfirmPaste} 
+                disabled={validCount === 0 || isImporting}
+              >
+                {isImporting ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                    Importando...
+                  </>
+                ) : (
+                  <>Importar {validCount} equipos</>
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </TooltipProvider>
   );
