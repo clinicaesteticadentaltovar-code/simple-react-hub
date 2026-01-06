@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
@@ -29,6 +30,7 @@ interface EditingCell {
 }
 
 interface PastedEquipo {
+  codigo?: string;
   sede: string;
   tipo: TipoEquipo;
   nombre: string;
@@ -62,6 +64,8 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
   const [pasteText, setPasteText] = useState("");
   const [selectedSede, setSelectedSede] = useState("Arequipa");
   const [isImporting, setIsImporting] = useState(false);
+  const [importProgress, setImportProgress] = useState(0);
+  const [allowInsertCode, setAllowInsertCode] = useState(false);
   const tableRef = useRef<HTMLDivElement>(null);
 
   const handleStartEdit = (equipo: Equipo, field: keyof Equipo) => {
@@ -147,13 +151,13 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
     return lower === "si" || lower === "sí" || lower === "yes" || lower === "true" || lower === "1" || lower === "x";
   };
 
-  const validateAndParseData = (text: string, sede: string): PastedEquipo[] => {
+  const validateAndParseData = (text: string, sede: string, includeCode: boolean): PastedEquipo[] => {
     const rows = text.split("\n").filter(row => row.trim());
     if (rows.length === 0) return [];
 
     // Skip header row if it looks like headers
     const firstRow = rows[0].toLowerCase();
-    const startIndex = firstRow.includes("nombre") || firstRow.includes("marca") || firstRow.includes("modelo") ? 1 : 0;
+    const startIndex = firstRow.includes("nombre") || firstRow.includes("marca") || firstRow.includes("modelo") || firstRow.includes("código") || firstRow.includes("codigo") ? 1 : 0;
     
     const parsed: PastedEquipo[] = [];
     
@@ -161,16 +165,21 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
       const cols = rows[i].split("\t");
       const errors: string[] = [];
       
-      // Expected order from Excel: Nombre, Marca, Modelo, Nro. Serie, Fecha Alta, Fecha Baja, Operativo, Red/Línea, Tarjeta SIM
-      const nombre = cols[0]?.trim() || "";
-      const marca = cols[1]?.trim() || "";
-      const modelo = cols[2]?.trim() || "";
-      const nro_serie = cols[3]?.trim() || "";
-      const fecha_alta = parseDate(cols[4] || "");
-      const fecha_baja = parseDate(cols[5] || "");
-      const operativo = cols[6] ? parseOperativo(cols[6]) : true;
-      const red_linea = cols[7]?.trim() || "";
-      const tarjeta_sim = cols[8]?.trim() || "";
+      let colIndex = 0;
+      
+      // If including code, first column is Código
+      const codigo = includeCode ? (cols[colIndex++]?.trim() || "") : undefined;
+      
+      // Expected order from Excel: [Código], Nombre, Marca, Modelo, Nro. Serie, Fecha Alta, Fecha Baja, Operativo, Red/Línea, Tarjeta SIM
+      const nombre = cols[colIndex++]?.trim() || "";
+      const marca = cols[colIndex++]?.trim() || "";
+      const modelo = cols[colIndex++]?.trim() || "";
+      const nro_serie = cols[colIndex++]?.trim() || "";
+      const fecha_alta = parseDate(cols[colIndex++] || "");
+      const fecha_baja = parseDate(cols[colIndex++] || "");
+      const operativo = cols[colIndex] ? parseOperativo(cols[colIndex++]) : true;
+      const red_linea = cols[colIndex++]?.trim() || "";
+      const tarjeta_sim = cols[colIndex++]?.trim() || "";
       
       // Validations
       if (!nombre) {
@@ -190,6 +199,10 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
       if (nro_serie.length > 100) {
         errors.push("El número de serie es muy largo (máx. 100 caracteres)");
       }
+
+      if (includeCode && !codigo) {
+        errors.push("El código es requerido cuando se permite insertar código");
+      }
       
       // Skip completely empty rows
       if (!nombre && !marca && !modelo && !nro_serie) {
@@ -197,6 +210,7 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
       }
       
       const equipo: PastedEquipo = {
+        codigo: includeCode ? codigo : undefined,
         sede,
         tipo: parseTipoFromName(nombre),
         nombre,
@@ -221,11 +235,13 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
   const handleOpenPasteModal = () => {
     setPasteText("");
     setPastedData([]);
+    setImportProgress(0);
+    setAllowInsertCode(false);
     setShowPasteModal(true);
   };
 
   const handleValidatePaste = () => {
-    const parsed = validateAndParseData(pasteText, selectedSede);
+    const parsed = validateAndParseData(pasteText, selectedSede, allowInsertCode);
     setPastedData(parsed);
     
     if (parsed.length === 0) {
@@ -237,6 +253,7 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
       return;
     }
     
+    setImportProgress(0);
     setShowPasteModal(false);
     setShowPastePreview(true);
   };
@@ -254,13 +271,17 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
     }
     
     setIsImporting(true);
+    setImportProgress(0);
     let successCount = 0;
     let errorCount = 0;
+    const totalCount = validEquipos.length;
     
-    for (const equipo of validEquipos) {
+    for (let i = 0; i < validEquipos.length; i++) {
+      const equipo = validEquipos[i];
       try {
         await createEquipo.mutateAsync({
           inventario_id: inventarioId,
+          codigo: allowInsertCode && equipo.codigo ? equipo.codigo : undefined,
           sede: equipo.sede,
           tipo: equipo.tipo,
           nombre: equipo.nombre,
@@ -278,6 +299,7 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
         errorCount++;
         console.error("Error creating equipo:", error);
       }
+      setImportProgress(Math.round(((i + 1) / totalCount) * 100));
     }
     
     setIsImporting(false);
@@ -291,6 +313,7 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
     
     setPastedData([]);
     setPasteText("");
+    setImportProgress(0);
     setShowPastePreview(false);
   };
 
@@ -536,7 +559,7 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
 
         {/* Paste Modal */}
         <Dialog open={showPasteModal} onOpenChange={setShowPasteModal}>
-          <DialogContent className="max-w-2xl">
+          <DialogContent className="w-[95vw] max-w-[95vw] max-h-[90vh] overflow-hidden flex flex-col">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <FileSpreadsheet className="h-5 w-5" />
@@ -546,24 +569,42 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
                 Copie los datos desde Excel y péguelos en el área de texto. La estructura esperada es:
                 <br />
                 <span className="font-mono text-xs">
-                  Nombre | Marca | Modelo | Nro. Serie | Fecha Alta | Fecha Baja | Operativo | Red/Línea | Tarjeta SIM
+                  {allowInsertCode ? "Código | " : ""}Nombre | Marca | Modelo | Nro. Serie | Fecha Alta | Fecha Baja | Operativo | Red/Línea | Tarjeta SIM
                 </span>
               </DialogDescription>
             </DialogHeader>
             
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label>Sede para todos los equipos *</Label>
-                <Select value={selectedSede} onValueChange={setSelectedSede}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SEDES.map((s) => (
-                      <SelectItem key={s} value={s}>{s}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+            <div className="flex-1 overflow-auto space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Sede para todos los equipos *</Label>
+                  <Select value={selectedSede} onValueChange={setSelectedSede}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SEDES.map((s) => (
+                        <SelectItem key={s} value={s}>{s}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div className="flex items-center gap-3 p-3 rounded-md border bg-muted/30">
+                  <Switch
+                    id="allow-insert-code"
+                    checked={allowInsertCode}
+                    onCheckedChange={setAllowInsertCode}
+                  />
+                  <div className="flex-1">
+                    <Label htmlFor="allow-insert-code" className="cursor-pointer font-medium">
+                      Permitir insertar Código
+                    </Label>
+                    <p className="text-xs text-muted-foreground">
+                      Incluye la columna Código desde Excel en lugar de generarlo automáticamente
+                    </p>
+                  </div>
+                </div>
               </div>
               
               <div className="space-y-2">
@@ -571,23 +612,35 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
                 <Textarea
                   value={pasteText}
                   onChange={(e) => setPasteText(e.target.value)}
-                  placeholder="Pegue aquí los datos copiados desde Excel...&#10;&#10;Ejemplo:&#10;Laptop	Lenovo	ThinkPad L480	20LTS0B200	15/06/2023		Si		&#10;Computadora de Escritorio	PC Compatible	ASUS 1401 i5 10	No Aplica	2/07/2024		Si		"
-                  className="min-h-[200px] font-mono text-sm"
+                  placeholder={allowInsertCode 
+                    ? "Pegue aquí los datos copiados desde Excel incluyendo la columna Código...&#10;&#10;Ejemplo:&#10;AQP-LAP-001	Laptop	Lenovo	ThinkPad L480	20LTS0B200	15/06/2023		Si		&#10;AQP-PC-001	Computadora	PC Compatible	ASUS 1401 i5 10	No Aplica	2/07/2024		Si		"
+                    : "Pegue aquí los datos copiados desde Excel...&#10;&#10;Ejemplo:&#10;Laptop	Lenovo	ThinkPad L480	20LTS0B200	15/06/2023		Si		&#10;Computadora de Escritorio	PC Compatible	ASUS 1401 i5 10	No Aplica	2/07/2024		Si		"
+                  }
+                  className="min-h-[250px] font-mono text-sm"
                 />
               </div>
               
               <div className="bg-muted/50 p-3 rounded-md text-sm">
                 <p className="font-medium mb-1">Instrucciones:</p>
                 <ul className="list-disc list-inside space-y-1 text-muted-foreground">
-                  <li>Seleccione las filas en Excel (sin incluir el código)</li>
+                  {allowInsertCode ? (
+                    <>
+                      <li>Seleccione las filas en Excel <strong>incluyendo la columna Código</strong></li>
+                      <li>El código se usará tal como viene desde Excel</li>
+                    </>
+                  ) : (
+                    <>
+                      <li>Seleccione las filas en Excel (sin incluir el código)</li>
+                      <li>El código se generará automáticamente</li>
+                    </>
+                  )}
                   <li>Copie con Ctrl+C y pegue aquí con Ctrl+V</li>
-                  <li>El código se generará automáticamente</li>
                   <li>El tipo de equipo se detecta automáticamente según el nombre</li>
                 </ul>
               </div>
             </div>
             
-            <DialogFooter>
+            <DialogFooter className="pt-4">
               <Button variant="outline" onClick={() => setShowPasteModal(false)}>
                 Cancelar
               </Button>
@@ -599,11 +652,11 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
         </Dialog>
 
         {/* Paste Preview Dialog */}
-        <Dialog open={showPastePreview} onOpenChange={setShowPastePreview}>
-          <DialogContent className="max-w-5xl max-h-[85vh]">
+        <Dialog open={showPastePreview} onOpenChange={(open) => !isImporting && setShowPastePreview(open)}>
+          <DialogContent className="w-[95vw] max-w-[95vw] max-h-[90vh] overflow-hidden flex flex-col">
             <DialogHeader>
               <DialogTitle>Vista previa de datos a importar</DialogTitle>
-              <DialogDescription className="flex items-center gap-4">
+              <DialogDescription className="flex items-center gap-4 flex-wrap">
                 <span>Se encontraron {pastedData.length} registros.</span>
                 {validCount > 0 && (
                   <Badge variant="default" className="bg-green-500">
@@ -615,70 +668,83 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
                     {invalidCount} con errores
                   </Badge>
                 )}
+                {allowInsertCode && (
+                  <Badge variant="outline">
+                    Con código personalizado
+                  </Badge>
+                )}
               </DialogDescription>
             </DialogHeader>
             
-            <ScrollArea className="h-[400px] rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-[50px]">Estado</TableHead>
-                    <TableHead>Sede</TableHead>
-                    <TableHead>Tipo</TableHead>
-                    <TableHead>Nombre</TableHead>
-                    <TableHead>Marca</TableHead>
-                    <TableHead>Modelo</TableHead>
-                    <TableHead>Nro. Serie</TableHead>
-                    <TableHead>F. Alta</TableHead>
-                    <TableHead>F. Baja</TableHead>
-                    <TableHead>Operativo</TableHead>
-                    <TableHead>Red/Línea</TableHead>
-                    <TableHead>SIM</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {pastedData.map((eq, idx) => (
-                    <TableRow key={idx} className={!eq.isValid ? "bg-destructive/10" : ""}>
-                      <TableCell>
-                        {eq.isValid ? (
-                          <Check className="h-4 w-4 text-green-500" />
-                        ) : (
-                          <Tooltip>
-                            <TooltipTrigger>
-                              <AlertCircle className="h-4 w-4 text-destructive" />
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <ul className="text-xs">
-                                {eq.errors.map((err, i) => (
-                                  <li key={i}>{err}</li>
-                                ))}
-                              </ul>
-                            </TooltipContent>
-                          </Tooltip>
-                        )}
-                      </TableCell>
-                      <TableCell>{eq.sede}</TableCell>
-                      <TableCell className="text-xs">
-                        {TIPOS_EQUIPO.find(t => t.value === eq.tipo)?.label || eq.tipo}
-                      </TableCell>
-                      <TableCell className="max-w-[150px] truncate" title={eq.nombre}>
-                        {eq.nombre || <span className="text-destructive">Vacío</span>}
-                      </TableCell>
-                      <TableCell>{eq.marca || "-"}</TableCell>
-                      <TableCell>{eq.modelo || "-"}</TableCell>
-                      <TableCell>{eq.nro_serie || "-"}</TableCell>
-                      <TableCell>{eq.fecha_alta || "-"}</TableCell>
-                      <TableCell>{eq.fecha_baja || "-"}</TableCell>
-                      <TableCell>{eq.operativo ? "Sí" : "No"}</TableCell>
-                      <TableCell>{eq.red_linea || "-"}</TableCell>
-                      <TableCell>{eq.tarjeta_sim || "-"}</TableCell>
+            <div className="flex-1 overflow-auto rounded-md border">
+              <div className="overflow-x-auto overflow-y-auto max-h-[400px]">
+                <Table>
+                  <TableHeader className="sticky top-0 bg-background z-10">
+                    <TableRow>
+                      <TableHead className="w-[50px]">Estado</TableHead>
+                      {allowInsertCode && <TableHead>Código</TableHead>}
+                      <TableHead>Sede</TableHead>
+                      <TableHead>Tipo</TableHead>
+                      <TableHead>Nombre</TableHead>
+                      <TableHead>Marca</TableHead>
+                      <TableHead>Modelo</TableHead>
+                      <TableHead>Nro. Serie</TableHead>
+                      <TableHead>F. Alta</TableHead>
+                      <TableHead>F. Baja</TableHead>
+                      <TableHead>Operativo</TableHead>
+                      <TableHead>Red/Línea</TableHead>
+                      <TableHead>SIM</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </ScrollArea>
+                  </TableHeader>
+                  <TableBody>
+                    {pastedData.map((eq, idx) => (
+                      <TableRow key={idx} className={!eq.isValid ? "bg-destructive/10" : ""}>
+                        <TableCell>
+                          {eq.isValid ? (
+                            <Check className="h-4 w-4 text-green-500" />
+                          ) : (
+                            <Tooltip>
+                              <TooltipTrigger>
+                                <AlertCircle className="h-4 w-4 text-destructive" />
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <ul className="text-xs">
+                                  {eq.errors.map((err, i) => (
+                                    <li key={i}>{err}</li>
+                                  ))}
+                                </ul>
+                              </TooltipContent>
+                            </Tooltip>
+                          )}
+                        </TableCell>
+                        {allowInsertCode && (
+                          <TableCell className="font-mono text-xs">
+                            {eq.codigo || <span className="text-destructive">Vacío</span>}
+                          </TableCell>
+                        )}
+                        <TableCell>{eq.sede}</TableCell>
+                        <TableCell className="text-xs">
+                          {TIPOS_EQUIPO.find(t => t.value === eq.tipo)?.label || eq.tipo}
+                        </TableCell>
+                        <TableCell className="max-w-[150px] truncate" title={eq.nombre}>
+                          {eq.nombre || <span className="text-destructive">Vacío</span>}
+                        </TableCell>
+                        <TableCell>{eq.marca || "-"}</TableCell>
+                        <TableCell>{eq.modelo || "-"}</TableCell>
+                        <TableCell>{eq.nro_serie || "-"}</TableCell>
+                        <TableCell>{eq.fecha_alta || "-"}</TableCell>
+                        <TableCell>{eq.fecha_baja || "-"}</TableCell>
+                        <TableCell>{eq.operativo ? "Sí" : "No"}</TableCell>
+                        <TableCell>{eq.red_linea || "-"}</TableCell>
+                        <TableCell>{eq.tarjeta_sim || "-"}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
             
-            {invalidCount > 0 && (
+            {invalidCount > 0 && !isImporting && (
               <div className="bg-destructive/10 p-3 rounded-md text-sm flex items-start gap-2">
                 <AlertCircle className="h-4 w-4 text-destructive mt-0.5" />
                 <div>
@@ -688,20 +754,34 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
               </div>
             )}
             
-            <DialogFooter>
+            {isImporting && (
+              <div className="space-y-2 p-3 rounded-md border bg-muted/30">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="font-medium">Importando equipos...</span>
+                  <span className="text-muted-foreground">{importProgress}%</span>
+                </div>
+                <Progress value={importProgress} className="h-2" />
+                <p className="text-xs text-muted-foreground">
+                  Por favor espere mientras se importan los equipos. No cierre esta ventana.
+                </p>
+              </div>
+            )}
+            
+            <DialogFooter className="pt-4">
               <Button 
                 variant="outline" 
                 onClick={() => {
                   setShowPastePreview(false);
                   setShowPasteModal(true);
                 }}
+                disabled={isImporting}
               >
                 Volver a editar
               </Button>
               <Button variant="outline" onClick={() => {
                 setPastedData([]);
                 setShowPastePreview(false);
-              }}>
+              }} disabled={isImporting}>
                 Cancelar
               </Button>
               <Button 
@@ -711,7 +791,7 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
                 {isImporting ? (
                   <>
                     <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                    Importando...
+                    Importando... {importProgress}%
                   </>
                 ) : (
                   <>Importar {validCount} equipos</>

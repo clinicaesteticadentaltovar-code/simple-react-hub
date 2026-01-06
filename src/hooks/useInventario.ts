@@ -184,9 +184,10 @@ export function useEquipos(inventarioId?: string) {
   };
 
   const createEquipo = useMutation({
-    mutationFn: async (data: Omit<Equipo, "id" | "created_at" | "updated_at" | "created_by" | "codigo"> & { tipo: TipoEquipo }) => {
-      const codigo = await generateCode(data.sede, data.tipo);
-      const { tipo, ...equipoData } = data;
+    mutationFn: async (data: Omit<Equipo, "id" | "created_at" | "updated_at" | "created_by" | "codigo"> & { tipo: TipoEquipo; codigo?: string }) => {
+      // Use provided code or generate one
+      const codigo = data.codigo || await generateCode(data.sede, data.tipo);
+      const { tipo, codigo: _, ...equipoData } = data;
       
       const { data: result, error } = await supabase
         .from("equipos")
