@@ -1,15 +1,27 @@
 // Types for the Report Designer
 
-export type FieldType = 'text' | 'date' | 'number' | 'select' | 'textarea';
-export type SectionLayout = 'horizontal' | 'vertical' | 'table'; // horizontal = label | value, vertical = label arriba, value abajo, table = etiquetas como encabezados
+export type FieldType = 'text' | 'date' | 'number' | 'select' | 'textarea' | 'checkbox';
+export type SectionLayout = 'horizontal' | 'vertical' | 'table' | 'horizontal-2col' | 'checkboxGroup';
+// horizontal = label | value
+// vertical = label arriba, value abajo
+// table = etiquetas como encabezados de tabla
+// horizontal-2col = dos columnas de etiqueta | valor en una misma fila
+// checkboxGroup = grupo de checkboxes/opciones con etiquetas
+
 export type TextAlignment = 'left' | 'center' | 'right';
+
+export interface SelectOption {
+  value: string;
+  label: string;
+}
 
 export interface ReportField {
   id: string;
   label: string;
   type: FieldType;
   placeholder?: string;
-  options?: string[]; // For select type
+  selectOptions?: SelectOption[]; // Para campos tipo select con opciones editables
+  options?: string[]; // For select type (legacy)
   maxLength?: number;
   required: boolean;
   order: number;
@@ -344,6 +356,140 @@ export const defaultEquipmentListTemplate: ReportTemplateConfig = {
     fontStyle: 'normal',
     textDecoration: 'none',
     alignment: 'center',
+  },
+};
+
+export const defaultServiceOrderTemplate: ReportTemplateConfig = {
+  id: 'service-order',
+  name: 'Orden de Servicio de Mantenimiento de Equipos',
+  header: {
+    logoUrl: '/lovable-uploads/0ad48902-f38c-4c48-8a2b-8ab374774068.png',
+    logoWidth: 80,
+    logoHeight: 60,
+    title: 'ORDEN DE SERVICIO DE MANTENIMIENTO DE EQUIPOS',
+    titleWidth: 60,
+    titleFontSize: 14,
+    titleFontFamily: 'Arial',
+    titleFontWeight: 'bold',
+    code: 'L-TI-FOR-004',
+    version: '1.0',
+    versionDate: '20/04/2023',
+    metaFontSize: 11,
+    metaFontFamily: 'Arial',
+    alignment: 'center',
+  },
+  sections: [
+    {
+      id: 'order_info',
+      name: 'Información de la Orden',
+      order: 0,
+      visible: true,
+      titleFontSize: 11,
+      titleFontFamily: 'Arial',
+      titleFontWeight: 'bold',
+      titleColor: '#000000',
+      alignment: 'left',
+      layout: 'horizontal-2col',
+      columns: 2,
+      labelWidth: 30,
+      valueWidth: 70,
+      tableWidth: 100,
+      tableRows: 5,
+      fields: [
+        { id: 'nroOrden', label: 'Nro. de Orden', type: 'text', placeholder: '036', required: true, order: 0, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
+        { id: 'fecha', label: 'Fecha', type: 'date', required: true, order: 1, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#ffffff' },
+        { id: 'referencia', label: 'Referencia', type: 'text', placeholder: 'Programa de Mantenimiento', required: false, order: 2, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
+        { id: 'solicitud', label: 'Solicitud de Mantenimiento', type: 'text', placeholder: '036', required: false, order: 3, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#ffffff' },
+        { id: 'usuario', label: 'Usuario', type: 'text', placeholder: 'Ysabo Begazo', required: true, order: 4, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#f9fafb' },
+        { id: 'area', label: 'Área', type: 'text', placeholder: 'SSOMA', required: true, order: 5, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#ffffff' },
+      ],
+    },
+    {
+      id: 'equipment_data',
+      name: 'Datos del Equipo',
+      order: 1,
+      visible: true,
+      titleFontSize: 11,
+      titleFontFamily: 'Arial',
+      titleFontWeight: 'bold',
+      titleColor: '#000000',
+      alignment: 'center',
+      layout: 'table',
+      columns: 5,
+      labelWidth: 20,
+      valueWidth: 80,
+      tableWidth: 100,
+      tableRows: 1,
+      fields: [
+        { id: 'nombreEquipo', label: 'Nombre del Equipo', type: 'text', placeholder: 'LA-LAP-012', required: true, order: 0, fontSize: 10, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#ffffff' },
+        { id: 'codigo', label: 'Código', type: 'text', placeholder: 'LA-LAP-012', required: true, order: 1, fontSize: 10, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#ffffff' },
+        { id: 'marca', label: 'Marca', type: 'text', placeholder: 'LENOVO', required: true, order: 2, fontSize: 10, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#ffffff' },
+        { id: 'modelo', label: 'Modelo', type: 'text', placeholder: 'V15G3', required: false, order: 3, fontSize: 10, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#ffffff' },
+        { id: 'nroSerie', label: 'N° de Serie', type: 'text', placeholder: 'PF4DKVFB', required: false, order: 4, fontSize: 10, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#ffffff' },
+      ],
+    },
+    {
+      id: 'maintenance_type',
+      name: 'Tipo y Modalidad del Mantenimiento',
+      order: 2,
+      visible: true,
+      titleFontSize: 11,
+      titleFontFamily: 'Arial',
+      titleFontWeight: 'bold',
+      titleColor: '#000000',
+      alignment: 'center',
+      layout: 'checkboxGroup',
+      columns: 2,
+      labelWidth: 50,
+      valueWidth: 50,
+      tableWidth: 100,
+      tableRows: 1,
+      fields: [
+        { id: 'tipoMantenimiento', label: 'Tipo de Mantenimiento', type: 'select', selectOptions: [{ value: 'interno', label: 'Interno' }, { value: 'externo', label: 'Externo' }], required: true, order: 0, fontSize: 10, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#ffffff' },
+        { id: 'modalidadMantenimiento', label: 'Modalidad del Mantenimiento', type: 'select', selectOptions: [{ value: 'preventivo', label: 'Preventivo' }, { value: 'correctivo', label: 'Correctivo' }], required: true, order: 1, fontSize: 10, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#ffffff' },
+      ],
+    },
+    {
+      id: 'fault_details',
+      name: 'Detalle de Fallas Reportadas',
+      order: 3,
+      visible: true,
+      titleFontSize: 11,
+      titleFontFamily: 'Arial',
+      titleFontWeight: 'bold',
+      titleColor: '#000000',
+      alignment: 'left',
+      layout: 'vertical',
+      columns: 1,
+      labelWidth: 100,
+      valueWidth: 100,
+      tableWidth: 100,
+      tableRows: 8,
+      fields: [
+        { id: 'detalleFallas', label: 'Detalle de Fallas Reportadas', type: 'textarea', placeholder: 'Mantenimiento Preventivo programado para la limpieza y aplicación de la Pasta Térmica', required: false, order: 0, fontSize: 11, fontFamily: 'Arial', fontWeight: 'normal', fontStyle: 'normal', textColor: '#000000', bgColor: '#ffffff' },
+      ],
+    },
+  ],
+  photoPanel: {
+    visible: false,
+    title: 'Panel Fotográfico',
+    photos: [],
+    columns: 2,
+    photoHeight: 180,
+    alignment: 'center',
+  },
+  signature: {
+    signatureImage: '',
+    signatureWidth: 150,
+    signatureHeight: 60,
+    signatureName: '',
+    signaturePosition: 'Firma de Recepción',
+    fontSize: 12,
+    fontFamily: 'Arial',
+    fontWeight: 'normal',
+    fontStyle: 'normal',
+    textDecoration: 'underline',
+    alignment: 'right',
   },
 };
 

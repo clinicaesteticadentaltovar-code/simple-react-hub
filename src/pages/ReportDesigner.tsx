@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { FileText, Settings2, Monitor } from "lucide-react";
+import { FileText, Settings2, Monitor, Wrench } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { GenericReportDesigner } from "@/components/reports/GenericReportDesigner";
-import { defaultMaintenanceTemplate, defaultEquipmentListTemplate } from "@/types/reportDesigner";
+import { defaultMaintenanceTemplate, defaultEquipmentListTemplate, defaultServiceOrderTemplate } from "@/types/reportDesigner";
 
-type ReportType = "maintenance" | "equipment-list" | null;
+type ReportType = "maintenance" | "equipment-list" | "service-order" | null;
 
 const reportTemplates = [
   {
@@ -19,6 +19,12 @@ const reportTemplates = [
     title: "Lista de Equipos de Cómputo y Otros",
     description: "Plantilla para el inventario y registro de equipos de cómputo, telefonía y otros dispositivos",
     icon: Monitor,
+  },
+  {
+    id: "service-order",
+    title: "Orden de Servicio de Mantenimiento de Equipos",
+    description: "Plantilla para órdenes de servicio con tipo y modalidad de mantenimiento",
+    icon: Wrench,
   },
 ];
 
@@ -41,6 +47,16 @@ export default function ReportDesigner() {
         onBack={() => setSelectedReport(null)}
         defaultTemplate={defaultEquipmentListTemplate}
         storageKey="equipment_list_report_template"
+      />
+    );
+  }
+
+  if (selectedReport === "service-order") {
+    return (
+      <GenericReportDesigner
+        onBack={() => setSelectedReport(null)}
+        defaultTemplate={defaultServiceOrderTemplate}
+        storageKey="service_order_report_template"
       />
     );
   }
