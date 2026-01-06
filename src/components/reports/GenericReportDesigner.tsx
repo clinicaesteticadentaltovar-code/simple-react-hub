@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ArrowLeft, Eye, Save, RotateCcw, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -17,12 +17,49 @@ interface GenericReportDesignerProps {
   storageKey: string;
 }
 
-export function GenericReportDesigner({ onBack, defaultTemplate, storageKey }: GenericReportDesignerProps) {
-  const [template, setTemplate] = useState<ReportTemplateConfig>(() => {
+const loadTemplateFromStorage = (storageKey: string, defaultTemplate: ReportTemplateConfig): ReportTemplateConfig => {
+  try {
     const saved = localStorage.getItem(storageKey);
-    return saved ? JSON.parse(saved) : defaultTemplate;
-  });
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      // Merge con defaultTemplate para asegurar que nuevos campos existan
+      return {
+        ...defaultTemplate,
+        ...parsed,
+        header: { ...defaultTemplate.header, ...parsed.header },
+        photoPanel: { ...defaultTemplate.photoPanel, ...parsed.photoPanel },
+        signature: { ...defaultTemplate.signature, ...parsed.signature },
+        sections: parsed.sections || defaultTemplate.sections,
+      };
+    }
+  } catch (e) {
+    console.error('Error loading template from storage:', e);
+  }
+  return defaultTemplate;
+};
+
+export function GenericReportDesigner({ onBack, defaultTemplate, storageKey }: GenericReportDesignerProps) {
+  const [template, setTemplate] = useState<ReportTemplateConfig>(() => 
+    loadTemplateFromStorage(storageKey, defaultTemplate)
+  );
   const [showPreview, setShowPreview] = useState(false);
+
+  // Re-sincronizar cuando cambia el storageKey
+  useEffect(() => {
+    setTemplate(loadTemplateFromStorage(storageKey, defaultTemplate));
+  }, [storageKey, defaultTemplate]);
+
+  // Auto-guardar cuando cambia el template (con debounce implícito)
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(template));
+      } catch (e) {
+        console.error('Error auto-saving template:', e);
+      }
+    }, 300);
+    return () => clearTimeout(timeoutId);
+  }, [template, storageKey]);
 
   const handleHeaderUpdate = (header: ReportTemplateConfig['header']) => {
     setTemplate((prev) => ({ ...prev, header }));
