@@ -174,6 +174,7 @@ export type Database = {
           red_linea: string | null
           sede: string
           tarjeta_sim: string | null
+          tipo: string
           updated_at: string
         }
         Insert: {
@@ -192,6 +193,7 @@ export type Database = {
           red_linea?: string | null
           sede?: string
           tarjeta_sim?: string | null
+          tipo?: string
           updated_at?: string
         }
         Update: {
@@ -210,6 +212,7 @@ export type Database = {
           red_linea?: string | null
           sede?: string
           tarjeta_sim?: string | null
+          tipo?: string
           updated_at?: string
         }
         Relationships: [

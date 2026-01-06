@@ -40,7 +40,8 @@ export default function InventarioPage() {
 
   const [equipoForm, setEquipoForm] = useState({
     sede: "Arequipa",
-    tipo: "COMPUTADORA" as TipoEquipo,
+    tipoEquipo: "COMPUTADORA" as TipoEquipo,
+    tipo: "",
     nombre: "",
     marca: "",
     modelo: "",
@@ -98,7 +99,8 @@ export default function InventarioPage() {
     setEditingEquipo(null);
     setEquipoForm({
       sede: "Arequipa",
-      tipo: "COMPUTADORA",
+      tipoEquipo: "COMPUTADORA",
+      tipo: "",
       nombre: "",
       marca: "",
       modelo: "",
@@ -115,7 +117,7 @@ export default function InventarioPage() {
   const handleEditEquipo = (equipo: Equipo) => {
     setSelectedInventarioId(equipo.inventario_id);
     setEditingEquipo(equipo);
-    // Extract tipo from codigo
+    // Extract tipoEquipo from codigo
     const tipoMatch = equipo.codigo.match(/-([A-Z]+)-/);
     const tipoCode = tipoMatch ? tipoMatch[1] : "OTR";
     const tipoMap: Record<string, TipoEquipo> = {
@@ -134,7 +136,8 @@ export default function InventarioPage() {
     
     setEquipoForm({
       sede: equipo.sede,
-      tipo: tipoMap[tipoCode] || "OTRO",
+      tipoEquipo: tipoMap[tipoCode] || "OTRO",
+      tipo: equipo.tipo || "",
       nombre: equipo.nombre,
       marca: equipo.marca || "",
       modelo: equipo.modelo || "",
@@ -403,7 +406,8 @@ function EquipoModal({
   editingEquipo: Equipo | null;
   form: {
     sede: string;
-    tipo: TipoEquipo;
+    tipoEquipo: TipoEquipo;
+    tipo: string;
     nombre: string;
     marca: string;
     modelo: string;
@@ -423,6 +427,7 @@ function EquipoModal({
       updateEquipo.mutate({
         id: editingEquipo.id,
         sede: form.sede,
+        tipo: form.tipo,
         nombre: form.nombre,
         marca: form.marca || null,
         modelo: form.modelo || null,
@@ -437,7 +442,8 @@ function EquipoModal({
       createEquipo.mutate({
         inventario_id: inventarioId,
         sede: form.sede,
-        tipo: form.tipo,
+        tipoEquipo: form.tipoEquipo,
+        tipo: form.tipo || form.nombre, // Use tipo or nombre as fallback
         nombre: form.nombre,
         marca: form.marca || null,
         modelo: form.modelo || null,
@@ -478,8 +484,8 @@ function EquipoModal({
             <div className="space-y-2">
               <Label>Tipo de Equipo *</Label>
               <Select 
-                value={form.tipo} 
-                onValueChange={(v) => setForm({ ...form, tipo: v as TipoEquipo })}
+                value={form.tipoEquipo} 
+                onValueChange={(v) => setForm({ ...form, tipoEquipo: v as TipoEquipo })}
                 disabled={!!editingEquipo}
               >
                 <SelectTrigger>
@@ -492,9 +498,21 @@ function EquipoModal({
                 </SelectContent>
               </Select>
               {editingEquipo && (
-                <p className="text-xs text-muted-foreground">El tipo no se puede cambiar</p>
+                <p className="text-xs text-muted-foreground">El tipo de equipo no se puede cambiar</p>
               )}
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Tipo (Categoría editable)</Label>
+            <Input
+              value={form.tipo}
+              onChange={(e) => setForm({ ...form, tipo: e.target.value })}
+              placeholder="Ej: Laptop, Computadora de Escritorio, etc."
+            />
+            <p className="text-xs text-muted-foreground">
+              Puede usar este campo para categorizar libremente sus equipos
+            </p>
           </div>
 
           <div className="space-y-2">
