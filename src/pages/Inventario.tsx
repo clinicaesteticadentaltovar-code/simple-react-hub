@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Package, Plus, Pencil, Trash2, ChevronRight, ChevronDown } from "lucide-react";
+import { Package, Plus, Pencil, Trash2, ChevronRight, ChevronDown, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useInventarios, useEquipos, Inventario, Equipo, TIPOS_EQUIPO, SEDES, TipoEquipo } from "@/hooks/useInventario";
 import { EquipoEditableTable } from "@/components/inventario/EquipoEditableTable";
+import { EquipoListReport } from "@/components/inventario/EquipoListReport";
 import { format } from "date-fns";
 
 export default function InventarioPage() {
@@ -23,6 +24,8 @@ export default function InventarioPage() {
   // Modal states
   const [showInventarioModal, setShowInventarioModal] = useState(false);
   const [showEquipoModal, setShowEquipoModal] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [reportInventario, setReportInventario] = useState<Inventario | null>(null);
   const [editingInventario, setEditingInventario] = useState<Inventario | null>(null);
   const [editingEquipo, setEditingEquipo] = useState<Equipo | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<{ type: "inventario" | "equipo"; id: string } | null>(null);
@@ -152,6 +155,11 @@ export default function InventarioPage() {
     setDeleteConfirm(null);
   };
 
+  const handleShowReport = (inv: Inventario) => {
+    setReportInventario(inv);
+    setShowReportModal(true);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -197,9 +205,19 @@ export default function InventarioPage() {
               onDelete={() => setDeleteConfirm({ type: "inventario", id: inv.id })}
               onAddEquipo={() => handleCreateEquipo(inv.id)}
               onEditEquipo={handleEditEquipo}
+              onShowReport={() => handleShowReport(inv)}
             />
           ))}
         </div>
+      )}
+
+      {/* Report Modal */}
+      {reportInventario && (
+        <ReportWrapper 
+          open={showReportModal} 
+          onOpenChange={setShowReportModal} 
+          inventario={reportInventario} 
+        />
       )}
 
       {/* Inventario Modal */}
@@ -298,6 +316,7 @@ function InventarioCard({
   onDelete,
   onAddEquipo,
   onEditEquipo,
+  onShowReport,
 }: {
   inventario: Inventario;
   isExpanded: boolean;
@@ -306,6 +325,7 @@ function InventarioCard({
   onDelete: () => void;
   onAddEquipo: () => void;
   onEditEquipo: (equipo: Equipo) => void;
+  onShowReport: () => void;
 }) {
   const { equipos, isLoading } = useEquipos(inventario.id);
 
@@ -333,6 +353,10 @@ function InventarioCard({
               </div>
             </CollapsibleTrigger>
             <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={onShowReport}>
+                <FileText className="h-4 w-4 mr-1" />
+                Ver Formato
+              </Button>
               <Button variant="outline" size="sm" onClick={onAddEquipo}>
                 <Plus className="h-4 w-4 mr-1" />
                 Agregar Equipo
@@ -565,5 +589,28 @@ function EquipoModal({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+// Report Wrapper Component - fetches equipos for the report
+function ReportWrapper({
+  open,
+  onOpenChange,
+  inventario,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  inventario: Inventario;
+}) {
+  const { equipos } = useEquipos(inventario.id);
+
+  return (
+    <EquipoListReport
+      open={open}
+      onOpenChange={onOpenChange}
+      equipos={equipos}
+      inventarioYear={inventario.year}
+      inventarioFecha={inventario.fecha_inventario}
+    />
   );
 }
