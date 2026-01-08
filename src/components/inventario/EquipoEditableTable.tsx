@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from "react";
-import { Check, X, Pencil, Trash2, ClipboardPaste, Save, AlertCircle, FileSpreadsheet } from "lucide-react";
+import { Check, X, Pencil, Trash2, ClipboardPaste, Save, AlertCircle, FileSpreadsheet, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -68,6 +68,7 @@ export function EquipoEditableTable({ equipos, inventarioId, onEditModal, isLoad
   const [importProgress, setImportProgress] = useState(0);
   const [allowInsertCode, setAllowInsertCode] = useState(false);
   const [tipoFilter, setTipoFilter] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState<string>("");
   const tableRef = useRef<HTMLDivElement>(null);
 
   const handleStartEdit = (equipo: Equipo, field: keyof Equipo) => {
@@ -429,10 +430,43 @@ const PAGE_SIZE_OPTIONS = [10, 25, 50, 100, "all"] as const;
   // Get unique tipos for filter
   const uniqueTipos = Array.from(new Set(equipos.map(eq => eq.tipo).filter(Boolean))).sort();
 
-  // Filter equipos by tipo
-  const filteredEquipos = tipoFilter === "all" 
-    ? equipos 
-    : equipos.filter(eq => eq.tipo === tipoFilter);
+  // Filter equipos by tipo and search query
+  const filteredEquipos = equipos.filter(eq => {
+    // Filter by tipo
+    if (tipoFilter !== "all" && eq.tipo !== tipoFilter) {
+      return false;
+    }
+    
+    // Filter by search query
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase().trim();
+      const searchFields = [
+        eq.codigo,
+        eq.nombre,
+        eq.sede,
+        eq.marca,
+        eq.modelo,
+        eq.nro_serie,
+        eq.fecha_alta,
+        eq.fecha_baja,
+        eq.operativo ? "si" : "no",
+        eq.operativo ? "sí" : "",
+        eq.operativo ? "operativo" : "no operativo",
+        eq.red_linea,
+        eq.tarjeta_sim,
+      ];
+      
+      const matchesSearch = searchFields.some(field => 
+        field && field.toString().toLowerCase().includes(query)
+      );
+      
+      if (!matchesSearch) {
+        return false;
+      }
+    }
+    
+    return true;
+  });
 
   // Pagination logic
   const totalItems = filteredEquipos.length;
@@ -454,6 +488,11 @@ const PAGE_SIZE_OPTIONS = [10, 25, 50, 100, "all"] as const;
     setCurrentPage(1);
   };
 
+  const handleSearchChange = (query: string) => {
+    setSearchQuery(query);
+    setCurrentPage(1);
+  };
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-8">
@@ -470,6 +509,19 @@ const PAGE_SIZE_OPTIONS = [10, 25, 50, 100, "all"] as const;
             <p className="text-sm text-muted-foreground">
               Haga clic en cualquier celda para editar directamente.
             </p>
+            
+            {/* Multi-field Search */}
+            <div className="flex items-center gap-2">
+              <div className="relative">
+                <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Buscar por código, nombre, marca, modelo, etc."
+                  value={searchQuery}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                  className="h-8 w-80 pl-8"
+                />
+              </div>
+            </div>
             
             {/* Tipo Filter */}
             <div className="flex items-center gap-2">
