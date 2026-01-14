@@ -11,7 +11,8 @@ import {
   MessageCircle,
   Wrench,
   FileText,
-  Monitor
+  Monitor,
+  CalendarCheck
 } from "lucide-react";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import {
@@ -33,6 +34,7 @@ const menuItems = [
   { title: "Tareas de TI", url: "/ti-tasks", icon: Wrench, permission: "ti-tasks" },
   { title: "Tickets", url: "/tickets", icon: Ticket, permission: "tickets" },
   { title: "Inventario", url: "/inventario", icon: Monitor, permission: "inventario" },
+  { title: "Plan de Mantenimiento", url: "/maintenance-plan", icon: CalendarCheck, permission: "maintenance-plan" },
   { title: "Reportes de Gestión", url: "/datareports", icon: BarChart3, permission: "reports" },
   { title: "Diseñador de Formatos", url: "/report-designer", icon: FileText, permission: "report-designer" },
   { title: "Usuarios", url: "/users", icon: Users, permission: "users" },
