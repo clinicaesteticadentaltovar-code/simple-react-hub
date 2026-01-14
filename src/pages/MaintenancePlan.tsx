@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useMemo, useEffect } from "react";
 import { 
   Plus, 
   Trash2, 
@@ -10,7 +10,8 @@ import {
   Calendar,
   Check,
   X,
-  Save
+  Save,
+  ChevronsUpDown
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,11 +22,16 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import { useMaintenancePlan, MaintenanceItem } from "@/hooks/useMaintenancePlan";
 import { useEquipos } from "@/hooks/useInventario";
+import { useSettings } from "@/hooks/useSettings";
+import { useUsers } from "@/hooks/useUsers";
+import { cn } from "@/lib/utils";
 import logoHoriz from "@/assets/logo_horiz.jpg";
 
 const MONTHS = [
@@ -69,11 +75,59 @@ export default function MaintenancePlan() {
   } = useMaintenancePlan(selectedYear);
 
   const { equipos } = useEquipos();
+  const { systemAreas } = useSettings();
+  const { users, fetchUsers } = useUsers();
+
+  // Fetch users on mount
+  useEffect(() => {
+    fetchUsers();
+  }, [fetchUsers]);
+
+  // Popover states for searchable dropdowns
+  const [codigoOpen, setCodigoOpen] = useState(false);
+  const [responsableOpen, setResponsableOpen] = useState(false);
+  const [areaOpen, setAreaOpen] = useState(false);
+  const [codigoSearch, setCodigoSearch] = useState("");
+  const [responsableSearch, setResponsableSearch] = useState("");
+  const [areaSearch, setAreaSearch] = useState("");
 
   // Get unique values for filters
   const uniqueAreas = Array.from(new Set(items.map((i) => i.area))).sort();
   const uniqueTipos = Array.from(new Set(equipos.map((e) => e.tipo).filter(Boolean))).sort();
-  const uniqueCodigos = equipos.map((e) => e.codigo).filter(Boolean).sort();
+
+  // Active system areas for dropdown
+  const activeSystemAreas = useMemo(() => 
+    systemAreas.filter(area => area.is_active).sort((a, b) => a.name.localeCompare(b.name)),
+    [systemAreas]
+  );
+
+  // Filter equipos by code or type for searchable dropdown
+  const filteredEquipos = useMemo(() => {
+    if (!codigoSearch) return equipos;
+    const search = codigoSearch.toLowerCase();
+    return equipos.filter(e => 
+      e.codigo?.toLowerCase().includes(search) || 
+      e.tipo?.toLowerCase().includes(search)
+    );
+  }, [equipos, codigoSearch]);
+
+  // Filter users for searchable dropdown
+  const filteredUsers = useMemo(() => {
+    if (!responsableSearch) return users;
+    const search = responsableSearch.toLowerCase();
+    return users.filter(u => 
+      u.full_name.toLowerCase().includes(search) || 
+      u.email.toLowerCase().includes(search) ||
+      u.area?.toLowerCase().includes(search)
+    );
+  }, [users, responsableSearch]);
+
+  // Filter areas for searchable dropdown
+  const filteredAreas = useMemo(() => {
+    if (!areaSearch) return activeSystemAreas;
+    const search = areaSearch.toLowerCase();
+    return activeSystemAreas.filter(a => a.name.toLowerCase().includes(search));
+  }, [activeSystemAreas, areaSearch]);
 
   // Form state for add/edit
   const [formData, setFormData] = useState({
@@ -576,72 +630,209 @@ export default function MaintenancePlan() {
       </div>
 
       {/* Add/Edit Item Modal */}
-      <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
+      <Dialog open={isAddModalOpen} onOpenChange={(open) => {
+        setIsAddModalOpen(open);
+        if (!open) {
+          setCodigoSearch("");
+          setResponsableSearch("");
+          setAreaSearch("");
+        }
+      }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editingItem ? "Editar Ítem" : "Agregar Ítem"}</DialogTitle>
+            <DialogTitle>{editingItem ? "Editar Ítem" : "Agregar Ítem al Plan de Mantenimiento"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
+            {/* Código del Equipo - Searchable by code or type */}
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label>Área *</Label>
-                <Input
-                  value={formData.area}
-                  onChange={(e) => setFormData({ ...formData, area: e.target.value })}
-                  placeholder="Ej: TI, Logística"
-                />
+                <Label>Código del Equipo</Label>
+                <Popover open={codigoOpen} onOpenChange={setCodigoOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={codigoOpen}
+                      className="w-full justify-between font-normal"
+                    >
+                      {formData.codigo_equipo || "Buscar código o tipo..."}
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[300px] p-0" align="start">
+                    <Command>
+                      <CommandInput 
+                        placeholder="Buscar por código o tipo..." 
+                        value={codigoSearch}
+                        onValueChange={setCodigoSearch}
+                      />
+                      <CommandList>
+                        <CommandEmpty>No se encontró equipo</CommandEmpty>
+                        <CommandGroup>
+                          {filteredEquipos.slice(0, 50).map((equipo) => (
+                            <CommandItem
+                              key={equipo.id}
+                              value={`${equipo.codigo}-${equipo.tipo}`}
+                              onSelect={() => {
+                                setFormData({ 
+                                  ...formData, 
+                                  codigo_equipo: equipo.codigo,
+                                  tipo_equipo: equipo.tipo || formData.tipo_equipo
+                                });
+                                setCodigoOpen(false);
+                                setCodigoSearch("");
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  formData.codigo_equipo === equipo.codigo ? "opacity-100" : "opacity-0"
+                                )}
+                              />
+                              <div className="flex flex-col">
+                                <span className="font-medium">{equipo.codigo}</span>
+                                <span className="text-xs text-muted-foreground">
+                                  {equipo.tipo} - {equipo.nombre}
+                                </span>
+                              </div>
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
               </div>
               <div>
                 <Label>Tipo de Equipo *</Label>
-                <Select
-                  value={formData.tipo_equipo}
-                  onValueChange={(v) => setFormData({ ...formData, tipo_equipo: v })}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Seleccione" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {uniqueTipos.map((t) => (
-                      <SelectItem key={t} value={t!}>
-                        {t}
-                      </SelectItem>
-                    ))}
-                    <SelectItem value="COMPUTADORA">COMPUTADORA</SelectItem>
-                    <SelectItem value="LAPTOP">LAPTOP</SelectItem>
-                    <SelectItem value="IMPRESORA">IMPRESORA</SelectItem>
-                    <SelectItem value="SERVIDOR">SERVIDOR</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label>Cargo del Responsable</Label>
                 <Input
-                  value={formData.cargo_responsable}
-                  onChange={(e) => setFormData({ ...formData, cargo_responsable: e.target.value })}
-                  placeholder="Ej: Supervisor de TI"
+                  value={formData.tipo_equipo}
+                  onChange={(e) => setFormData({ ...formData, tipo_equipo: e.target.value })}
+                  placeholder="Se llena al seleccionar código"
+                  className="bg-muted/50"
                 />
               </div>
+            </div>
+
+            {/* Responsable - Searchable, auto-fills area */}
+            <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label>Código del Equipo</Label>
-                <Select
-                  value={formData.codigo_equipo}
-                  onValueChange={(v) => setFormData({ ...formData, codigo_equipo: v })}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Seleccione código" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {uniqueCodigos.map((c) => (
-                      <SelectItem key={c} value={c!}>
-                        {c}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Label>Responsable</Label>
+                <Popover open={responsableOpen} onOpenChange={setResponsableOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={responsableOpen}
+                      className="w-full justify-between font-normal"
+                    >
+                      <span className="truncate">
+                        {formData.cargo_responsable || "Buscar responsable..."}
+                      </span>
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[300px] p-0" align="start">
+                    <Command>
+                      <CommandInput 
+                        placeholder="Buscar por nombre o área..." 
+                        value={responsableSearch}
+                        onValueChange={setResponsableSearch}
+                      />
+                      <CommandList>
+                        <CommandEmpty>No se encontró usuario</CommandEmpty>
+                        <CommandGroup>
+                          {filteredUsers.slice(0, 50).map((user) => (
+                            <CommandItem
+                              key={user.user_id}
+                              value={`${user.full_name}-${user.area}`}
+                              onSelect={() => {
+                                setFormData({ 
+                                  ...formData, 
+                                  cargo_responsable: user.full_name,
+                                  area: user.area || formData.area
+                                });
+                                setResponsableOpen(false);
+                                setResponsableSearch("");
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  formData.cargo_responsable === user.full_name ? "opacity-100" : "opacity-0"
+                                )}
+                              />
+                              <div className="flex flex-col">
+                                <span className="font-medium">{user.full_name}</span>
+                                <span className="text-xs text-muted-foreground">
+                                  {user.area} - {user.email}
+                                </span>
+                              </div>
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+              </div>
+              <div>
+                <Label>Área *</Label>
+                <Popover open={areaOpen} onOpenChange={setAreaOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={areaOpen}
+                      className="w-full justify-between font-normal"
+                    >
+                      {formData.area || "Seleccionar área..."}
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[250px] p-0" align="start">
+                    <Command>
+                      <CommandInput 
+                        placeholder="Buscar área..." 
+                        value={areaSearch}
+                        onValueChange={setAreaSearch}
+                      />
+                      <CommandList>
+                        <CommandEmpty>No se encontró área</CommandEmpty>
+                        <CommandGroup>
+                          {filteredAreas.map((area) => (
+                            <CommandItem
+                              key={area.id}
+                              value={area.name}
+                              onSelect={() => {
+                                setFormData({ ...formData, area: area.name });
+                                setAreaOpen(false);
+                                setAreaSearch("");
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  formData.area === area.name ? "opacity-100" : "opacity-0"
+                                )}
+                              />
+                              <div className="flex items-center gap-2">
+                                <div 
+                                  className="w-3 h-3 rounded-full" 
+                                  style={{ backgroundColor: area.color }}
+                                />
+                                <span>{area.name}</span>
+                              </div>
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
               </div>
             </div>
+
             <div>
               <Label>Actividad *</Label>
               <Input
