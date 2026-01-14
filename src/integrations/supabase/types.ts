@@ -330,6 +330,131 @@ export type Database = {
         }
         Relationships: []
       }
+      maintenance_plan_config: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string
+          date: string
+          elaborado_por: string | null
+          fecha_actualizacion: string | null
+          id: string
+          puesto_trabajo: string | null
+          updated_at: string
+          version: string
+          year: number
+        }
+        Insert: {
+          code?: string
+          created_at?: string
+          created_by: string
+          date: string
+          elaborado_por?: string | null
+          fecha_actualizacion?: string | null
+          id?: string
+          puesto_trabajo?: string | null
+          updated_at?: string
+          version?: string
+          year: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string
+          date?: string
+          elaborado_por?: string | null
+          fecha_actualizacion?: string | null
+          id?: string
+          puesto_trabajo?: string | null
+          updated_at?: string
+          version?: string
+          year?: number
+        }
+        Relationships: []
+      }
+      maintenance_plan_items: {
+        Row: {
+          actividad: string
+          area: string
+          cargo_responsable: string | null
+          codigo_equipo: string | null
+          created_at: string
+          created_by: string
+          id: string
+          observaciones: string | null
+          tipo: string
+          tipo_equipo: string
+          updated_at: string
+          year: number
+        }
+        Insert: {
+          actividad: string
+          area: string
+          cargo_responsable?: string | null
+          codigo_equipo?: string | null
+          created_at?: string
+          created_by: string
+          id?: string
+          observaciones?: string | null
+          tipo?: string
+          tipo_equipo: string
+          updated_at?: string
+          year?: number
+        }
+        Update: {
+          actividad?: string
+          area?: string
+          cargo_responsable?: string | null
+          codigo_equipo?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          observaciones?: string | null
+          tipo?: string
+          tipo_equipo?: string
+          updated_at?: string
+          year?: number
+        }
+        Relationships: []
+      }
+      maintenance_schedule: {
+        Row: {
+          created_at: string
+          id: string
+          is_ejecutado: boolean
+          is_programado: boolean
+          maintenance_item_id: string
+          month: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_ejecutado?: boolean
+          is_programado?: boolean
+          maintenance_item_id: string
+          month: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_ejecutado?: boolean
+          is_programado?: boolean
+          maintenance_item_id?: string
+          month?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "maintenance_schedule_maintenance_item_id_fkey"
+            columns: ["maintenance_item_id"]
+            isOneToOne: false
+            referencedRelation: "maintenance_plan_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notification_recipients: {
         Row: {
           active: boolean | null
