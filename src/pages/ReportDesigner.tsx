@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { FileText, Settings2, Monitor, Wrench } from "lucide-react";
+import { FileText, Settings2, Monitor, Wrench, Calendar } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { GenericReportDesigner } from "@/components/reports/GenericReportDesigner";
+import { MaintenancePlanReport } from "@/components/reports/MaintenancePlanReport";
 import { defaultMaintenanceTemplate, defaultEquipmentListTemplate, defaultServiceOrderTemplate } from "@/types/reportDesigner";
 
-type ReportType = "maintenance" | "equipment-list" | "service-order" | null;
+type ReportType = "maintenance" | "equipment-list" | "service-order" | "maintenance-plan" | null;
 
 const reportTemplates = [
   {
@@ -25,6 +26,12 @@ const reportTemplates = [
     title: "Orden de Servicio de Mantenimiento de Equipos",
     description: "Plantilla para órdenes de servicio con tipo y modalidad de mantenimiento",
     icon: Wrench,
+  },
+  {
+    id: "maintenance-plan",
+    title: "Plan de Mantenimiento de Equipos de Cómputo y Otros",
+    description: "Programa anual de mantenimiento con calendario mensual para equipos de TI",
+    icon: Calendar,
   },
 ];
 
@@ -58,6 +65,12 @@ export default function ReportDesigner() {
         defaultTemplate={defaultServiceOrderTemplate}
         storageKey="service_order_report_template"
       />
+    );
+  }
+
+  if (selectedReport === "maintenance-plan") {
+    return (
+      <MaintenancePlanReport onBack={() => setSelectedReport(null)} />
     );
   }
 
