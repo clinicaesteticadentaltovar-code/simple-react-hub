@@ -214,37 +214,47 @@ function AssignmentReasonsSection() {
 function ReturnReasonsSection() {
   const { reasons, isLoading, createReason, updateReason, deleteReason } = useReturnReasons();
   const [newReason, setNewReason] = useState("");
+  const [newHasContinuity, setNewHasContinuity] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
+  const [editingContinuity, setEditingContinuity] = useState(true);
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const handleCreate = () => {
     if (newReason.trim()) {
-      createReason.mutate(newReason.trim());
+      createReason.mutate({ name: newReason.trim(), has_continuity: newHasContinuity });
       setNewReason("");
+      setNewHasContinuity(true);
     }
   };
 
-  const handleStartEdit = (id: string, name: string) => {
+  const handleStartEdit = (id: string, name: string, has_continuity: boolean) => {
     setEditingId(id);
     setEditingName(name);
+    setEditingContinuity(has_continuity);
   };
 
   const handleSaveEdit = () => {
     if (editingId && editingName.trim()) {
-      updateReason.mutate({ id: editingId, name: editingName.trim() });
+      updateReason.mutate({ id: editingId, name: editingName.trim(), has_continuity: editingContinuity });
       setEditingId(null);
       setEditingName("");
+      setEditingContinuity(true);
     }
   };
 
   const handleCancelEdit = () => {
     setEditingId(null);
     setEditingName("");
+    setEditingContinuity(true);
   };
 
   const handleToggleActive = (id: string, is_active: boolean) => {
     updateReason.mutate({ id, is_active: !is_active });
+  };
+
+  const handleToggleContinuity = (id: string, has_continuity: boolean) => {
+    updateReason.mutate({ id, has_continuity: !has_continuity });
   };
 
   const handleConfirmDelete = () => {
@@ -268,18 +278,26 @@ function ReturnReasonsSection() {
       <CardHeader>
         <CardTitle>Motivos de Devolución</CardTitle>
         <CardDescription>
-          Configura los motivos disponibles al devolver equipos
+          Configura los motivos disponibles al devolver equipos. Los motivos con "Continuidad" permiten seguir asignando el mismo equipo a la persona.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Add new reason */}
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-center">
           <Input
             placeholder="Nuevo motivo de devolución..."
             value={newReason}
             onChange={(e) => setNewReason(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleCreate()}
+            className="flex-1"
           />
+          <div className="flex items-center gap-2 whitespace-nowrap">
+            <Switch
+              checked={newHasContinuity}
+              onCheckedChange={setNewHasContinuity}
+            />
+            <span className="text-sm text-muted-foreground">Continuidad</span>
+          </div>
           <Button onClick={handleCreate} disabled={!newReason.trim() || createReason.isPending}>
             <Plus className="h-4 w-4 mr-2" />
             Agregar
@@ -292,6 +310,7 @@ function ReturnReasonsSection() {
             <TableHeader>
               <TableRow>
                 <TableHead>Nombre</TableHead>
+                <TableHead className="w-[120px]">Continuidad</TableHead>
                 <TableHead className="w-[100px]">Estado</TableHead>
                 <TableHead className="w-[120px]">Acciones</TableHead>
               </TableRow>
@@ -299,7 +318,7 @@ function ReturnReasonsSection() {
             <TableBody>
               {reasons.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={3} className="text-center text-muted-foreground">
+                  <TableCell colSpan={4} className="text-center text-muted-foreground">
                     No hay motivos configurados
                   </TableCell>
                 </TableRow>
@@ -321,6 +340,26 @@ function ReturnReasonsSection() {
                         <span className={!reason.is_active ? "text-muted-foreground" : ""}>
                           {reason.name}
                         </span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {editingId === reason.id ? (
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            checked={editingContinuity}
+                            onCheckedChange={setEditingContinuity}
+                          />
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            checked={reason.has_continuity}
+                            onCheckedChange={() => handleToggleContinuity(reason.id, reason.has_continuity)}
+                          />
+                          <Badge variant={reason.has_continuity ? "default" : "outline"}>
+                            {reason.has_continuity ? "Sí" : "No"}
+                          </Badge>
+                        </div>
                       )}
                     </TableCell>
                     <TableCell>
@@ -349,7 +388,7 @@ function ReturnReasonsSection() {
                           <Button
                             size="icon"
                             variant="ghost"
-                            onClick={() => handleStartEdit(reason.id, reason.name)}
+                            onClick={() => handleStartEdit(reason.id, reason.name, reason.has_continuity)}
                           >
                             <Pencil className="h-4 w-4" />
                           </Button>

@@ -301,6 +301,7 @@ export type Database = {
       equipment_return_reasons: {
         Row: {
           created_at: string
+          has_continuity: boolean
           id: string
           is_active: boolean | null
           name: string
@@ -308,6 +309,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          has_continuity?: boolean
           id?: string
           is_active?: boolean | null
           name: string
@@ -315,6 +317,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          has_continuity?: boolean
           id?: string
           is_active?: boolean | null
           name?: string
