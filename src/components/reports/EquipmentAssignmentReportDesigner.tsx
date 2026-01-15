@@ -15,7 +15,12 @@ interface EquipmentAssignmentReportDesignerProps {
   onBack: () => void;
 }
 
-interface TemplateConfig {
+interface ColumnConfig {
+  show: boolean;
+  width: string;
+}
+
+export interface TemplateConfig {
   header: {
     showLogo: boolean;
     title: string;
@@ -30,26 +35,26 @@ interface TemplateConfig {
     showAssignerPosition: boolean;
   };
   assignmentColumns: {
-    showReason: boolean;
-    showCode: boolean;
-    showEquipmentName: boolean;
-    showCondition: boolean;
-    showDeliveryDate: boolean;
-    showReceiverSignature: boolean;
-    showFingerprint: boolean;
+    reason: ColumnConfig;
+    code: ColumnConfig;
+    equipmentName: ColumnConfig;
+    condition: ColumnConfig;
+    deliveryDate: ColumnConfig;
+    receiverSignature: ColumnConfig;
+    fingerprint: ColumnConfig;
   };
   returnColumns: {
-    showReturnReason: boolean;
-    showReturnDate: boolean;
-    showDelivererSignature: boolean;
-    showReturnFingerprint: boolean;
+    returnReason: ColumnConfig;
+    returnDate: ColumnConfig;
+    delivererSignature: ColumnConfig;
+    returnFingerprint: ColumnConfig;
   };
-  showObservations: boolean;
+  observationsColumn: ColumnConfig;
   legalText: string;
   minRows: number;
 }
 
-const defaultConfig: TemplateConfig = {
+export const defaultConfig: TemplateConfig = {
   header: {
     showLogo: true,
     title: "ASIGNACIÓN Y DEVOLUCIÓN DE EQUIPOS",
@@ -64,32 +69,40 @@ const defaultConfig: TemplateConfig = {
     showAssignerPosition: true,
   },
   assignmentColumns: {
-    showReason: true,
-    showCode: true,
-    showEquipmentName: true,
-    showCondition: true,
-    showDeliveryDate: true,
-    showReceiverSignature: true,
-    showFingerprint: true,
+    reason: { show: true, width: "90px" },
+    code: { show: true, width: "70px" },
+    equipmentName: { show: true, width: "150px" },
+    condition: { show: true, width: "60px" },
+    deliveryDate: { show: true, width: "70px" },
+    receiverSignature: { show: true, width: "60px" },
+    fingerprint: { show: true, width: "50px" },
   },
   returnColumns: {
-    showReturnReason: true,
-    showReturnDate: true,
-    showDelivererSignature: true,
-    showReturnFingerprint: true,
+    returnReason: { show: true, width: "80px" },
+    returnDate: { show: true, width: "70px" },
+    delivererSignature: { show: true, width: "60px" },
+    returnFingerprint: { show: true, width: "50px" },
   },
-  showObservations: true,
+  observationsColumn: { show: true, width: "80px" },
   legalText: "Soy consciente que los bienes y equipos recibidos en el presente documento son de propiedad de LIVIGUI PERÚ S.A.C. y será de mi entera responsabilidad su cuidado. En caso de deterioro, robos o pérdidas que pudiera ocurrir por un mal cuidado de los bienes y equipos que me fueron entregados, acepto el descuento correspondiente de mis haberes u otros.",
   minRows: 10,
 };
 
-const STORAGE_KEY = "equipment_assignment_report_template";
+export const STORAGE_KEY = "equipment_assignment_report_template";
 
 export function EquipmentAssignmentReportDesigner({ onBack }: EquipmentAssignmentReportDesignerProps) {
   const { toast } = useToast();
   const [config, setConfig] = useState<TemplateConfig>(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
-    return saved ? { ...defaultConfig, ...JSON.parse(saved) } : defaultConfig;
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      // Migrate old format to new format if needed
+      if (parsed.assignmentColumns?.showReason !== undefined) {
+        return migrateOldConfig(parsed);
+      }
+      return { ...defaultConfig, ...parsed };
+    }
+    return defaultConfig;
   });
   const [showPreview, setShowPreview] = useState(false);
 
@@ -119,12 +132,31 @@ export function EquipmentAssignmentReportDesigner({ onBack }: EquipmentAssignmen
     setConfig(prev => ({ ...prev, generalInfo: { ...prev.generalInfo, [field]: value } }));
   };
 
-  const updateAssignmentColumns = (field: keyof typeof config.assignmentColumns, value: boolean) => {
-    setConfig(prev => ({ ...prev, assignmentColumns: { ...prev.assignmentColumns, [field]: value } }));
+  const updateAssignmentColumn = (field: keyof typeof config.assignmentColumns, key: keyof ColumnConfig, value: any) => {
+    setConfig(prev => ({
+      ...prev,
+      assignmentColumns: {
+        ...prev.assignmentColumns,
+        [field]: { ...prev.assignmentColumns[field], [key]: value }
+      }
+    }));
   };
 
-  const updateReturnColumns = (field: keyof typeof config.returnColumns, value: boolean) => {
-    setConfig(prev => ({ ...prev, returnColumns: { ...prev.returnColumns, [field]: value } }));
+  const updateReturnColumn = (field: keyof typeof config.returnColumns, key: keyof ColumnConfig, value: any) => {
+    setConfig(prev => ({
+      ...prev,
+      returnColumns: {
+        ...prev.returnColumns,
+        [field]: { ...prev.returnColumns[field], [key]: value }
+      }
+    }));
+  };
+
+  const updateObservationsColumn = (key: keyof ColumnConfig, value: any) => {
+    setConfig(prev => ({
+      ...prev,
+      observationsColumn: { ...prev.observationsColumn, [key]: value }
+    }));
   };
 
   return (
@@ -238,20 +270,31 @@ export function EquipmentAssignmentReportDesigner({ onBack }: EquipmentAssignmen
             </CardHeader>
             <CardContent className="space-y-4">
               {[
-                { key: "showReason" as const, label: "Motivo de Asignación" },
-                { key: "showCode" as const, label: "Código" },
-                { key: "showEquipmentName" as const, label: "Nombre del Equipo" },
-                { key: "showCondition" as const, label: "Estado (Nuevo/Usado)" },
-                { key: "showDeliveryDate" as const, label: "Fecha de Entrega" },
-                { key: "showReceiverSignature" as const, label: "Firma del que Recibe" },
-                { key: "showFingerprint" as const, label: "Huella" },
+                { key: "reason" as const, label: "Motivo de Asignación" },
+                { key: "code" as const, label: "Código" },
+                { key: "equipmentName" as const, label: "Nombre del Equipo" },
+                { key: "condition" as const, label: "Estado (Nuevo/Usado)" },
+                { key: "deliveryDate" as const, label: "Fecha de Entrega" },
+                { key: "receiverSignature" as const, label: "Firma del que Recibe" },
+                { key: "fingerprint" as const, label: "Huella" },
               ].map(({ key, label }) => (
-                <div key={key} className="flex items-center justify-between">
-                  <Label>{label}</Label>
-                  <Switch
-                    checked={config.assignmentColumns[key]}
-                    onCheckedChange={(v) => updateAssignmentColumns(key, v)}
-                  />
+                <div key={key} className="flex items-center gap-4">
+                  <div className="flex items-center gap-2 flex-1">
+                    <Switch
+                      checked={config.assignmentColumns[key].show}
+                      onCheckedChange={(v) => updateAssignmentColumn(key, "show", v)}
+                    />
+                    <Label className="flex-1">{label}</Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Label className="text-muted-foreground text-sm">Ancho:</Label>
+                    <Input
+                      className="w-20"
+                      value={config.assignmentColumns[key].width}
+                      onChange={(e) => updateAssignmentColumn(key, "width", e.target.value)}
+                      placeholder="ej: 80px"
+                    />
+                  </div>
                 </div>
               ))}
             </CardContent>
@@ -265,19 +308,52 @@ export function EquipmentAssignmentReportDesigner({ onBack }: EquipmentAssignmen
             </CardHeader>
             <CardContent className="space-y-4">
               {[
-                { key: "showReturnReason" as const, label: "Motivo de Devolución" },
-                { key: "showReturnDate" as const, label: "Fecha de Devolución" },
-                { key: "showDelivererSignature" as const, label: "Firma del que Entrega" },
-                { key: "showReturnFingerprint" as const, label: "Huella (Devolución)" },
+                { key: "returnReason" as const, label: "Motivo de Devolución" },
+                { key: "returnDate" as const, label: "Fecha de Devolución" },
+                { key: "delivererSignature" as const, label: "Firma del que Entrega" },
+                { key: "returnFingerprint" as const, label: "Huella (Devolución)" },
               ].map(({ key, label }) => (
-                <div key={key} className="flex items-center justify-between">
-                  <Label>{label}</Label>
-                  <Switch
-                    checked={config.returnColumns[key]}
-                    onCheckedChange={(v) => updateReturnColumns(key, v)}
-                  />
+                <div key={key} className="flex items-center gap-4">
+                  <div className="flex items-center gap-2 flex-1">
+                    <Switch
+                      checked={config.returnColumns[key].show}
+                      onCheckedChange={(v) => updateReturnColumn(key, "show", v)}
+                    />
+                    <Label className="flex-1">{label}</Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Label className="text-muted-foreground text-sm">Ancho:</Label>
+                    <Input
+                      className="w-20"
+                      value={config.returnColumns[key].width}
+                      onChange={(e) => updateReturnColumn(key, "width", e.target.value)}
+                      placeholder="ej: 80px"
+                    />
+                  </div>
                 </div>
               ))}
+              
+              {/* Observaciones column */}
+              <div className="pt-4 border-t">
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-2 flex-1">
+                    <Switch
+                      checked={config.observationsColumn.show}
+                      onCheckedChange={(v) => updateObservationsColumn("show", v)}
+                    />
+                    <Label className="flex-1">Observaciones</Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Label className="text-muted-foreground text-sm">Ancho:</Label>
+                    <Input
+                      className="w-20"
+                      value={config.observationsColumn.width}
+                      onChange={(e) => updateObservationsColumn("width", e.target.value)}
+                      placeholder="ej: 80px"
+                    />
+                  </div>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -288,13 +364,6 @@ export function EquipmentAssignmentReportDesigner({ onBack }: EquipmentAssignmen
               <CardTitle>Configuración del Pie de Página</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <Label>Mostrar Observaciones</Label>
-                <Switch
-                  checked={config.showObservations}
-                  onCheckedChange={(v) => setConfig(prev => ({ ...prev, showObservations: v }))}
-                />
-              </div>
               <div className="space-y-2">
                 <Label>Texto Legal</Label>
                 <Textarea
@@ -333,8 +402,39 @@ export function EquipmentAssignmentReportDesigner({ onBack }: EquipmentAssignmen
   );
 }
 
+// Migrate old config format to new format
+function migrateOldConfig(oldConfig: any): TemplateConfig {
+  return {
+    ...defaultConfig,
+    header: oldConfig.header || defaultConfig.header,
+    generalInfo: oldConfig.generalInfo || defaultConfig.generalInfo,
+    assignmentColumns: {
+      reason: { show: oldConfig.assignmentColumns?.showReason ?? true, width: "90px" },
+      code: { show: oldConfig.assignmentColumns?.showCode ?? true, width: "70px" },
+      equipmentName: { show: oldConfig.assignmentColumns?.showEquipmentName ?? true, width: "150px" },
+      condition: { show: oldConfig.assignmentColumns?.showCondition ?? true, width: "60px" },
+      deliveryDate: { show: oldConfig.assignmentColumns?.showDeliveryDate ?? true, width: "70px" },
+      receiverSignature: { show: oldConfig.assignmentColumns?.showReceiverSignature ?? true, width: "60px" },
+      fingerprint: { show: oldConfig.assignmentColumns?.showFingerprint ?? true, width: "50px" },
+    },
+    returnColumns: {
+      returnReason: { show: oldConfig.returnColumns?.showReturnReason ?? true, width: "80px" },
+      returnDate: { show: oldConfig.returnColumns?.showReturnDate ?? true, width: "70px" },
+      delivererSignature: { show: oldConfig.returnColumns?.showDelivererSignature ?? true, width: "60px" },
+      returnFingerprint: { show: oldConfig.returnColumns?.showReturnFingerprint ?? true, width: "50px" },
+    },
+    observationsColumn: { show: oldConfig.showObservations ?? true, width: "80px" },
+    legalText: oldConfig.legalText || defaultConfig.legalText,
+    minRows: oldConfig.minRows || defaultConfig.minRows,
+  };
+}
+
 function PreviewDocument({ config }: { config: TemplateConfig }) {
   const rows = Array.from({ length: config.minRows }, (_, i) => i);
+
+  // Count visible columns for colspan calculations
+  const assignmentColCount = Object.values(config.assignmentColumns).filter(c => c.show).length;
+  const returnColCount = Object.values(config.returnColumns).filter(c => c.show).length;
 
   return (
     <div
@@ -437,50 +537,46 @@ function PreviewDocument({ config }: { config: TemplateConfig }) {
       <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: "10px" }}>
         <tbody>
           <tr>
-            <td colSpan={12} style={{ border: "1px solid #000", padding: "5px", fontWeight: "bold", backgroundColor: "#f0f0f0" }}>
+            <td colSpan={assignmentColCount + returnColCount + (config.observationsColumn.show ? 1 : 0)} style={{ border: "1px solid #000", padding: "5px", fontWeight: "bold", backgroundColor: "#f0f0f0" }}>
               2. ASIGNACIÓN Y DEVOLUCIÓN DE EQUIPOS
             </td>
           </tr>
           <tr>
-            <td colSpan={7} style={{ border: "1px solid #000", padding: "5px", fontWeight: "bold", textAlign: "center", backgroundColor: "#e8e8e8" }}>
+            <td colSpan={assignmentColCount} style={{ border: "1px solid #000", padding: "5px", fontWeight: "bold", textAlign: "center", backgroundColor: "#e8e8e8" }}>
               ASIGNACIÓN DE EQUIPOS
             </td>
-            <td colSpan={4} style={{ border: "1px solid #000", padding: "5px", fontWeight: "bold", textAlign: "center", backgroundColor: "#e8e8e8" }}>
+            <td colSpan={returnColCount + (config.observationsColumn.show ? 1 : 0)} style={{ border: "1px solid #000", padding: "5px", fontWeight: "bold", textAlign: "center", backgroundColor: "#e8e8e8" }}>
               DEVOLUCIÓN DE EQUIPOS
             </td>
-            {config.showObservations && (
-              <td rowSpan={2} style={{ border: "1px solid #000", padding: "5px", fontWeight: "bold", textAlign: "center", backgroundColor: "#e8e8e8", width: "100px" }}>
-                OBSERVACIONES
-              </td>
-            )}
           </tr>
           <tr style={{ fontSize: "10px", fontWeight: "bold", textAlign: "center" }}>
-            {config.assignmentColumns.showReason && <td style={{ border: "1px solid #000", padding: "4px" }}>Motivo de Asignación</td>}
-            {config.assignmentColumns.showCode && <td style={{ border: "1px solid #000", padding: "4px" }}>Código</td>}
-            {config.assignmentColumns.showEquipmentName && <td style={{ border: "1px solid #000", padding: "4px" }}>Nombre del equipo</td>}
-            {config.assignmentColumns.showCondition && <td style={{ border: "1px solid #000", padding: "4px" }}>Estado</td>}
-            {config.assignmentColumns.showDeliveryDate && <td style={{ border: "1px solid #000", padding: "4px" }}>Fecha Entrega</td>}
-            {config.assignmentColumns.showReceiverSignature && <td style={{ border: "1px solid #000", padding: "4px" }}>Firma recibe</td>}
-            {config.assignmentColumns.showFingerprint && <td style={{ border: "1px solid #000", padding: "4px" }}>Huella</td>}
-            {config.returnColumns.showReturnReason && <td style={{ border: "1px solid #000", padding: "4px" }}>Motivo Devolución</td>}
-            {config.returnColumns.showReturnDate && <td style={{ border: "1px solid #000", padding: "4px" }}>Fecha Devolución</td>}
-            {config.returnColumns.showDelivererSignature && <td style={{ border: "1px solid #000", padding: "4px" }}>Firma entrega</td>}
-            {config.returnColumns.showReturnFingerprint && <td style={{ border: "1px solid #000", padding: "4px" }}>Huella</td>}
+            {config.assignmentColumns.reason.show && <td style={{ border: "1px solid #000", padding: "4px", width: config.assignmentColumns.reason.width }}>Motivo de Asignación</td>}
+            {config.assignmentColumns.code.show && <td style={{ border: "1px solid #000", padding: "4px", width: config.assignmentColumns.code.width }}>Código</td>}
+            {config.assignmentColumns.equipmentName.show && <td style={{ border: "1px solid #000", padding: "4px", width: config.assignmentColumns.equipmentName.width }}>Nombre del equipo</td>}
+            {config.assignmentColumns.condition.show && <td style={{ border: "1px solid #000", padding: "4px", width: config.assignmentColumns.condition.width }}>Estado</td>}
+            {config.assignmentColumns.deliveryDate.show && <td style={{ border: "1px solid #000", padding: "4px", width: config.assignmentColumns.deliveryDate.width }}>Fecha Entrega</td>}
+            {config.assignmentColumns.receiverSignature.show && <td style={{ border: "1px solid #000", padding: "4px", width: config.assignmentColumns.receiverSignature.width }}>Firma recibe</td>}
+            {config.assignmentColumns.fingerprint.show && <td style={{ border: "1px solid #000", padding: "4px", width: config.assignmentColumns.fingerprint.width }}>Huella</td>}
+            {config.returnColumns.returnReason.show && <td style={{ border: "1px solid #000", padding: "4px", width: config.returnColumns.returnReason.width }}>Motivo Devolución</td>}
+            {config.returnColumns.returnDate.show && <td style={{ border: "1px solid #000", padding: "4px", width: config.returnColumns.returnDate.width }}>Fecha Devolución</td>}
+            {config.returnColumns.delivererSignature.show && <td style={{ border: "1px solid #000", padding: "4px", width: config.returnColumns.delivererSignature.width }}>Firma entrega</td>}
+            {config.returnColumns.returnFingerprint.show && <td style={{ border: "1px solid #000", padding: "4px", width: config.returnColumns.returnFingerprint.width }}>Huella</td>}
+            {config.observationsColumn.show && <td style={{ border: "1px solid #000", padding: "4px", width: config.observationsColumn.width }}>Observaciones</td>}
           </tr>
           {rows.map((i) => (
             <tr key={i} style={{ height: "30px" }}>
-              {config.assignmentColumns.showReason && <td style={{ border: "1px solid #000", padding: "4px" }}></td>}
-              {config.assignmentColumns.showCode && <td style={{ border: "1px solid #000", padding: "4px" }}></td>}
-              {config.assignmentColumns.showEquipmentName && <td style={{ border: "1px solid #000", padding: "4px" }}></td>}
-              {config.assignmentColumns.showCondition && <td style={{ border: "1px solid #000", padding: "4px" }}></td>}
-              {config.assignmentColumns.showDeliveryDate && <td style={{ border: "1px solid #000", padding: "4px" }}></td>}
-              {config.assignmentColumns.showReceiverSignature && <td style={{ border: "1px solid #000", padding: "4px" }}></td>}
-              {config.assignmentColumns.showFingerprint && <td style={{ border: "1px solid #000", padding: "4px" }}></td>}
-              {config.returnColumns.showReturnReason && <td style={{ border: "1px solid #000", padding: "4px" }}></td>}
-              {config.returnColumns.showReturnDate && <td style={{ border: "1px solid #000", padding: "4px" }}></td>}
-              {config.returnColumns.showDelivererSignature && <td style={{ border: "1px solid #000", padding: "4px" }}></td>}
-              {config.returnColumns.showReturnFingerprint && <td style={{ border: "1px solid #000", padding: "4px" }}></td>}
-              {config.showObservations && <td style={{ border: "1px solid #000", padding: "4px" }}></td>}
+              {config.assignmentColumns.reason.show && <td style={{ border: "1px solid #000", padding: "4px" }}></td>}
+              {config.assignmentColumns.code.show && <td style={{ border: "1px solid #000", padding: "4px" }}></td>}
+              {config.assignmentColumns.equipmentName.show && <td style={{ border: "1px solid #000", padding: "4px" }}></td>}
+              {config.assignmentColumns.condition.show && <td style={{ border: "1px solid #000", padding: "4px" }}></td>}
+              {config.assignmentColumns.deliveryDate.show && <td style={{ border: "1px solid #000", padding: "4px" }}></td>}
+              {config.assignmentColumns.receiverSignature.show && <td style={{ border: "1px solid #000", padding: "4px" }}></td>}
+              {config.assignmentColumns.fingerprint.show && <td style={{ border: "1px solid #000", padding: "4px" }}></td>}
+              {config.returnColumns.returnReason.show && <td style={{ border: "1px solid #000", padding: "4px" }}></td>}
+              {config.returnColumns.returnDate.show && <td style={{ border: "1px solid #000", padding: "4px" }}></td>}
+              {config.returnColumns.delivererSignature.show && <td style={{ border: "1px solid #000", padding: "4px" }}></td>}
+              {config.returnColumns.returnFingerprint.show && <td style={{ border: "1px solid #000", padding: "4px" }}></td>}
+              {config.observationsColumn.show && <td style={{ border: "1px solid #000", padding: "4px" }}></td>}
             </tr>
           ))}
         </tbody>
