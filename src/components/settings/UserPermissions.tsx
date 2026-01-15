@@ -25,6 +25,7 @@ const availablePages = [
   { slug: 'tickets', name: 'Tickets y Soporte', description: 'Gestión de tickets de soporte y mesa de ayuda' },
   { slug: 'chatsupport', name: 'Chat de Soporte', description: 'Chat en tiempo real con usuarios' },
   { slug: 'inventario', name: 'Inventario', description: 'Gestión de inventarios y equipos de cómputo' },
+  { slug: 'equipment-assignments', name: 'Equipos Asignados', description: 'Gestión de asignación y devolución de equipos a trabajadores' },
   { slug: 'maintenance-plan', name: 'Plan de Mantenimiento', description: 'Programación y seguimiento del plan de mantenimiento de equipos' },
   { slug: 'reports', name: 'Reportes', description: 'Visualización de reportes y estadísticas del sistema' },
   { slug: 'datareports', name: 'Reportes de Gestión', description: 'Análisis detallado de tickets y tareas de TI' },

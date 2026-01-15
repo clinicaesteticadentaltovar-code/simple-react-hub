@@ -19,6 +19,7 @@ import DataReports from "./pages/DataReports";
 import ReportDesigner from "./pages/ReportDesigner";
 import Inventario from "./pages/Inventario";
 import MaintenancePlan from "./pages/MaintenancePlan";
+import EquipmentAssignments from "./pages/EquipmentAssignments";
 import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 
@@ -158,6 +159,16 @@ const App = () => (
                   <ProtectedRoute>
                     <PermissionProtectedRoute requiredPermission="maintenance-plan">
                       <MaintenancePlan />
+                    </PermissionProtectedRoute>
+                  </ProtectedRoute>
+                } 
+              />
+              <Route 
+                path="/equipment-assignments" 
+                element={
+                  <ProtectedRoute>
+                    <PermissionProtectedRoute requiredPermission="equipment-assignments">
+                      <EquipmentAssignments />
                     </PermissionProtectedRoute>
                   </ProtectedRoute>
                 } 
