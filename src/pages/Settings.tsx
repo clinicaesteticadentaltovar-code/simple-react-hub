@@ -14,6 +14,7 @@ import {
   Mail, 
   FileText, 
   Laptop,
+  Monitor,
   Menu,
   X 
 } from "lucide-react";
@@ -27,6 +28,7 @@ import { UserTicketPreferences } from "@/components/settings/UserTicketPreferenc
 import { EmailNotificationSettings } from "@/components/settings/EmailNotificationSettings";
 import { AutomaticReportSettings } from "@/components/settings/AutomaticReportSettings";
 import { GeneralReportSettings } from "@/components/settings/GeneralReportSettings";
+import { EquipmentAssignmentSettings } from "@/components/settings/EquipmentAssignmentSettings";
 
 type SettingsSection = 
   | 'general'
@@ -34,6 +36,7 @@ type SettingsSection =
   | 'tickets'
   | 'titasks'
   | 'areas'
+  | 'equipment'
   | 'email'
   | 'reports'
   | 'views'
@@ -77,6 +80,12 @@ const settingsMenuItems: SettingsMenuItem[] = [
     label: 'Áreas',
     icon: Palette,
     description: 'Configuración de áreas del sistema'
+  },
+  {
+    id: 'equipment',
+    label: 'Asignación Equipos',
+    icon: Monitor,
+    description: 'Motivos de asignación y devolución'
   },
   {
     id: 'email',
@@ -189,6 +198,24 @@ export default function Settings() {
             </CardHeader>
             <CardContent>
               <SystemAreasSettings />
+            </CardContent>
+          </Card>
+        );
+      
+      case 'equipment':
+        return (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Monitor className="h-5 w-5" />
+                Configuración de Asignación de Equipos
+              </CardTitle>
+              <CardDescription>
+                Gestiona los motivos de asignación y devolución de equipos
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <EquipmentAssignmentSettings />
             </CardContent>
           </Card>
         );
