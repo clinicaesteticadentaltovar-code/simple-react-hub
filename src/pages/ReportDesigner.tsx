@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { FileText, Settings2, Monitor, Wrench, Calendar } from "lucide-react";
+import { FileText, Settings2, Monitor, Wrench, Calendar, Laptop } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { GenericReportDesigner } from "@/components/reports/GenericReportDesigner";
 import { MaintenancePlanReport } from "@/components/reports/MaintenancePlanReport";
+import { EquipmentAssignmentReportDesigner } from "@/components/reports/EquipmentAssignmentReportDesigner";
 import { defaultMaintenanceTemplate, defaultEquipmentListTemplate, defaultServiceOrderTemplate } from "@/types/reportDesigner";
 
-type ReportType = "maintenance" | "equipment-list" | "service-order" | "maintenance-plan" | null;
+type ReportType = "maintenance" | "equipment-list" | "service-order" | "maintenance-plan" | "equipment-assignment" | null;
 
 const reportTemplates = [
   {
@@ -32,6 +33,12 @@ const reportTemplates = [
     title: "Plan de Mantenimiento de Equipos de Cómputo y Otros",
     description: "Programa anual de mantenimiento con calendario mensual para equipos de TI",
     icon: Calendar,
+  },
+  {
+    id: "equipment-assignment",
+    title: "Asignación y Devolución de Equipos",
+    description: "Plantilla para documentar la asignación y devolución de equipos a trabajadores",
+    icon: Laptop,
   },
 ];
 
@@ -71,6 +78,12 @@ export default function ReportDesigner() {
   if (selectedReport === "maintenance-plan") {
     return (
       <MaintenancePlanReport onBack={() => setSelectedReport(null)} />
+    );
+  }
+
+  if (selectedReport === "equipment-assignment") {
+    return (
+      <EquipmentAssignmentReportDesigner onBack={() => setSelectedReport(null)} />
     );
   }
 

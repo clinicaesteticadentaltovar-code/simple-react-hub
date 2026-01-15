@@ -157,6 +157,123 @@ export type Database = {
           },
         ]
       }
+      equipment_assignment_items: {
+        Row: {
+          assignment_id: string
+          assignment_reason: string
+          created_at: string
+          delivery_date: string
+          equipment_condition: string
+          equipo_codigo: string
+          equipo_id: string
+          equipo_marca: string | null
+          equipo_modelo: string | null
+          equipo_nombre: string
+          equipo_serie: string | null
+          id: string
+          return_date: string | null
+          return_reason: string | null
+          updated_at: string
+        }
+        Insert: {
+          assignment_id: string
+          assignment_reason: string
+          created_at?: string
+          delivery_date?: string
+          equipment_condition?: string
+          equipo_codigo: string
+          equipo_id: string
+          equipo_marca?: string | null
+          equipo_modelo?: string | null
+          equipo_nombre: string
+          equipo_serie?: string | null
+          id?: string
+          return_date?: string | null
+          return_reason?: string | null
+          updated_at?: string
+        }
+        Update: {
+          assignment_id?: string
+          assignment_reason?: string
+          created_at?: string
+          delivery_date?: string
+          equipment_condition?: string
+          equipo_codigo?: string
+          equipo_id?: string
+          equipo_marca?: string | null
+          equipo_modelo?: string | null
+          equipo_nombre?: string
+          equipo_serie?: string | null
+          id?: string
+          return_date?: string | null
+          return_reason?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "equipment_assignment_items_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "equipment_assignments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "equipment_assignment_items_equipo_id_fkey"
+            columns: ["equipo_id"]
+            isOneToOne: false
+            referencedRelation: "equipos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      equipment_assignments: {
+        Row: {
+          assigner_name: string
+          assigner_position: string | null
+          assignment_date: string
+          created_at: string
+          created_by: string
+          id: string
+          observations: string | null
+          status: string
+          updated_at: string
+          worker_dni: string | null
+          worker_id: string
+          worker_name: string
+          worker_position: string | null
+        }
+        Insert: {
+          assigner_name?: string
+          assigner_position?: string | null
+          assignment_date?: string
+          created_at?: string
+          created_by: string
+          id?: string
+          observations?: string | null
+          status?: string
+          updated_at?: string
+          worker_dni?: string | null
+          worker_id: string
+          worker_name: string
+          worker_position?: string | null
+        }
+        Update: {
+          assigner_name?: string
+          assigner_position?: string | null
+          assignment_date?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          observations?: string | null
+          status?: string
+          updated_at?: string
+          worker_dni?: string | null
+          worker_id?: string
+          worker_name?: string
+          worker_position?: string | null
+        }
+        Relationships: []
+      }
       equipos: {
         Row: {
           codigo: string
