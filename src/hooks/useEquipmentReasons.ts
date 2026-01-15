@@ -14,6 +14,7 @@ export interface ReturnReason {
   id: string;
   name: string;
   is_active: boolean;
+  has_continuity: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -138,10 +139,10 @@ export function useReturnReasons() {
   const activeReasons = reasons.filter((r) => r.is_active);
 
   const createReason = useMutation({
-    mutationFn: async (name: string) => {
+    mutationFn: async ({ name, has_continuity = true }: { name: string; has_continuity?: boolean }) => {
       const { data, error } = await supabase
         .from("equipment_return_reasons")
-        .insert({ name })
+        .insert({ name, has_continuity })
         .select()
         .single();
 
