@@ -547,13 +547,22 @@ export default function EquipmentAssignments() {
                         <CommandGroup>
                           {filteredEquipos.map((equipo) => {
                             const assignedTo = isEquipmentAssigned(equipo.id);
-                            const isDisabled = !!assignedTo;
+                            const isBaja = !equipo.operativo;
+                            const isDisabled = !!assignedTo || isBaja;
 
                             return (
                               <CommandItem
                                 key={equipo.id}
                                 value={`${equipo.codigo} ${equipo.tipo} ${equipo.nombre}`}
                                 onSelect={() => {
+                                  if (isBaja) {
+                                    toast({
+                                      title: "Equipo no disponible",
+                                      description: "Este equipo está de baja en el inventario actual y no puede ser asignado.",
+                                      variant: "destructive",
+                                    });
+                                    return;
+                                  }
                                   if (!isDisabled) {
                                     setSelectedEquipment(equipo);
                                     setEquipmentOpen(false);
@@ -565,12 +574,17 @@ export default function EquipmentAssignments() {
                                 <div className="flex flex-col flex-1">
                                   <div className="flex items-center gap-2">
                                     <span className="font-mono font-medium">{equipo.codigo}</span>
-                                    {!isDisabled && (
+                                    {isBaja && (
+                                      <Badge variant="destructive" className="text-xs">
+                                        Baja
+                                      </Badge>
+                                    )}
+                                    {!isDisabled && !isBaja && (
                                       <Badge variant="outline" className="text-xs text-green-600 border-green-600">
                                         Disponible
                                       </Badge>
                                     )}
-                                    {assignedTo && (
+                                    {assignedTo && !isBaja && (
                                       <Badge variant="secondary" className="text-xs">
                                         Asignado a: {(assignedTo as any).equipment_assignments?.worker_name}
                                       </Badge>
