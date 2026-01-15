@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Printer, Download } from "lucide-react";
@@ -8,6 +8,7 @@ import { es } from "date-fns/locale";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import logoImg from "@/assets/logo_horiz.jpg";
+import { TemplateConfig, defaultConfig, STORAGE_KEY } from "@/components/reports/EquipmentAssignmentReportDesigner";
 
 interface EquipmentAssignmentReportProps {
   open: boolean;
@@ -18,6 +19,22 @@ interface EquipmentAssignmentReportProps {
 export function EquipmentAssignmentReport({ open, onOpenChange, assignment }: EquipmentAssignmentReportProps) {
   const reportRef = useRef<HTMLDivElement>(null);
   const { items } = useAssignmentItems(assignment.id);
+  const [config, setConfig] = useState<TemplateConfig>(defaultConfig);
+
+  useEffect(() => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        // Check if it's the new format
+        if (parsed.assignmentColumns?.reason !== undefined) {
+          setConfig({ ...defaultConfig, ...parsed });
+        }
+      } catch {
+        // Use default config
+      }
+    }
+  }, [open]);
 
   const handleDownloadPDF = async () => {
     if (!reportRef.current) return;
@@ -88,9 +105,9 @@ export function EquipmentAssignmentReport({ open, onOpenChange, assignment }: Eq
     }
   };
 
-  // Fill empty rows to match the format (at least 10 rows)
+  // Fill empty rows to match the format
   const tableRows = [...items];
-  while (tableRows.length < 10) {
+  while (tableRows.length < config.minRows) {
     tableRows.push(null as any);
   }
 
@@ -127,15 +144,17 @@ export function EquipmentAssignmentReport({ open, onOpenChange, assignment }: Eq
             <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: "10px" }}>
               <tbody>
                 <tr>
-                  <td style={{ width: "120px", border: "1px solid #000", padding: "5px", verticalAlign: "middle" }}>
-                    <img src={logoImg} alt="Logo" style={{ width: "100px", height: "auto" }} />
-                  </td>
+                  {config.header.showLogo && (
+                    <td style={{ width: "120px", border: "1px solid #000", padding: "5px", verticalAlign: "middle" }}>
+                      <img src={logoImg} alt="Logo" style={{ width: "100px", height: "auto" }} />
+                    </td>
+                  )}
                   <td style={{ border: "1px solid #000", padding: "10px", textAlign: "center", fontWeight: "bold", fontSize: "16px" }}>
-                    ASIGNACIÓN Y DEVOLUCIÓN DE EQUIPOS
+                    {config.header.title}
                   </td>
                   <td style={{ width: "150px", border: "1px solid #000", padding: "5px", fontSize: "10px" }}>
-                    <div>Código : L-TI-FOR-001</div>
-                    <div>Versión: 1.3</div>
+                    <div>Código : {config.header.code}</div>
+                    <div>Versión: {config.header.version}</div>
                     <div>Fecha : {formatDate(assignment.assignment_date)}</div>
                   </td>
                 </tr>
@@ -150,41 +169,59 @@ export function EquipmentAssignmentReport({ open, onOpenChange, assignment }: Eq
                     1. INFORMACIÓN GENERAL
                   </td>
                 </tr>
+                {config.generalInfo.showWorkerName && (
+                  <tr>
+                    <td style={{ border: "1px solid #000", padding: "5px", fontWeight: "bold", width: "200px" }}>
+                      Nombre y Apellido del Trabajador:
+                    </td>
+                    <td colSpan={3} style={{ border: "1px solid #000", padding: "5px" }}>
+                      {assignment.worker_name}
+                    </td>
+                  </tr>
+                )}
                 <tr>
-                  <td style={{ border: "1px solid #000", padding: "5px", fontWeight: "bold", width: "200px" }}>
-                    Nombre y Apellido del Trabajador:
-                  </td>
-                  <td colSpan={3} style={{ border: "1px solid #000", padding: "5px" }}>
-                    {assignment.worker_name}
-                  </td>
+                  {config.generalInfo.showWorkerPosition && (
+                    <>
+                      <td style={{ border: "1px solid #000", padding: "5px", fontWeight: "bold" }}>
+                        Puesto del Trabajador:
+                      </td>
+                      <td style={{ border: "1px solid #000", padding: "5px" }}>
+                        {assignment.worker_position || ""}
+                      </td>
+                    </>
+                  )}
+                  {config.generalInfo.showWorkerDni && (
+                    <>
+                      <td style={{ border: "1px solid #000", padding: "5px", fontWeight: "bold", width: "100px" }}>
+                        DNI/CE N°:
+                      </td>
+                      <td style={{ border: "1px solid #000", padding: "5px" }}>
+                        {assignment.worker_dni || ""}
+                      </td>
+                    </>
+                  )}
                 </tr>
                 <tr>
-                  <td style={{ border: "1px solid #000", padding: "5px", fontWeight: "bold" }}>
-                    Puesto del Trabajador:
-                  </td>
-                  <td style={{ border: "1px solid #000", padding: "5px" }}>
-                    {assignment.worker_position || ""}
-                  </td>
-                  <td style={{ border: "1px solid #000", padding: "5px", fontWeight: "bold", width: "100px" }}>
-                    DNI/CE N°:
-                  </td>
-                  <td style={{ border: "1px solid #000", padding: "5px" }}>
-                    {assignment.worker_dni || ""}
-                  </td>
-                </tr>
-                <tr>
-                  <td style={{ border: "1px solid #000", padding: "5px", fontWeight: "bold" }}>
-                    Nombre del que Asigna:
-                  </td>
-                  <td style={{ border: "1px solid #000", padding: "5px" }}>
-                    {assignment.assigner_name}
-                  </td>
-                  <td style={{ border: "1px solid #000", padding: "5px", fontWeight: "bold" }}>
-                    Puesto de trabajo:
-                  </td>
-                  <td style={{ border: "1px solid #000", padding: "5px" }}>
-                    {assignment.assigner_position || ""}
-                  </td>
+                  {config.generalInfo.showAssignerName && (
+                    <>
+                      <td style={{ border: "1px solid #000", padding: "5px", fontWeight: "bold" }}>
+                        Nombre del que Asigna:
+                      </td>
+                      <td style={{ border: "1px solid #000", padding: "5px" }}>
+                        {assignment.assigner_name}
+                      </td>
+                    </>
+                  )}
+                  {config.generalInfo.showAssignerPosition && (
+                    <>
+                      <td style={{ border: "1px solid #000", padding: "5px", fontWeight: "bold" }}>
+                        Puesto de trabajo:
+                      </td>
+                      <td style={{ border: "1px solid #000", padding: "5px" }}>
+                        {assignment.assigner_position || ""}
+                      </td>
+                    </>
+                  )}
                 </tr>
               </tbody>
             </table>
@@ -193,71 +230,96 @@ export function EquipmentAssignmentReport({ open, onOpenChange, assignment }: Eq
             <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: "10px" }}>
               <tbody>
                 <tr>
-                  <td colSpan={11} style={{ border: "1px solid #000", padding: "5px", fontWeight: "bold", backgroundColor: "#f0f0f0" }}>
+                  <td colSpan={12} style={{ border: "1px solid #000", padding: "5px", fontWeight: "bold", backgroundColor: "#f0f0f0" }}>
                     2. ASIGNACIÓN Y DEVOLUCIÓN DE EQUIPOS
                   </td>
                 </tr>
                 <tr>
-                  <td colSpan={6} style={{ border: "1px solid #000", padding: "5px", fontWeight: "bold", textAlign: "center", backgroundColor: "#e8e8e8" }}>
+                  <td colSpan={7} style={{ border: "1px solid #000", padding: "5px", fontWeight: "bold", textAlign: "center", backgroundColor: "#e8e8e8" }}>
                     ASIGNACIÓN DE EQUIPOS
                   </td>
-                  <td colSpan={4} style={{ border: "1px solid #000", padding: "5px", fontWeight: "bold", textAlign: "center", backgroundColor: "#e8e8e8" }}>
+                  <td colSpan={5} style={{ border: "1px solid #000", padding: "5px", fontWeight: "bold", textAlign: "center", backgroundColor: "#e8e8e8" }}>
                     DEVOLUCIÓN DE EQUIPOS
-                  </td>
-                  <td rowSpan={2} style={{ border: "1px solid #000", padding: "5px", fontWeight: "bold", textAlign: "center", backgroundColor: "#e8e8e8", width: "100px" }}>
-                    OBSERVACIONES
                   </td>
                 </tr>
                 <tr style={{ fontSize: "10px", fontWeight: "bold", textAlign: "center" }}>
-                  <td style={{ border: "1px solid #000", padding: "4px", width: "90px" }}>Motivo de Asignación</td>
-                  <td style={{ border: "1px solid #000", padding: "4px", width: "70px" }}>Código</td>
-                  <td style={{ border: "1px solid #000", padding: "4px" }}>Nombre del equipo asigando</td>
-                  <td style={{ border: "1px solid #000", padding: "4px", width: "70px" }}>Estado (Nuevo/Usado)</td>
-                  <td style={{ border: "1px solid #000", padding: "4px", width: "70px" }}>Fecha de Entrega</td>
-                  <td style={{ border: "1px solid #000", padding: "4px", width: "70px" }}>Firma del que recibe</td>
-                  <td style={{ border: "1px solid #000", padding: "4px", width: "70px" }}>Huella</td>
-                  <td style={{ border: "1px solid #000", padding: "4px", width: "80px" }}>Motivo de Devolución</td>
-                  <td style={{ border: "1px solid #000", padding: "4px", width: "70px" }}>Fecha de Devolución</td>
-                  <td style={{ border: "1px solid #000", padding: "4px", width: "70px" }}>Firma del que entrega</td>
-                  <td style={{ border: "1px solid #000", padding: "4px", width: "50px" }}>Huella</td>
+                  {/* Asignación columns */}
+                  {config.assignmentColumns.reason.show && <td style={{ border: "1px solid #000", padding: "4px", width: config.assignmentColumns.reason.width }}>Motivo de Asignación</td>}
+                  {config.assignmentColumns.code.show && <td style={{ border: "1px solid #000", padding: "4px", width: config.assignmentColumns.code.width }}>Código</td>}
+                  {config.assignmentColumns.equipmentName.show && <td style={{ border: "1px solid #000", padding: "4px", width: config.assignmentColumns.equipmentName.width }}>Nombre del equipo asignado</td>}
+                  {config.assignmentColumns.condition.show && <td style={{ border: "1px solid #000", padding: "4px", width: config.assignmentColumns.condition.width }}>Estado (Nuevo/Usado)</td>}
+                  {config.assignmentColumns.deliveryDate.show && <td style={{ border: "1px solid #000", padding: "4px", width: config.assignmentColumns.deliveryDate.width }}>Fecha de Entrega</td>}
+                  {config.assignmentColumns.receiverSignature.show && <td style={{ border: "1px solid #000", padding: "4px", width: config.assignmentColumns.receiverSignature.width }}>Firma del que recibe</td>}
+                  {config.assignmentColumns.fingerprint.show && <td style={{ border: "1px solid #000", padding: "4px", width: config.assignmentColumns.fingerprint.width }}>Huella</td>}
+                  {/* Devolución columns - Huella antes de Observaciones */}
+                  {config.returnColumns.returnReason.show && <td style={{ border: "1px solid #000", padding: "4px", width: config.returnColumns.returnReason.width }}>Motivo de Devolución</td>}
+                  {config.returnColumns.returnDate.show && <td style={{ border: "1px solid #000", padding: "4px", width: config.returnColumns.returnDate.width }}>Fecha de Devolución</td>}
+                  {config.returnColumns.delivererSignature.show && <td style={{ border: "1px solid #000", padding: "4px", width: config.returnColumns.delivererSignature.width }}>Firma del que entrega</td>}
+                  {config.returnColumns.returnFingerprint.show && <td style={{ border: "1px solid #000", padding: "4px", width: config.returnColumns.returnFingerprint.width }}>Huella</td>}
+                  {config.observationsColumn.show && <td style={{ border: "1px solid #000", padding: "4px", width: config.observationsColumn.width }}>Observaciones</td>}
                 </tr>
                 {tableRows.map((item, index) => (
                   <tr key={index} style={{ height: "35px" }}>
-                    <td style={{ border: "1px solid #000", padding: "4px", fontSize: "10px" }}>
-                      {item?.assignment_reason || ""}
-                    </td>
-                    <td style={{ border: "1px solid #000", padding: "4px", fontSize: "9px", fontFamily: "monospace" }}>
-                      {item?.equipo_codigo || ""}
-                    </td>
-                    <td style={{ border: "1px solid #000", padding: "4px", fontSize: "10px" }}>
-                      {item ? (
-                        <div>
-                          <div>{item.equipo_nombre}</div>
-                          {(item.equipo_marca || item.equipo_modelo || item.equipo_serie) && (
-                            <div style={{ fontSize: "8px", color: "#666" }}>
-                              {[item.equipo_marca, item.equipo_modelo, item.equipo_serie].filter(Boolean).join(" • ")}
-                            </div>
-                          )}
-                        </div>
-                      ) : ""}
-                    </td>
-                    <td style={{ border: "1px solid #000", padding: "4px", fontSize: "10px", textAlign: "center" }}>
-                      {item?.equipment_condition || ""}
-                    </td>
-                    <td style={{ border: "1px solid #000", padding: "4px", fontSize: "10px", textAlign: "center" }}>
-                      {item?.delivery_date ? formatDate(item.delivery_date) : ""}
-                    </td>
-                    <td style={{ border: "1px solid #000", padding: "4px" }}></td>
-                    <td style={{ border: "1px solid #000", padding: "4px" }}></td>
-                    <td style={{ border: "1px solid #000", padding: "4px", fontSize: "10px" }}>
-                      {item?.return_reason || ""}
-                    </td>
-                    <td style={{ border: "1px solid #000", padding: "4px", fontSize: "10px", textAlign: "center" }}>
-                      {item?.return_date ? formatDate(item.return_date) : ""}
-                    </td>
-                    <td style={{ border: "1px solid #000", padding: "4px" }}></td>
-                    <td style={{ border: "1px solid #000", padding: "4px" }}></td>
-                    <td style={{ border: "1px solid #000", padding: "4px" }}></td>
+                    {config.assignmentColumns.reason.show && (
+                      <td style={{ border: "1px solid #000", padding: "4px", fontSize: "10px" }}>
+                        {item?.assignment_reason || ""}
+                      </td>
+                    )}
+                    {config.assignmentColumns.code.show && (
+                      <td style={{ border: "1px solid #000", padding: "4px", fontSize: "9px", fontFamily: "monospace" }}>
+                        {item?.equipo_codigo || ""}
+                      </td>
+                    )}
+                    {config.assignmentColumns.equipmentName.show && (
+                      <td style={{ border: "1px solid #000", padding: "4px", fontSize: "10px" }}>
+                        {item ? (
+                          <div>
+                            <div>{item.equipo_nombre}</div>
+                            {(item.equipo_marca || item.equipo_modelo || item.equipo_serie) && (
+                              <div style={{ fontSize: "8px", color: "#666" }}>
+                                {[item.equipo_marca, item.equipo_modelo, item.equipo_serie].filter(Boolean).join(" • ")}
+                              </div>
+                            )}
+                          </div>
+                        ) : ""}
+                      </td>
+                    )}
+                    {config.assignmentColumns.condition.show && (
+                      <td style={{ border: "1px solid #000", padding: "4px", fontSize: "10px", textAlign: "center" }}>
+                        {item?.equipment_condition || ""}
+                      </td>
+                    )}
+                    {config.assignmentColumns.deliveryDate.show && (
+                      <td style={{ border: "1px solid #000", padding: "4px", fontSize: "10px", textAlign: "center" }}>
+                        {item?.delivery_date ? formatDate(item.delivery_date) : ""}
+                      </td>
+                    )}
+                    {config.assignmentColumns.receiverSignature.show && (
+                      <td style={{ border: "1px solid #000", padding: "4px" }}></td>
+                    )}
+                    {config.assignmentColumns.fingerprint.show && (
+                      <td style={{ border: "1px solid #000", padding: "4px" }}></td>
+                    )}
+                    {/* Devolución columns - Huella antes de Observaciones */}
+                    {config.returnColumns.returnReason.show && (
+                      <td style={{ border: "1px solid #000", padding: "4px", fontSize: "10px" }}>
+                        {item?.return_reason || ""}
+                      </td>
+                    )}
+                    {config.returnColumns.returnDate.show && (
+                      <td style={{ border: "1px solid #000", padding: "4px", fontSize: "10px", textAlign: "center" }}>
+                        {item?.return_date ? formatDate(item.return_date) : ""}
+                      </td>
+                    )}
+                    {config.returnColumns.delivererSignature.show && (
+                      <td style={{ border: "1px solid #000", padding: "4px" }}></td>
+                    )}
+                    {config.returnColumns.returnFingerprint.show && (
+                      <td style={{ border: "1px solid #000", padding: "4px" }}></td>
+                    )}
+                    {config.observationsColumn.show && (
+                      <td style={{ border: "1px solid #000", padding: "4px" }}></td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -267,7 +329,7 @@ export function EquipmentAssignmentReport({ open, onOpenChange, assignment }: Eq
             <div style={{ marginTop: "15px", padding: "10px", border: "1px solid #000", fontSize: "10px" }}>
               <p style={{ fontWeight: "bold", marginBottom: "5px" }}>Por lo tanto:</p>
               <p style={{ textAlign: "justify", lineHeight: "1.4" }}>
-                Soy consciente que los bienes y equipos recibidos en el presente documento son de propiedad de LIVIGUI PERÚ S.A.C. y será de mi entera responsabilidad su cuidado. En caso de deterioro, robos o pérdidas que pudiera ocurrir por un mal cuidado de los bienes y equipos que me fueron entregados, acepto el descuento correspondiente de mis haberes u otros.
+                {config.legalText}
               </p>
             </div>
 
